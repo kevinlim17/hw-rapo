@@ -1,4 +1,4 @@
-측정 환경은 Vitis HLS 2024.2, xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 `opt`이다. 설계는 `transfer.seed.yaml`(v1.3.0)을 따른다.
+측정 환경은 Vitis HLS 2024.2, xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 `opt`이다. 설계는 `transfer.seed.yaml`(v1.4.0)을 따른다.
 이 문서는 비교 수치만 보고하고 합격 여부를 판정하지 않는다.
 
 **HVR**은 제안한 후보 b개와 baseline이 (면적, latency) 평면에서 덮는 넓이를, 그 커널에서 잰 모든 조건이 덮는 넓이로 나눈 값이다.

@@ -38,7 +38,7 @@ for k in P:
     DEN[k] = {m: area_under(pts, r) for m, r in REF[k].items()}
     assert set(d["kernels"][k]["denominator"]) == set(P[k]), k
 memo = {}
-for r in d["rows"]:
+for r in d["rows"] + d["rows_distinct"]:
     t = r["target"]
     if any(fam[x] == fam[t] for x in r["train"] + r["cluster"]) or not set(r["cluster"]) <= set(r["train"]) | (
             set(r["cluster"]) if r["method"] == "random_pick" else set()):
@@ -54,30 +54,35 @@ for r in d["rows"]:
 conds = [c for c in raw["hlsyn-aes"] if c not in ("baseline", "nohook")]
 
 
-def rebuilt(members, nearest):
-    if members not in built:
+def rebuilt(members, nearest, merge):
+    if (members, merge) not in built:
         n_ = len(members)
         M = {c: (sum(P[k].get(c, one)[0] for k in members) / n_, sum(P[k].get(c, one)[1] for k in members) / n_) for c in conds}
         vals = set(M.values())
         good = {v for v in vals if not any(q[0] <= v[0] and q[1] <= v[1] and q != v for q in vals)}
-        built[members] = {c: sum(v) for c, v in M.items() if v in good}
-    S = built[members]
+        if merge:                  # one condition per identical mean: the first id
+            first = {}
+            for c in sorted(M):
+                first.setdefault(M[c], c)
+            M = {c: v for v, c in first.items()}
+        built[members, merge] = {c: sum(v) for c, v in M.items() if v in good}
+    S = built[members, merge]
     own = (lambda c: sum(P[nearest].get(c, one))) if nearest else S.get
     return sorted(S, key=lambda c: (own(c), S[c], c))[:4]
 
 
 built = {}
 diff = checked = 0
-for r in d["rows"]:
+for merge, r in [(False, r) for r in d["rows"]] + [(True, r) for r in d["rows_distinct"]]:
     if not r["cluster"]:
         continue
     checked += 1
     assert (r["rank"] == "nearest") == (r["nearest"] is not None) and sorted(r["train"]) == sorted(
         k for k in fam if fam[k] != fam[r["target"]])
-    want = rebuilt(tuple(r["cluster"]), r["nearest"])
+    want = rebuilt(tuple(r["cluster"]), r["nearest"], merge)
     if want != r["picks"]:
         diff += 1
         if diff <= 5:
             print("picks differ:", r["target"], r["method"], r["rank"], r["repeat"], r["picks"], want)
 print(f"{n} HVR values, max abs error {worst_err:.2e}, leaking rows {bad}, proposal mismatches {diff} of {checked} cache rows")
-sys.exit(worst_err > 1e-9 or bad > 0)
+sys.exit(worst_err > 1e-9 or bad > 0 or diff > 0)

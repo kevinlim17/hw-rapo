@@ -74,7 +74,7 @@ def ref_worst(denom) -> tuple:
 # ------------------------------------------------------------------ caches
 def build_cache(members, pool, obj, distinct=False):
     """(condition id, mean objective) of the Pareto-optimal cluster means.
-    distinct=True keeps one condition per identical mean (sensitivity analysis, not the Seed rule)."""
+    distinct=True keeps one condition per identical mean (the Seed's supplementary table, not the main rule)."""
     pool = sorted(pool)
     mean = [tuple(sum(obj[m].get(c, BASE)[i] for m in members) / len(members) for i in range(2)) for c in pool]
     if distinct:

@@ -72,6 +72,12 @@ def section(d):
         head = ["방법", *[f"전체, b={b}" for b in B], *[f"여지 있는 커널, b={b}" for b in B]]
         o.append(table(head, [[n, *[cell(S[m, k, met, b][sc], S[m, k, met, b]["repeats"] > 1)
                                     for sc in ("overall", "overall_room") for b in B]] for m, k, n in rows_of]))
+    if "summary_distinct" in d:
+        S2 = {(s["method"], s["rank"], s["metric"], s["b"]): s for s in d["summary_distinct"]}
+        for met, title in METRIC.items():
+            o.append(f"\n### 보조 표: 결과가 같은 조건을 합친 캐시, {title}\n\n")
+            o.append(table(head, [[n, *[cell(S2[m, k, met, b][sc], S2[m, k, met, b]["repeats"] > 1)
+                                        for sc in ("overall", "overall_room") for b in B]] for m, k, n in rows_of]))
     for met, title in METRIC.items():
         for sc, st in (("family", "전체 커널"), ("family_room", "여지 있는 커널만")):
             for b in B:
