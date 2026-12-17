@@ -13,7 +13,7 @@
 | 1 HLSyn 내부 전이 | 완료 | `results/transfer_hlsyn_internal.json`, `results/TRANSFER_REPORT.md` |
 | 2 G0, G-noise, G-proxy | 완료 | `experiments/{g0_e0a_injection,g3_noise_floor,g2_proxy_validity}/results/`, 해설 `common/report_notes/gates.md` |
 | 3 Gate A, E3 phase 1과 2 | 완료 (2,386건, 실패 0) | `results/transfer_e3.json`, `results/transfer_e3_measurements.jsonl`, 채점과 검산 `experiments/t2_e3/` |
-| 4 교차 전이 | 안 함 | |
+| 4 교차 전이 | 완료 (565건, 실패 5) | `results/transfer_cross{.json,_measurements.jsonl,_proposals.json}`, 채점과 검산 `experiments/t3_cross/` |
 | 5 보고서 완성 | 안 함 | |
 
 opt 수용 검사: 패스 45개 중 41개를 받는다. `aggressive-instcombine`, `chr`, `typepromotion`, `vector-combine`은 거부한다.
@@ -70,7 +70,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 5. 보조 표: 같은 방법을 `proposals(distinct=True)`로 한 번 더 돌려 `rows_distinct`, `summary_distinct`에 넣는다. 생성기가 표를 만든다.
    4의 순서/집합 비교는 본 캐시에서만 한다.
 
-**교차 전이** (`experiments/t3_cross/` → `results/transfer_cross.json`, 새 측정은 `results/transfer_cross_measurements.jsonl`).
+**교차 전이 (작성 완료)** (`experiments/t3_cross/` → `results/transfer_cross.json`, 새 측정은 `results/transfer_cross_measurements.jsonl`).
 1. 특징은 템플릿과 HLSyn을 함께 `features.align`한다. 따로 정렬하면 열이 어긋난다.
 2. `train_of(t)`는 템플릿에서 `transfer.CROSS_EXCLUDE[대상 계열]`을 뺀 것이다. 반복은 세 가지 모두 3회다.
    `feats`에 64커널을 모두 넘기면 대조 실행이 전체에서 섞인다(정한 방식).
