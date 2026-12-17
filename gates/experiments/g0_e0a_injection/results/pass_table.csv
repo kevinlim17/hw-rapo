@@ -1,0 +1,42 @@
+pass_name,tier,in_sigma_cand,opt_accepted,opt_ir_changed,n_kernels,ok,fail,statuses,n_effect,effect_kernels
+adce,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+dse,A,True,41/41,4/41,8,8,0,"{""ok"": 8}",0,
+early-cse,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+globalopt,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+gvn,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",3,bicg k2mm mvt
+indvars,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+instcombine,A,True,41/41,41/41,8,7,1,"{""ok"": 7, ""csynth_fail"": 1}",1,dfadd
+jump-threading,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",7,adpcm atax bicg dfadd k2mm mvt sha
+lcssa,A,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+licm,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+loop-deletion,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+loop-idiom,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+loop-rotate,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",7,adpcm atax bicg gemm k2mm mvt sha
+loop-simplify,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+mem2reg,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+memcpyopt,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+reassociate,A,True,41/41,33/41,8,8,0,"{""ok"": 8}",1,sha
+sccp,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+simplifycfg,A,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+sroa,A,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+argpromotion,B,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+bdce,B,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+callsite-splitting,B,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+float2int,B,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+instsimplify,B,True,41/41,7/41,8,8,0,"{""ok"": 8}",0,
+loop-load-elim,B,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+loop-simplifycfg,B,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+loop-sink,B,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+mldst-motion,B,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+speculative-execution,B,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+correlated-propagation,C,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+functionattrs,C,True,41/41,41/41,8,8,0,"{""ok"": 8}",0,
+globaldce,C,True,41/41,0/41,8,8,0,"{""ok"": 8}",0,
+ipsccp,C,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+loop-unswitch,C,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+sink,C,True,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+tailcallelim,C,True,41/41,5/41,8,8,0,"{""ok"": 8}",0,
+break-crit-edges,xG,False,41/41,10/41,8,8,0,"{""ok"": 8}",0,
+inline,xP,False,41/41,5/41,8,8,0,"{""ok"": 8}",2,dfadd sha
+loop-unroll,xP,False,41/41,1/41,8,8,0,"{""ok"": 8}",0,
+partial-inliner,xP,False,41/41,0/41,8,8,0,"{""ok"": 8}",0,

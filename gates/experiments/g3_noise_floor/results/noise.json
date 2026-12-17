@@ -1,0 +1,7 @@
+{
+ "tau_rel": 0.01,
+ "max_rel_spread": 0.0,
+ "n_cases": 24,
+ "n_nondeterministic": 0,
+ "rule": "tau = max(3 x max observed relative spread, 1% practical floor)"
+}

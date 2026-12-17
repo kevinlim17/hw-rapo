@@ -1,0 +1,35 @@
+{
+ "date": "2026-12-18 00:53:02",
+ "host": "3ac2a3ee9a87",
+ "os": "PRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"",
+ "kernel": "5.4.0-216-generic",
+ "python": "3.14.6",
+ "cpu": "Model name:                         Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz",
+ "nproc": 96,
+ "mem": "total        used        free      shared  buff/cache   available\nMem:             251           8          40           0         201         240",
+ "vitis_hls_version": "Vitis HLS - High-Level Synthesis from C, C++ and OpenCL v2024.2 (64-bit)\nSW Build 5238294 on Nov  8 2024\nIP Build 5239520 on Sun Nov 10 16:12:51 MST 2024",
+ "opt_path": "/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt",
+ "opt_version": "LLVM (http://llvm.org/):\n  LLVM version 7.0.0svn\n  Optimized build.\n  Default target: x86_64-unknown-linux-gnu\n  Host CPU: skylake-avx512",
+ "opt_sha256": "3111afd13420dbe0793842171fadef0744822c027f59a6a01cfe9a8d9d8569cb",
+ "pass_manager": "legacy (-name flags)",
+ "part": "xc7a100tcsg324-1",
+ "clock_ns": 10.0,
+ "pragma_preset": "P0 (benchmarks without HLS pragmas, REPORT §6)",
+ "phaseorder_rev": "75e53a8447acef44187b174be8b864e1a46599d1",
+ "hook": "::LLVM_CUSTOM_CMD (official), REPORT §2",
+ "cache_key_K": {
+  "T": "vitis_hls",
+  "V": "2024.2",
+  "D": "xc7a100tcsg324-1",
+  "C": 10.0,
+  "P": "P0",
+  "A": "see results/alphabet.json"
+ },
+ "done_in_REPORT": [
+  "AC1 baseline csynth+cosim 8/8",
+  "AC3 all successful runs pass cosim",
+  "AC4 failure status codes",
+  "AC5 cache",
+  "AC6 empty hook == no hook (numbers + backend IR hash, 8/8)"
+ ]
+}

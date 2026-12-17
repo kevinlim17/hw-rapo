@@ -1,0 +1,53 @@
+{
+ "sigma_final": [
+  "adce",
+  "dse",
+  "early-cse",
+  "globalopt",
+  "gvn",
+  "indvars",
+  "jump-threading",
+  "lcssa",
+  "licm",
+  "loop-deletion",
+  "loop-idiom",
+  "loop-rotate",
+  "loop-simplify",
+  "mem2reg",
+  "memcpyopt",
+  "reassociate",
+  "sccp",
+  "simplifycfg",
+  "sroa",
+  "argpromotion",
+  "bdce",
+  "callsite-splitting",
+  "float2int",
+  "instsimplify",
+  "loop-load-elim",
+  "loop-simplifycfg",
+  "loop-sink",
+  "mldst-motion",
+  "speculative-execution",
+  "correlated-propagation",
+  "functionattrs",
+  "globaldce",
+  "ipsccp",
+  "loop-unswitch",
+  "sink",
+  "tailcallelim"
+ ],
+ "rejected": {
+  "instcombine": "{\"ok\": 7, \"csynth_fail\": 1}",
+  "aggressive-instcombine": "opt rejected on every IR (opt_sweep) or not run"
+ },
+ "m_solo_effect": {
+  "gvn": "bicg k2mm mvt",
+  "instcombine": "dfadd",
+  "jump-threading": "adpcm atax bicg dfadd k2mm mvt sha",
+  "loop-rotate": "adpcm atax bicg gemm k2mm mvt sha",
+  "reassociate": "sha",
+  "inline": "dfadd sha"
+ },
+ "note": "\u03a3_final = \u03a3_cand \u2229 (opt accepts \u2227 csynth+cosim ok on all 8 kernels). Passes without solo effect stay in \u03a3 (REPORT \u00a75.4: -gvn/-simplifycfg act only as a pair). Survival mask M is E-1's job."
+}

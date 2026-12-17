@@ -1,0 +1,9 @@
+family,rho_cycles,rho_area
+clip,nan,-0.480337
+conv2d,0.0797046,0.089829
+dotnorm,nan,-0.310295
+fir,nan,-0.300755
+gemm,-0.599697,-0.0415614
+gemv,nan,-0.312606
+jacobi1d,0.136573,-0.281712
+syrk,0.647116,-0.0361435
