@@ -1,0 +1,251 @@
+# hw-rapo
+
+[English](README.md) | **한국어**
+
+LLVM 패스의 순서와 선택이 Vitis HLS가 만드는 하드웨어를 바꾸는지, 그리고 처음 보는 커널에 어떤 패스를 다시 쓸지 커널 특징으로 알 수 있는지를 묻는 저장소입니다. 지금까지 나온 답마다 코드, 측정 원자료, 검증 방법을 함께 두었습니다. 이 README는 **그 답을 재현하는 방법**을 안내합니다.
+
+| | 질문 | 지금까지의 답 | 근거 |
+|---|---|---|---|
+| Q1 | 순서만 바꿔도 하드웨어가 달라지는가? | 일부 커널에서 그렇다 | 2커널, 모든 쌍과 길이 3 순서 |
+| Q2 | 그 차이가 Vitis 백엔드를 지나도 남는가? | 일부만 남는다. 서로 다른 IR 48개가 결과 19개로 줄었다 | 8커널, 섞은 순서 6개 |
+| Q3 | 어떤 패스를 쓰는지보다 순서가 더 중요한가? | 아니다. 패스 선택이 더 중요하다 | 8 + 32커널 |
+| Q4 | 모든 커널에 맞는 패스 목록이 있는가? | latency에서는 없다 | 32커널, 130조건 |
+| Q5 | 커널 특징으로 처음 보는 커널에 쓸모 있는 패스 캐시를 고를 수 있는가? | 섞은 특징과 구별되지 않았다 | HLSyn만, 탐색적 분석 |
+
+아직 확인하지 않은 것은 반복 측정의 잡음, 템플릿 32커널 사이의 전이, 템플릿에서 HLSyn으로의 전이입니다. [진행 상황](#진행-상황)을 보세요.
+
+## 1. 재현 방법
+
+세 단계가 있습니다. A부터 해 보세요.
+
+### A. 원자료에서 모든 수치 다시 계산하기 (Vitis 불필요, 약 20초)
+
+Python 3.10 이상만 있으면 되고, 설치할 패키지는 없습니다.
+
+```bash
+git clone https://github.com/kevinlim17/hw-rapo.git && cd hw-rapo
+python3 reproduce.py
+```
+
+2절에 적은 수치를 `results/*.json`에서 다시 계산해 한 줄마다 `ok` 또는 `MISMATCH`를 출력합니다. Q5는 실험 코드를 전혀 쓰지 않는 별도 검산기도 돌립니다. 점수 115,200개와 캐시의 제안 목록을 정확 산술로 다시 만들고, 대상과 같은 계열의 커널이 학습에 쓰이지 않았는지 확인합니다.
+
+### B. 핵심 조건 10개 다시 합성하기 (Vitis 필요, 10 worker로 약 3분)
+
+```bash
+python3 reproduce.py --vitis 10
+```
+
+캐시를 쓰지 않으므로 모두 새로 합성하고 RTL 시뮬레이션합니다. latency, LUT, FF, DSP, BRAM을 저장된 값과 비교하며, 정확히 일치해야 합니다. 2026-12-18에 원래 서버에서 10개가 모두 일치했습니다. 다른 컴퓨터에서는 해 보지 않았습니다.
+
+Vitis가 `/root/Xilinx/Vitis/2024.2`에 없으면 `PHASEORDER_VITIS`에 설치 경로를 지정하세요.
+
+### C. 전체 측정 반복하기
+
+실험 스크립트는 **`results/*.json`을 덮어쓰고**, HLSyn 스크립트는 이미 저장된 실행을 건너뜁니다. 별도로 clone한 곳에서 기존 파일을 먼저 옮겨 두세요.
+
+```bash
+mkdir -p old && cp results/*_results.json old/
+rm results/hlsyn_baseline_results.json results/hlsyn_sweep_results.json
+cd code/phaseorder
+
+python3 experiment_order.py 16            # Q1, Q2: 72건. 다른 스크립트가 이 결과의 패스 목록을 읽으므로 먼저 실행
+python3 experiment_causes.py              # 결과가 달라지는 원인: 56건
+python3 experiment_pairs.py solo          # Q3: 212건
+python3 experiment_pairs.py pairs -inline # Q1: 220건
+python3 experiment_pairs.py triples       # Q1, Q3: 240건
+python3 experiment_hlsyn.py baseline 24   # Q3, Q4: 33건. 커널별 측정 방식을 정함
+python3 experiment_hlsyn.py sweep 24      # Q3, Q4, Q5: 4,160건. 중단 후 다시 실행 가능
+python3 hlsyn_metrics.py                  # 커널별 지표
+
+cd ../..
+for n in order cause solo pair triple hlsyn_sweep; do
+  python3 reproduce.py --compare old/${n}_results.json results/${n}_results.json
+done
+```
+
+| 단계 | 원래 서버에서 걸린 시간 |
+|---|---|
+| order | 약 10분 (16 worker) |
+| solo / pairs / triples | 2.6 / 5 / 8.5분 (24 worker, 일부는 이전 결과 재사용) |
+| HLSyn sweep | 8.3시간 (24 worker, 4,160건 중 2,583건은 IR이 같은 결과를 재사용) |
+
+**Q5**는 새로 합성하지 않습니다. 다만 특징을 뽑을 때 Vitis에 포함된 clang이 필요하고, 기본 경로가 `/root/vitis`입니다.
+
+```bash
+git clone https://github.com/kevinlim17/hw-rapo.git /root/vitis
+bash /root/vitis/gates/experiments/t1_hlsyn_internal/run.sh       # 약 1분: 평가, 검산, 보고서 생성
+cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 42개, 약 1분, 합성 없음
+```
+
+## 2. 질문별 검증 방법과 결과
+
+"순서"는 같은 패스를 다른 차례로 쓰는 것이고, "선택"은 다른 패스를 쓰는 것입니다.
+
+### Q1. 일부 커널에서는 순서만으로 하드웨어가 달라진다
+
+- **검증:** `adpcm`과 `dfadd`에서 패스 11개의 55개 쌍을 A→B와 B→A로 모두 쟀습니다. 효과가 있는 패스 6개에서 3개를 고르는 20개 조합도 순서 6가지를 모두 쟀습니다. 같은 조합의 순서끼리 결과가 다르면 순서의 효과입니다.
+- **결과:**
+
+| 커널 | 예 | 사이클 | 순서에 민감한 쌍 | 순서에 민감한 3개 조합 |
+|---|---|---|---|---|
+| adpcm | `-jump-threading -simplifycfg` / 뒤집은 순서 | 3382 / 3683 | 55개 중 3개 | 20개 중 10개 |
+| dfadd | `-gvn -simplifycfg` / 뒤집은 순서 | 510 / 554 | 55개 중 5개 | 20개 중 14개 |
+
+### Q2. Vitis 백엔드가 차이의 일부를 없앤다
+
+- **검증:** 같은 패스 10개를 무작위로 섞은 순서 6개를 8커널에 적용하고, `opt` 직후의 서로 다른 IR, 백엔드를 지난 뒤의 서로 다른 IR, 서로 다른 결과의 수를 셌습니다.
+- **결과:** 48 → 27 → 19로 줄었습니다. 백엔드 뒤의 IR이 같으면 수치도 항상 같았습니다.
+
+### Q3. 순서보다 패스 선택이 더 중요하다
+
+- **검증:** 단독 패스를 2개, 3개짜리 순서와 비교했습니다. 이어서 HLSyn 32커널에서 쌍을 뒤집었을 때 latency, LUT, FF 중 하나라도 기준값의 1% 이상 달라지는 경우를 셌습니다.
+- **결과:**
+  - `-inline` 하나로 `dfadd`가 554에서 239사이클로 줄었습니다.
+  - 패스 3개의 최소 사이클은 2개일 때와 같았습니다. `adpcm`은 3381, `dfadd`는 239입니다.
+  - HLSyn에서 판정할 수 있는 쌍 1,750개 중 순서에 따라 1% 이상 달라진 것은 25개(1.4%)입니다.
+
+### Q4. 모든 커널의 latency를 함께 줄이는 패스 목록은 없었다
+
+- **검증:** 130개 조건마다 32커널의 latency / 기준값을 기하평균했습니다. 모든 커널에 같은 조건을 쓸 때의 최선과 커널마다 고를 때의 최선을 비교했습니다. 실패한 실행은 1로 셌습니다.
+- **결과:** 같은 조건을 쓰면 최선이 1.000으로 이득이 없고, 커널마다 고르면 0.956입니다. latency가 1% 이상 줄어든 커널은 32개 중 7개입니다. `-loop-rotate` 하나의 latency 변화는 `gemm-blocked`에서 −59%, `heat-3d`에서 +83%입니다(`heat-3d`는 추정치).
+
+### Q5. 커널 특징은 섞은 특징과 구별되지 않았다
+
+- **검증:** 대상 커널의 계열을 통째로 빼고, 나머지 커널에서 좋았던 패스 목록으로 캐시를 만듭니다. 거기서 b = 1, 2, 4개를 제안하고 이미 잰 값으로 채점합니다. **대조 실행**은 커널마다 다른 커널의 특징 벡터를 주고 나머지는 똑같이 합니다. 특징에 쓸모 있는 정보가 있다면 실제 특징이 대조 실행보다 높아야 합니다.
+- **점수:** HVR. 제안한 후보와 baseline이 덮는 넓이(hypervolume)를, 잰 조건 130개 전체가 덮는 넓이로 나눈 값입니다. 1이면 잰 조건 중 최선의 이득을 모두 회복한 것입니다.
+- **결과:** 개선 여지가 있는 13커널의 계열 평균이며, 괄호는 반복 실행의 최소~최대입니다.
+
+| 방법 | b = 1 | b = 2 | b = 4 |
+|---|---|---|---|
+| 기본 Vitis (baseline) | 0.721 | 0.721 | 0.721 |
+| 무작위 선택 (200회) | 0.778 (0.721~0.901) | 0.826 (0.731~0.957) | 0.886 (0.778~0.977) |
+| 특징 없는 공통 캐시 | 0.726 | 0.858 | 0.879 |
+| HW 특징 캐시, 최근접 정렬 | 0.824 | 0.837 | 0.841 |
+| 대조: 섞은 HW 특징 (30회) | 0.784 (0.730~0.869) | 0.807 (0.743~0.882) | 0.816 (0.743~0.888) |
+
+32커널 전체 평균에서는 b = 1, 2, 4일 때 대조 실행 30회 중 8, 10, 11회가 HW 특징 캐시와 같거나 더 높았습니다. 결과가 같은 조건을 하나로 합치면 b = 4에서 HW 특징 캐시가 0.906으로 오르지만, 대조 실행도 0.890으로 함께 오릅니다.
+
+이 분석은 **탐색적**입니다. HLSyn 측정값을 본 뒤에 설계했기 때문입니다. 합격선은 두지 않았습니다. 모든 방법, 두 정렬 규칙, 계열별 값, 두 번째 참조점의 결과는 [TRANSFER_REPORT.md](results/TRANSFER_REPORT.md)에 있습니다.
+
+## 3. 실험 환경
+
+| 항목 | 값 |
+|---|---|
+| HLS 도구 | Vitis HLS 2024.2, `vitis-run --mode hls`로 실행 |
+| `opt` | Vitis에 포함된 LLVM 7.0.0svn (`lnx64/tools/clang-3.9-csynth/bin/opt`), SHA-256 앞부분 `d797b76377acc1d7352f87e8` |
+| 패스 표기 | legacy pass manager (`-passes=gvn`이 아니라 `-gvn`) |
+| FPGA와 클럭 | Arty A7-100, `xc7a100tcsg324-1`, 10 ns |
+| 면적 계산에 쓴 용량 | LUT 63,400, FF 126,800, DSP 240, BRAM_18K 270 |
+| OS | Docker 컨테이너의 Ubuntu 22.04.5 (호스트 커널 5.4) |
+| 서버 | Xeon Gold 6240R, 논리 코어 96개, RAM 251 GB |
+| Python | 3.14.6. 코드는 3.10 이상을 대상으로 하며 표준 라이브러리만 사용 |
+
+- 디바이스는 Artix-7만 설치하면 됩니다. 원래 서버에는 디스크에 맞춰 일부를 지운 축소판이 설치되어 있습니다. 일반 설치에서도 같을 것으로 보지만 확인하지는 않았습니다.
+- Vitis에 포함된 `opt`와 `clang`은 `LD_LIBRARY_PATH=<Vitis>/lib/lnx64.o`가 있어야 실행됩니다. 이 저장소의 도구는 알아서 설정합니다.
+- 디스크 여유가 3 GB 미만이면 새 실행을 시작하지 않습니다. 실행 한 건은 로그 약 0.1 MB를 남기고 프로젝트는 지웁니다.
+
+## 4. 실험 조건
+
+### 한 번의 측정 과정
+
+```
+C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Vitis 백엔드 → RTL → co-simulation
+                                   ↑ 공식 hook ::LLVM_CUSTOM_CMD
+```
+
+바꿀 수 있는 것은 hook 위치의 패스뿐입니다. 그 뒤의 Vitis 자체 최적화는 고정되어 있습니다. 빈 목록은 보통의 Vitis 흐름입니다. 8커널에서 hook을 아예 쓰지 않은 실행과 수치와 백엔드 IR이 모두 같았습니다.
+
+### 측정값
+
+| 값 | 정의 |
+|---|---|
+| LUT, FF, DSP, BRAM | csynth 추정치. Vivado 합성 뒤의 값이 아님 |
+| latency | RTL co-simulation의 최대 사이클. HLSyn 7커널은 csynth의 최악 추정치 |
+| 면적 | LUT/63400 + FF/126800 + DSP/240 + BRAM/270 |
+| 정확성 | 같은 소스를 x86에서 실행한 결과와 co-simulation이 일치해야 함 (CHStone은 소스에 든 기대값) |
+| 제한 시간 | 실행당 1,800초. HLSyn 본 측정은 3,600초 |
+
+- csynth만 잰 7커널은 adi, correlation, covariance, heat-3d, jacobi-2d, seidel-2d, trmm입니다. 기준 실행이 1,800초를 넘었습니다. 한 커널 안에서 추정치와 시뮬레이션 값을 섞지 않습니다.
+- 실패한 실행은 기록만 하고 측정값으로 쓰지 않습니다. HLSyn 본 측정 4,160건 중 31건이 실패했습니다. 시간 초과 29건(symm-opt 28건), `opt` 실패 1건, csynth 실패 1건이며 co-simulation 불일치는 없었습니다.
+- 커널 파일, 패스 목록, Vitis 버전, `opt` 바이너리, 디바이스, 클럭, co-simulation 여부가 모두 같거나 `opt`가 똑같은 IR을 낸 경우에만 이전 결과를 재사용합니다.
+
+### 커널
+
+| 묶음 | 커널 | 크기 | 쓰인 질문 |
+|---|---|---|---|
+| PolyBench/C | gemm, k2mm, atax, bicg, mvt | float, N = 16 | Q2 |
+| CHStone | adpcm, dfadd, sha | 원본 | Q1, Q2, Q3 (Q1과 Q3은 adpcm, dfadd) |
+| HLSyn | 13계열 32커널 | 원본 크기와 자료형 | Q3, Q4, Q5 |
+
+모든 커널에 HLS pragma가 없고, 입력은 한 세트로 고정했습니다. HLSyn의 `symm`은 기준 합성이 1,800초 안에 끝나지 않아 뺐습니다.
+
+### 패스 조건
+
+| 이름 | 패스 |
+|---|---|
+| 기본 10개 | `-sroa -instcombine -simplifycfg -licm -gvn -loop-rotate -indvars -loop-unroll -reassociate -jump-threading` |
+| 11개 | 위의 10개와 `-inline` |
+| 길이 3에 쓴 6개 | `-inline -jump-threading -simplifycfg -gvn -instcombine -loop-rotate` |
+| `shuffle0`~`shuffle5` | 기본 10개를 `random.Random(i)`로 섞은 순서, i = 0~5 |
+| `O2-expanded` | `opt -O2`를 패스 89개의 한 줄 목록으로 펼친 것. 중첩 구조가 사라져 `-O2`와 똑같지는 않음 |
+| HLSyn 130조건 | baseline, hook 없음, 섞은 순서 6개, O2-expanded, 단독 패스 11개, 순서 있는 쌍 110개 |
+
+### 전이 실험 설정 (Q5)
+
+| 항목 | 설정 |
+|---|---|
+| 제외 단위 | 계열: matmul, matvec, stencil, cov, doitgen, spmv, syrk, trmm, adi, aes, md, nw, symm-opt |
+| 특징 | 패스를 적용하기 전의 `-O0` IR에서 추출. HW 특징은 연산 비율, 루프 수와 깊이, 크기, 배열 수, 비트폭 |
+| 다른 특징 집합 | 비트폭을 뺀 HW 특징, IR opcode 비율, 제어 흐름 구조 요약 |
+| 캐시 | k-means, k = 3 (공통 캐시는 k = 1). 군집 평균 (면적, latency) / 기준값이 파레토 최적인 조건 |
+| 정렬 | 면적비 + latency비의 오름차순. 가장 가까운 학습 커널의 값(최근접) 또는 군집 평균(평균)을 사용 |
+| 후보 | 128개 조건. baseline과 hook 없음은 제외 |
+| 참조점 | 기준값의 (1.1, 1.1)배. 보조로 측정값 중 최악값의 1.1배 |
+| 개선 여지 | baseline의 HVR이 0.999 이하 (32커널 중 13개) |
+| 평균 | 계열 안에서 커널 평균을 낸 뒤 계열끼리 평균 |
+| 시드 | 섞기와 무작위 선택은 20260930, k-means는 1 |
+| 실패한 실행 | 학습 평균에서는 1(변화 없음), 대상 커널에서는 이득 없음 |
+
+정확한 규칙은 [transfer.seed.yaml](results/transfer.seed.yaml)과 [transfer.py](gates/common/transfer.py)에 있습니다.
+
+## 5. 한계
+
+- 면적은 csynth 추정치입니다. Vivado 합성 뒤에도 차이가 남는지는 모릅니다.
+- 길이 3은 두 커널에서만 전부 쟀고, 길이 4~9는 재지 않았습니다.
+- 커널에 pragma가 없으므로 pragma로 최적화한 설계에는 적용할 수 없습니다.
+- Q5에서 개선 여지가 있는 커널은 13개뿐이라 한두 커널이 평균을 크게 움직일 수 있습니다.
+- HLSyn 본 측정에서 csynth의 latency는 co-simulation과 최대 7.4% 달랐습니다. 따라서 csynth만 잰 커널의 작은 차이는 확정된 것이 아닙니다.
+
+## 진행 상황
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 0 | 측정 어댑터 수정과 확인 | 완료 |
+| 1 | HLSyn 내부 전이 | 완료 (Q5) |
+| 2 | 패스 수용 여부, 재현성, 잡음, 대리 평가기와의 일치도 | 예정 |
+| 3 | 템플릿 32커널 사이의 전이, 순서를 저장한 캐시와 집합만 저장한 캐시의 비교 | 예정 |
+| 4 | 템플릿에서 HLSyn으로의 전이 | 예정 |
+| 5 | 최종 보고서 | 예정 |
+
+## 파일
+
+| 경로 | 내용 |
+|---|---|
+| `reproduce.py` | 2절의 모든 수치를 검증 |
+| `code/phaseorder/` | 측정 도구, 커널, 실험 스크립트 ([사용법](code/phaseorder/README.md), 영어) |
+| `gates/` | 전이 실험과 테스트 ([README](gates/README.md), [인계 문서](gates/HANDOFF.md)) |
+| `results/*_results.json` | 측정 원자료. 실행 한 건이 한 레코드 |
+| `results/transfer_hlsyn_internal.json` | Q5의 특징, 제안 목록, 점수 |
+| `results/*.md` | 상세 보고서: [패스 순서](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [전이](results/TRANSFER_REPORT.md) |
+
+Vitis 설치 파일, 측정 캐시와 실행 로그, 벤치마크의 원본 저장소는 넣지 않았습니다.
+
+## 출처와 라이선스
+
+| 내용 | 출처 | 라이선스와 변경 사항 |
+|---|---|---|
+| `code/phaseorder/benchmarks_hlsyn/` | [UCLA-DM/HLSyn](https://github.com/UCLA-DM/HLSyn) (Bai et al., NeurIPS 2023) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). 고친 파일도 같은 라이선스로 공유합니다. `#pragma ACCEL` 줄 제거, stencil-3d의 `sol` 배열 확대, testbench 추가 (`make_hlsyn.py`) |
+| `code/phaseorder/benchmarks/`의 atax, bicg, gemm, k2mm, mvt | [PolyBench/C 4.2.1](https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1) | [Ohio State University 라이선스](licenses/PolyBenchC-4.2.1-LICENSE.txt). float, N = 16으로 바꾸고 testbench 추가 (`make_benchmarks.py`) |
+| 같은 디렉터리의 adpcm, dfadd, sha | [CHStone](https://github.com/ferrandi/CHStone) | 소스 파일마다 있는 고지를 따름. `main()`을 최상위 함수와 testbench로 분리 |
+
+저장소의 나머지 부분에는 아직 라이선스를 정하지 않았습니다.

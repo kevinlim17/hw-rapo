@@ -4,8 +4,9 @@ global cache, and checks that no training kernel shares the target's family."""
 import json
 import sys
 from fractions import Fraction as Q
+from pathlib import Path
 
-RES = sys.argv[1] if len(sys.argv) > 1 else "/root/vitis/results/transfer_hlsyn_internal.json"
+RES = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "results" / "transfer_hlsyn_internal.json"
 FAM = {"matmul": "gemm-blocked gemm-ncubed gemm-p 2mm 3mm", "matvec": "atax bicg mvt gemver gesummv",
        "stencil": "stencil-2d stencil-3d jacobi-1d jacobi-2d heat-3d seidel-2d fdtd-2d", "cov": "correlation covariance",
        "doitgen": "doitgen doitgen-red", "spmv": "spmv-crs spmv-ellpack", "syrk": "syrk syr2k", "trmm": "trmm trmm-opt",
@@ -14,7 +15,7 @@ fam = {"hlsyn-" + k: f for f, v in FAM.items() for k in v.split()}
 EST = {"hlsyn-" + k for k in "adi correlation covariance heat-3d jacobi-2d seidel-2d trmm".split()}
 d = json.load(open(RES))
 raw = {}
-for r in json.load(open(d["source"]["path"])):
+for r in json.load(open(RES.parent / Path(d["source"]["path"]).name)):
     raw.setdefault(r["kernel"], {})["|".join([r["name"]] + r["pass_seq"])] = r
 P = {}
 for k, rs in raw.items():
