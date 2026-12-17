@@ -1,4 +1,4 @@
-"""Transfer evaluation exactly as fixed in results/transfer.seed.yaml (v1.3.0).
+"""Transfer evaluation exactly as fixed in results/transfer.seed.yaml (v1.4.0).
 
 Shared by the three experiments (HLSyn internal, E3 templates, templates -> HLSyn). These rules
 take precedence over common/retrieval.py, which keeps the older interim-report behaviour.
