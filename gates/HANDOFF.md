@@ -11,8 +11,8 @@
 |---|---|---|
 | 0 어댑터 수정, probe, 소규모 확인 | 완료 | `probe/ASSUMPTIONS_RESOLVED.md` |
 | 1 HLSyn 내부 전이 | 완료 | `results/transfer_hlsyn_internal.json`, `results/TRANSFER_REPORT.md` |
-| 2 G0, G-noise, G-proxy | 안 함 (G0의 opt 수용 검사만 완료) | `experiments/g0_e0a_injection/results/opt_sweep.json` |
-| 3 Gate A, E3 phase 1과 2 | 안 함 (96건은 direct 캐시에 있음) | |
+| 2 G0, G-noise, G-proxy | 완료 | `experiments/{g0_e0a_injection,g3_noise_floor,g2_proxy_validity}/results/`, 해설 `common/report_notes/gates.md` |
+| 3 Gate A, E3 phase 1과 2 | 완료 (2,386건, 실패 0) | `results/transfer_e3.json`, `results/transfer_e3_measurements.jsonl`, 채점과 검산 `experiments/t2_e3/` |
 | 4 교차 전이 | 안 함 | |
 | 5 보고서 완성 | 안 함 | |
 
@@ -60,7 +60,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 
 ## 새로 작성할 코드
 
-**E3 채점** (`experiments/t2_e3/run.py` → `results/transfer_e3.json`). `t1_hlsyn_internal/run.py`를 본뜬다.
+**E3 채점 (작성 완료)** (`experiments/t2_e3/run.py` → `results/transfer_e3.json`). `t1_hlsyn_internal/run.py`를 본뜬다.
 1. `transfer.from_results(load_results(e3_transfer))`로 obj, tried, 실패 수, 뺀 커널을 얻는다.
 2. 제안: phase 1의 조건만(BASE 제외) 후보로 쓴다. tried도 phase 1만 넘긴다. phase 2 조건은 커널마다 달라 섞으면 후보가 줄어든다.
 3. 분모: phase 1과 phase 2에서 그 커널에 잰 모든 조건.
@@ -82,7 +82,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 
 **보고서**: `python3 -m common.transfer_report`가 세 JSON을 읽어 표를 만든다. JSON 형식은 `transfer_hlsyn_internal.json`과 같게 한다.
 해설은 `common/report_notes/{e3_templates,cross}.md`에, 선행 게이트의 결과는 `gates.md`에 쓴다(있으면 자동으로 들어간다).
-E3의 순서/집합 비교표는 생성기에 아직 없다.
+E3의 순서/집합 비교표도 생성기가 만든다.
 
 ## 시간과 디스크
 
