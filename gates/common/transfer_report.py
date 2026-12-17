@@ -84,6 +84,32 @@ def section(d):
                 o.append(f"\n#### 계열별 값: {title}, {st}, b={b}\n\n")
                 o.append(table(["방법", *fams], [[n, *[cell(S[m, k, met, b][sc].get(f), S[m, k, met, b]["repeats"] > 1)
                                                      for f in fams]] for m, k, n in rows_of]))
+    if "order_vs_set" in d:
+        o.append(order_vs_set(d["order_vs_set"], B, fams, none))
+    return "".join(o)
+
+
+def order_vs_set(v, B, fams, none):
+    """E3 only: the proposed orders against other orders of the same passes."""
+    mean = lambda x: sum(x) / len(x)
+    o = ["\n### 순서까지 저장한 캐시와 패스 집합만 저장한 캐시\n\n",
+         "HW 특징 캐시(k=3, 최근접 정렬)의 후보를 같은 패스들의 다른 순열로 바꾼 세 번의 평균이 \"집합\"이다. 차이 = 순서 - 집합.\n",
+         f"후보 {v['n_candidates']}개 중 다른 순열이 1~2개뿐이어서 있는 만큼만 쓴 것 {v['n_fewer_than_3']}개, 하나도 없어 원래 후보를 쓴 것 "
+         f"{v['n_no_permutation']}개.\n"]
+    for met, title in METRIC.items():
+        o.append(f"\n#### {title}\n\n")
+        rows = []
+        for name, keep in (("전체 커널", lambda r: True), ("여지 있는 커널", lambda r: r["target"] not in none)):
+            for b in B:
+                g = {}
+                for r in v["rows"]:
+                    if keep(r):
+                        g.setdefault(r["family"], []).append(r[met][str(b)])
+                fm = {f: [mean([x[s] for x in xs]) for s in ("order", "set")] for f, xs in g.items()}
+                avg = [mean([x[i] for x in fm.values()]) for i in (0, 1)] if fm else None
+                rows.append([f"{name}, b={b}", *([f"{avg[0]:.3f}", f"{avg[1]:.3f}", f"{avg[0] - avg[1]:+.3f}"] if avg else ["N/A"] * 3),
+                             *[f"{fm[f][0] - fm[f][1]:+.3f}" if f in fm else "N/A" for f in fams]])
+        o.append(table(["범위", "순서 (계열 평균)", "집합 (계열 평균)", "차이", *[f"차이: {f}" for f in fams]], rows))
     return "".join(o)
 
 
