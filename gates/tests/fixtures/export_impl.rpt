@@ -1,0 +1,13 @@
+#=== Post-Implementation Resource usage ===
+SLICE:            0
+LUT:            812
+FF:            1033
+DSP:              5
+SRL:              0
+BRAM:             0
+URAM:             0
+#=== Final timing ===
+CP required:                     10.000
+CP achieved post-synthesis:      6.512
+CP achieved post-implementation: 7.104
+Timing met

@@ -1,0 +1,127 @@
+# Ouroboros-style Seed (hand-written: MCP interview server unavailable under root)
+# Created: 2026-12-14 / Revised: 2026-12-15 (Bambu back end -> Vitis HLS back end)
+# Implemented: 2026-12-17 in /root/vitis/code/phaseorder (see implementation_notes)
+seed_id: phase-ordering-vitis-hls-infra-v2
+supersedes: phase-ordering-hls-bambu-infra-v1
+goal: >
+  Vitis HLS 2024.2의 공식 custom-opt hook(::LLVM_CUSTOM_CMD)으로 일반 LLVM 7 패스 순서를
+  입력받아 Vitis HLS 프런트엔드 IR에 적용하고, 그 뒤 Vitis HLS 백엔드(csynth_design)와
+  C/RTL co-simulation으로 Arty A7-100(xc7a100tcsg324-1) 기준 LUT/FF/DSP/BRAM 추정치와
+  latency를 반환하는 Python API/CLI 측정 인프라를 PolyBench/CHStone 5~10개 커널에서
+  끝까지 동작시키고, 순서에 따른 결과 차이와 RTL↔C 기능 일치를 검증한다.
+
+changes_from_v1:
+  - Bambu 제거. Vitis HLS 백엔드로 측정하므로 Vitis 리포트와 같은 수치를 얻음
+  - Xilinx 전용 IR → 일반 IR 변환 패스 불필요 (IR이 Vitis 안에서만 흐름)
+  - hls-llvm-project 빌드가 필수에서 선택으로 바뀜 (설치된 opt로 일반 LLVM 7 패스 순서 실험 가능)
+  - Bambu -O0 문제는 "Vitis 백엔드 고정 파이프라인 문제"로 바뀜 (아래 R1)
+
+scope:
+  in:
+    - 탐색 대상은 일반 LLVM 7 패스의 순서와 선택 (hook 위치에서 실행)
+    - 인프라만 구축. 탐색기(GA/RL)는 범위 밖이지만 evaluate() API로 연결 가능해야 함
+  out:
+    - 순서 탐색과 학습 알고리즘
+    - Vitis 백엔드 내부 패스의 순서 변경 (닫힌 바이너리라 불가)
+    - 보드 실제 프로그래밍
+
+verified_facts:   # 2026-12-15, /root/Xilinx 설치에서 직접 확인
+  - hook 정의 위치는 /root/Xilinx/Vitis/2024.2/common/scripts/hls_hooks.tcl (HLS_HOOKS::opt, "post-link")
+  - csynth_design 안에서 실행됨. 로그에 "Running custom LLVM hook 'HLS_HOOKS::opt'"
+  - 입력은 .autopilot/db/a.g.ld.5.gdce.bc, 출력은 a.g.ld.6.user.bc
+  - 기본 opt는 Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt, LLVM 7.0.0svn, reflow 등 Xilinx 패스 포함
+  - 실행하려면 LD_LIBRARY_PATH=/root/Xilinx/Vitis/2024.2/lib/lnx64.o 필요
+  - hook 입력 IR은 mem2reg 이전 상태 (alloca 있음, phi 없음). triple은 fpga64-xilinx-none
+  - pragma는 메타데이터로 표현됨 (llvm.loop.pipeline.enable, fpga.top, fpga.function.pragma)
+  - hook 뒤에 Vitis가 자체 최적화를 돌림 (a.o.1 → a.o.2 → a.o.3), 그다음 스케줄링
+  - 실행 방식은 vitis-run --mode hls --tcl <script>. Tcl에서 ::LLVM_CUSTOM_CMD 설정
+  - passthrough hook으로 csynth 성공 (mac 커널 약 30초, 프로젝트 약 13MB)
+
+pipeline:
+  - stage: frontend
+    tool: Vitis HLS 2024.2 내장 clang (변경 없음)
+    output: a.g.ld.5.gdce.bc
+  - stage: user_opt
+    tool: "::LLVM_CUSTOM_CMD → wrapper script → opt <pass_seq> in.bc -o out.bc"
+    opt_binary: "기본: 설치된 clang-3.9-csynth/bin/opt. 선택: hls-llvm-project 빌드(XILINX_OPEN_SOURCE_LLVM_BUILD_PATH)"
+    input: pass_seq (LLVM 7 legacy PM 패스 이름 목록, -unroll-count=N 같은 인자 허용)
+    record: 입력과 출력 IR의 해시, opt 종료 코드와 stderr
+  - stage: backend
+    tool: csynth_design (Vitis 내부 최적화 + 스케줄링 + 바인딩)
+    record: a.o.3.bc의 정규화 해시 (post_backend_ir_hash, 경로와 메타데이터 제외). 서로 다른 순서가 같은 IR로 수렴하는지 감지하고 중복 제거
+    output: csynth.rpt / csynth.xml → LUT, FF, DSP, BRAM, latency 추정치
+  - stage: cosim
+    tool: cosim_design (xsim)
+    output: 기능 일치 여부, 실측 latency (cycles)
+  - stage: impl (선택)
+    tool: export_design -flow syn (Vivado 합성)
+    output: 실제 합성 리소스
+
+interface:
+  python: "evaluate(kernel: str, pass_seq: list[str], **opts) -> Result"
+  result_fields: [status, LUT, FF, DSP, BRAM, latency_est_cycles, latency_cosim_cycles, ii, clock_ns, achieved_clock_ns, pre_opt_ir_hash, post_opt_ir_hash, post_backend_ir_hash, log_dir, tool_versions, resource_source]
+  status_codes: [ok, opt_fail, csynth_fail, cosim_mismatch, cosim_fail, timeout, env_fail]
+  cli: python API와 같은 기능 (JSON 출력)
+  never_raises: true
+  cache: JSON. 키 = 커널 소스와 테스트벤치 해시 + pass_seq + Vitis 버전 + opt 바이너리 해시 + 옵션
+  parallel: 동시 실행 개수 설정 가능. 작업마다 프로젝트 디렉터리 분리
+  disk: 성공한 실행은 리포트, 해시, 로그만 남기고 프로젝트 디렉터리는 삭제 (디스크 여유가 작음)
+  timeout_default_s: 1800
+  resource_source: "csynth_estimate (기본) | vivado_synth (선택, export_design -flow syn)"
+
+benchmarks:
+  set: PolyBench + CHStone 일부, 5~10개 (후보 gemm, 2mm, atax, adpcm, sha, dfadd)
+  rule: baseline에서 csynth와 cosim을 모두 통과하는 커널만 채택. 커널마다 입력 크기와 값을 고정
+  testbench: Vitis cosim용 C 테스트벤치. main()이 x86 정답과 비교해 일치하면 0 반환
+
+defaults:
+  baseline_order: "빈 pass_seq (hook 미사용과 같음). 참고용으로 LLVM 7 'opt -O2'를 펼친 목록도 함께 기록"
+  clock_ns: 10
+  target: xc7a100tcsg324-1 (Arty A7-100)
+  flow_target: vivado
+
+acceptance_criteria:
+  - id: AC1
+    text: 선택한 모든 벤치마크가 baseline으로 csynth와 cosim을 통과하고, status=ok와 함께 LUT/FF/DSP/BRAM/latency를 반환한다
+  - id: AC2
+    text: 최소 1개 커널에서 서로 다른 두 pass_seq가 서로 다른 post_backend_ir_hash를 내고, 리소스나 latency 중 하나 이상이 다르다
+  - id: AC3
+    text: AC1과 AC2의 모든 status=ok 실행에서 cosim이 통과한다 (사용자 패스가 의미를 깨지 않았음)
+  - id: AC4
+    text: 잘못된 패스 이름, opt 크래시, csynth 실패, 타임아웃은 예외가 아니라 해당 status로 반환되고 로그 경로가 포함된다
+  - id: AC5
+    text: 같은 입력으로 두 번 호출하면 두 번째는 캐시에서 반환되며 결과가 같다
+  - id: AC6
+    text: 빈 pass_seq(passthrough hook) 결과가 hook을 쓰지 않은 csynth 결과와 리소스와 latency에서 같다 (hook 자체가 결과를 바꾸지 않음)
+
+implementation_notes:   # 2026-12-17, 구현하면서 바뀌거나 확인된 것
+  - .bc 원본 해시는 쓸 수 없음. 같은 설계라도 프로젝트 경로가 들어 있어 항상 다름. 정규화한 IR로 해시함
+  - env_fail 추가. 디스크 부족, 잘못된 옵션 등 패스와 무관한 실패를 구분하고 캐시하지 않음
+  - 커널별 프런트엔드 IR을 캐시하고 opt를 먼저 실행함. 잘못된 패스는 Vitis 없이 걸러지고, opt 직후 IR이 같으면 이전 결과를 재사용
+  - cosim과 export_design -flow syn 동작 확인 (R3 해소). 컨테이너에서 Vivado 합성은 시스템 libudev를 LD_PRELOAD해야 함
+  - R1 확인. 같은 패스 10개의 순서 6가지 x 커널 8개에서 서로 다른 IR이 opt 직후 48개, 백엔드 후 27개, 서로 다른 결과 19개
+  - adpcm에 펼친 -O2 목록을 적용하면 Vitis HLS가 segfault로 종료됨 (csynth_fail). 원인 패스는 미확인
+
+constraints:
+  - Ubuntu 22.04 Docker 컨테이너(root), 96코어, 251GB RAM
+  - Vitis HLS/Vivado 2024.2는 /root/Xilinx에 설치됨 (Artix-7만, 일부 구성요소 삭제)
+  - 루트 디스크 여유 약 18GB, 호스트와 공유. 실행당 프로젝트 약 13MB 이상이라 결과물을 정리해야 함
+  - Artix-7은 무료 라이선스로 동작 (라이선스 서버 불필요)
+
+blockers_and_risks:
+  - id: R1
+    text: >
+      Vitis 백엔드의 고정 최적화 파이프라인(a.o.1~3)이 사용자 순서의 효과를 다시 정규화할 수 있음.
+      post_backend_ir_hash로 수렴 여부를 기록하고, 차이가 사라지는 비율을 측정 결과의 일부로 보고
+  - id: R2
+    text: >
+      사용자 패스가 백엔드가 기대하는 IR 형태를 깰 수 있음 (fpga.* 메타데이터 삭제, pragma가 붙은 루프 구조 변경 등).
+      이때 csynth_fail로 기록하고, 메타데이터를 보존하지 않는 패스 목록은 문서화
+  - id: R3
+    text: 삭제한 구성요소(ISE, gnu, git, clangd, Versal 데이터) 때문에 cosim이나 export_design이 실패할 수 있음. 첫 커널에서 확인
+  - id: R4
+    text: 디스크 여유가 작음. 병렬 실행 수와 결과물 정리 정책이 필요하고, 여유가 3GB 아래면 새 작업을 시작하지 않음
+  - id: R5
+    text: >
+      hls-llvm-project에는 2024.2 태그가 없음 (2024.1, 2025.1만 있음). 직접 빌드한 opt를 쓰면 Vitis 2024.2와 IR이나
+      패스 구현이 어긋날 수 있음. 일반 패스 순서 실험은 설치된 opt로 하고, 직접 빌드는 사용자 정의 패스가 필요할 때만

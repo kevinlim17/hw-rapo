@@ -1,0 +1,1717 @@
+{
+ "hlsyn-2mm": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 7747,
+   "FF": 11180,
+   "DSP": 42,
+   "BRAM": 0,
+   "latency": 1200408
+  },
+  "latency": {
+   "max_gain": 0.06988290647846399,
+   "worst": 0.9247639136027084,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.7440299470762876,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.7837209302325582,
+   "worst": 0.5458855098389982,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-3mm": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 14458,
+   "FF": 20665,
+   "DSP": 46,
+   "BRAM": 0,
+   "latency": 2310402
+  },
+  "latency": {
+   "max_gain": 0.0960486530049749,
+   "worst": 0.45430535465256694,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.7708535067090884,
+   "worst": 0.014939825702033477,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.8325671425114929,
+   "worst": 0.6557464311638035,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-adi": {
+  "mode": "csynth",
+  "dropped": 1,
+  "distinct": 6,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 38187,
+   "FF": 64057,
+   "DSP": 53,
+   "BRAM": 0,
+   "latency": 812081
+  },
+  "latency": {
+   "max_gain": 0.0006415616176218875,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.025558436117003168,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.04358618105749567,
+   "worst": 0.0,
+   "pair_extra": 0.00271633076790983,
+   "synergy": [],
+   "best_by": [
+    "-instcombine",
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-aes": {
+  "mode": "cosim",
+  "dropped": 1,
+  "distinct": 6,
+  "order_pairs": 1,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 543658,
+   "FF": 160273,
+   "DSP": 0,
+   "BRAM": 8,
+   "latency": 1673
+  },
+  "latency": {
+   "max_gain": 0.002988643156007173,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "LUT": {
+   "max_gain": 9.380897549562409e-05,
+   "worst": 0.00032925111007287667,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate",
+    "-jump-threading",
+    "-licm",
+    "-gvn",
+    "-indvars",
+    "-loop-unroll",
+    "-simplifycfg",
+    "-reassociate",
+    "-instcombine",
+    "-sroa"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.005253536153937344,
+   "worst": 0.016652836098407092,
+   "pair_extra": 1.2478708204126709e-05,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading",
+    "-instcombine"
+   ]
+  }
+ },
+ "hlsyn-atax": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1553,
+   "FF": 1789,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 118678
+  },
+  "latency": {
+   "max_gain": 1.6852323092738335e-05,
+   "worst": 0.0009774347393788235,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.0206052801030264,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.07657909446618222,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-bicg": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1538,
+   "FF": 1955,
+   "DSP": 15,
+   "BRAM": 0,
+   "latency": 115204
+  },
+  "latency": {
+   "max_gain": 0.10885038713933544,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.07217165149544863,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.0659846547314578,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-correlation": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 13,
+  "order_pairs": 5,
+  "order_pairs_1pct": 4,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-inline",
+    "-instcombine"
+   ],
+   [
+    "-instcombine",
+    "-jump-threading"
+   ],
+   [
+    "-instcombine",
+    "-licm"
+   ],
+   [
+    "-instcombine",
+    "-simplifycfg"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 12136,
+   "FF": 16849,
+   "DSP": 84,
+   "BRAM": 30,
+   "latency": 5130471
+  },
+  "latency": {
+   "max_gain": 0.12592800933871373,
+   "worst": 7.7965551310981e-07,
+   "pair_extra": 0.012490276233897434,
+   "synergy": [
+    [
+     "-inline",
+     "-instcombine"
+    ]
+   ],
+   "best_by": [
+    "-inline",
+    "-instcombine"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.7042682926829268,
+   "worst": 0.011123928806855636,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-instcombine"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.8064573565196748,
+   "worst": 0.008012344946287614,
+   "pair_extra": 0.037450293785981366,
+   "synergy": [
+    [
+     "-instcombine",
+     "-jump-threading"
+    ],
+    [
+     "-instcombine",
+     "-loop-rotate"
+    ]
+   ],
+   "best_by": [
+    "-jump-threading",
+    "-instcombine"
+   ]
+  }
+ },
+ "hlsyn-covariance": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 6,
+  "order_pairs": 2,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 3356,
+   "FF": 3545,
+   "DSP": 17,
+   "BRAM": 0,
+   "latency": 5198085
+  },
+  "latency": {
+   "max_gain": 0.03242405616683836,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.018176400476758045,
+   "worst": 0.003575685339690107,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.15684062059238363,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-doitgen": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 6,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 5258,
+   "FF": 11760,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 367051
+  },
+  "latency": {
+   "max_gain": 7.083484311444459e-05,
+   "worst": 8.86797747451989,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.695701787751997,
+   "worst": 0.02111068847470521,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.8708333333333333,
+   "worst": 0.004081632653061225,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-doitgen-red": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 5258,
+   "FF": 11760,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 367051
+  },
+  "latency": {
+   "max_gain": 7.083484311444459e-05,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.02111068847470521,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.004081632653061225,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-fdtd-2d": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 4440,
+   "FF": 5314,
+   "DSP": 23,
+   "BRAM": 0,
+   "latency": 572161
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.3949919690436783,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.024324324324324326,
+   "worst": 0.03018018018018018,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.0024463680843056076,
+   "worst": 0.027098231087692888,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-gemm-blocked": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1467,
+   "FF": 1601,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 2162689
+  },
+  "latency": {
+   "max_gain": 0.5889820496613244,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.16155419222903886,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.02623360399750156,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-gemm-ncubed": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 6200,
+   "FF": 11829,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 131568
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 14.939757387814666,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.7611290322580645,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.8700650942598698,
+   "worst": 0.6657367486685265,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-gemm-p": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1814,
+   "FF": 2544,
+   "DSP": 26,
+   "BRAM": 0,
+   "latency": 342482
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.37367803271412803,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.12183020948180816,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.19261006289308177,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-gemver": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 3486,
+   "FF": 4941,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 216199
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.13319210542139417,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.13023522662076878,
+   "worst": 0.002294893861158921,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.0880388585306618,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-gesummv": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1623,
+   "FF": 2436,
+   "DSP": 15,
+   "BRAM": 0,
+   "latency": 64830
+  },
+  "latency": {
+   "max_gain": 0.08653401203146692,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.021565003080714726,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.03078817733990148,
+   "worst": 0.015599343185550082,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-heat-3d": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 5133,
+   "FF": 6496,
+   "DSP": 20,
+   "BRAM": 0,
+   "latency": 1871121
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.8293418758060008,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.10481200077927139,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.08112684729064039,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-jacobi-1d": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1880,
+   "FF": 2180,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 20961
+  },
+  "latency": {
+   "max_gain": 4.7707647535900004e-05,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.0009174311926605505,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-jacobi-2d": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 3331,
+   "FF": 3711,
+   "DSP": 21,
+   "BRAM": 0,
+   "latency": 1862081
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.16448210362492288,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.004803362353647553,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.0342225815144166,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-md": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 23203,
+   "FF": 48042,
+   "DSP": 268,
+   "BRAM": 0,
+   "latency": 2578
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.00012929362582424686,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-mvt": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1775,
+   "FF": 2100,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 201625
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.14282951022938623,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.10028169014084506,
+   "worst": 0.07661971830985916,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.012857142857142857,
+   "worst": 0.008095238095238095,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  }
+ },
+ "hlsyn-nw": {
+  "mode": "cosim",
+  "dropped": 1,
+  "distinct": 17,
+  "order_pairs": 4,
+  "order_pairs_1pct": 4,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-gvn",
+    "-instcombine"
+   ],
+   [
+    "-gvn",
+    "-licm"
+   ],
+   [
+    "-gvn",
+    "-reassociate"
+   ],
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1007,
+   "FF": 399,
+   "DSP": 0,
+   "BRAM": 0,
+   "latency": 33926
+  },
+  "latency": {
+   "max_gain": 0.0038613452809055002,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.022840119165839126,
+   "worst": 0.16981132075471697,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.21303258145363407,
+   "worst": 0.24310776942355888,
+   "pair_extra": 0.07268170426065163,
+   "synergy": [
+    [
+     "-instcombine",
+     "-loop-rotate"
+    ],
+    [
+     "-instcombine",
+     "-reassociate"
+    ]
+   ],
+   "best_by": [
+    "-reassociate",
+    "-simplifycfg",
+    "-sroa",
+    "-loop-unroll",
+    "-indvars",
+    "-jump-threading",
+    "-loop-rotate",
+    "-instcombine",
+    "-gvn",
+    "-licm"
+   ]
+  }
+ },
+ "hlsyn-seidel-2d": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1839,
+   "FF": 1735,
+   "DSP": 3,
+   "BRAM": 0,
+   "latency": 59712801
+  },
+  "latency": {
+   "max_gain": 7.904502754777824e-05,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-jump-threading"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.0701468189233279,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.020172910662824207,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-spmv-crs": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 3,
+  "order_pairs": 1,
+  "order_pairs_1pct": 1,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-gvn",
+    "-instcombine"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1241,
+   "FF": 1577,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 19073
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.025952917737115295,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.08299758259468171,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.12872542802790107,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-spmv-ellpack": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 1,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 3162,
+   "FF": 4779,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 2555
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-stencil-2d": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 7,
+  "order_pairs": 1,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 993,
+   "FF": 1196,
+   "DSP": 6,
+   "BRAM": 0,
+   "latency": 39070
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.02244689019708216,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.1299093655589124,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate",
+    "-jump-threading",
+    "-licm",
+    "-gvn",
+    "-indvars",
+    "-loop-unroll",
+    "-simplifycfg",
+    "-reassociate",
+    "-instcombine",
+    "-sroa"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.03678929765886288,
+   "worst": 0.005852842809364548,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-stencil-3d": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 9,
+  "order_pairs": 2,
+  "order_pairs_1pct": 2,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-gvn",
+    "-reassociate"
+   ],
+   [
+    "-licm",
+    "-reassociate"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1653,
+   "FF": 1575,
+   "DSP": 10,
+   "BRAM": 0,
+   "latency": 131080
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.0783033262129997,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.2752571082879613,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [
+    [
+     "-gvn",
+     "-reassociate"
+    ],
+    [
+     "-licm",
+     "-reassociate"
+    ]
+   ],
+   "best_by": [
+    "-simplifycfg",
+    "-sroa",
+    "-early-cse",
+    "-lower-expect",
+    "-forceattrs",
+    "-inferattrs",
+    "-ipsccp",
+    "-called-value-propagation",
+    "-globalopt",
+    "-mem2reg",
+    "-deadargelim",
+    "-instcombine",
+    "-simplifycfg",
+    "-prune-eh",
+    "-inline",
+    "-functionattrs",
+    "-sroa",
+    "-early-cse-memssa",
+    "-speculative-execution",
+    "-jump-threading",
+    "-correlated-propagation",
+    "-simplifycfg",
+    "-instcombine",
+    "-libcalls-shrinkwrap",
+    "-pgo-memop-opt",
+    "-tailcallelim",
+    "-simplifycfg",
+    "-reassociate",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-rotate",
+    "-licm",
+    "-loop-unswitch",
+    "-simplifycfg",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-indvars",
+    "-loop-idiom",
+    "-loop-deletion",
+    "-loop-unroll",
+    "-mldst-motion",
+    "-gvn",
+    "-memcpyopt",
+    "-sccp",
+    "-bdce",
+    "-instcombine",
+    "-jump-threading",
+    "-correlated-propagation",
+    "-dse",
+    "-loop-simplify",
+    "-lcssa",
+    "-licm",
+    "-adce",
+    "-simplifycfg",
+    "-instcombine",
+    "-elim-avail-extern",
+    "-rpo-functionattrs",
+    "-globalopt",
+    "-globaldce",
+    "-float2int",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-rotate",
+    "-loop-distribute",
+    "-loop-vectorize",
+    "-loop-simplify",
+    "-loop-load-elim",
+    "-instcombine",
+    "-simplifycfg",
+    "-slp-vectorizer",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-unroll",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-licm",
+    "-alignment-from-assumptions",
+    "-strip-dead-prototypes",
+    "-globaldce",
+    "-constmerge",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-sink",
+    "-instsimplify",
+    "-div-rem-pairs",
+    "-simplifycfg"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.17142857142857143,
+   "worst": 0.049523809523809526,
+   "pair_extra": 0.0038095238095238095,
+   "synergy": [],
+   "best_by": [
+    "-simplifycfg",
+    "-sroa",
+    "-early-cse",
+    "-lower-expect",
+    "-forceattrs",
+    "-inferattrs",
+    "-ipsccp",
+    "-called-value-propagation",
+    "-globalopt",
+    "-mem2reg",
+    "-deadargelim",
+    "-instcombine",
+    "-simplifycfg",
+    "-prune-eh",
+    "-inline",
+    "-functionattrs",
+    "-sroa",
+    "-early-cse-memssa",
+    "-speculative-execution",
+    "-jump-threading",
+    "-correlated-propagation",
+    "-simplifycfg",
+    "-instcombine",
+    "-libcalls-shrinkwrap",
+    "-pgo-memop-opt",
+    "-tailcallelim",
+    "-simplifycfg",
+    "-reassociate",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-rotate",
+    "-licm",
+    "-loop-unswitch",
+    "-simplifycfg",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-indvars",
+    "-loop-idiom",
+    "-loop-deletion",
+    "-loop-unroll",
+    "-mldst-motion",
+    "-gvn",
+    "-memcpyopt",
+    "-sccp",
+    "-bdce",
+    "-instcombine",
+    "-jump-threading",
+    "-correlated-propagation",
+    "-dse",
+    "-loop-simplify",
+    "-lcssa",
+    "-licm",
+    "-adce",
+    "-simplifycfg",
+    "-instcombine",
+    "-elim-avail-extern",
+    "-rpo-functionattrs",
+    "-globalopt",
+    "-globaldce",
+    "-float2int",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-rotate",
+    "-loop-distribute",
+    "-loop-vectorize",
+    "-loop-simplify",
+    "-loop-load-elim",
+    "-instcombine",
+    "-simplifycfg",
+    "-slp-vectorizer",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-unroll",
+    "-instcombine",
+    "-loop-simplify",
+    "-lcssa",
+    "-licm",
+    "-alignment-from-assumptions",
+    "-strip-dead-prototypes",
+    "-globaldce",
+    "-constmerge",
+    "-loop-simplify",
+    "-lcssa",
+    "-loop-sink",
+    "-instsimplify",
+    "-div-rem-pairs",
+    "-simplifycfg"
+   ]
+  }
+ },
+ "hlsyn-symm": {
+  "mode": "exclude",
+  "reason": "no result within 1800 s"
+ },
+ "hlsyn-symm-opt": {
+  "mode": "cosim",
+  "dropped": 28,
+  "distinct": 4,
+  "order_pairs": 2,
+  "order_pairs_1pct": 1,
+  "order_undecided": 10,
+  "order_pairs_1pct_list": [
+   [
+    "-gvn",
+    "-instcombine"
+   ]
+  ],
+  "synergy_undecided": 10,
+  "base": {
+   "LUT": 19852,
+   "FF": 41895,
+   "DSP": 39,
+   "BRAM": 0,
+   "latency": 288646
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.0,
+   "worst": 0.05495667942776546,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.0018379281537176273,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-syr2k": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 3034,
+   "FF": 4306,
+   "DSP": 50,
+   "BRAM": 0,
+   "latency": 394081
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.4313808582499537,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.00988793671720501,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.0,
+   "worst": 0.009289363678588018,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  }
+ },
+ "hlsyn-syrk": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 2,
+  "order_pairs": 0,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 1890,
+   "FF": 2594,
+   "DSP": 25,
+   "BRAM": 0,
+   "latency": 393441
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 0.29950869380669526,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.025396825396825397,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.008866615265998457,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  }
+ },
+ "hlsyn-trmm": {
+  "mode": "csynth",
+  "dropped": 0,
+  "distinct": 4,
+  "order_pairs": 1,
+  "order_pairs_1pct": 0,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 9859,
+   "FF": 13654,
+   "DSP": 14,
+   "BRAM": 0,
+   "latency": 433093
+  },
+  "latency": {
+   "max_gain": 4.617945799170155e-05,
+   "worst": 0.15333196334274624,
+   "pair_extra": 4.617945799170155e-05,
+   "synergy": [],
+   "best_by": [
+    "-gvn",
+    "-instcombine"
+   ]
+  },
+  "LUT": {
+   "max_gain": 0.3244750988944112,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-indvars",
+    "-reassociate",
+    "-jump-threading",
+    "-loop-unroll",
+    "-loop-rotate",
+    "-licm",
+    "-sroa",
+    "-gvn",
+    "-instcombine",
+    "-simplifycfg"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.21795810751428152,
+   "worst": 0.0,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-indvars",
+    "-reassociate",
+    "-jump-threading",
+    "-loop-unroll",
+    "-loop-rotate",
+    "-licm",
+    "-sroa",
+    "-gvn",
+    "-instcombine",
+    "-simplifycfg"
+   ]
+  }
+ },
+ "hlsyn-trmm-opt": {
+  "mode": "cosim",
+  "dropped": 0,
+  "distinct": 5,
+  "order_pairs": 2,
+  "order_pairs_1pct": 2,
+  "order_undecided": 0,
+  "order_pairs_1pct_list": [
+   [
+    "-gvn",
+    "-instcombine"
+   ],
+   [
+    "-instcombine",
+    "-jump-threading"
+   ]
+  ],
+  "synergy_undecided": 0,
+  "base": {
+   "LUT": 13833,
+   "FF": 17498,
+   "DSP": 28,
+   "BRAM": 0,
+   "latency": 149295
+  },
+  "latency": {
+   "max_gain": 0.0,
+   "worst": 14.75404400683211,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": []
+  },
+  "LUT": {
+   "max_gain": 0.11696667389575652,
+   "worst": 0.11479794693848044,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-loop-rotate"
+   ]
+  },
+  "FF": {
+   "max_gain": 0.5694936564178763,
+   "worst": 0.22088238655846382,
+   "pair_extra": 0.0,
+   "synergy": [],
+   "best_by": [
+    "-instcombine"
+   ]
+  }
+ }
+}

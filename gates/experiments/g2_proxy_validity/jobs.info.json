@@ -1,0 +1,30 @@
+{
+ "note": "16 interim orders: R03 R07 R08 R09 R11 R16 R26 R33 R37 R44 R48 R56 R57 R60 R61 R64",
+ "orders": [
+  "R03",
+  "R07",
+  "R08",
+  "R09",
+  "R11",
+  "R16",
+  "R26",
+  "R33",
+  "R37",
+  "R44",
+  "R48",
+  "R56",
+  "R57",
+  "R60",
+  "R61",
+  "R64"
+ ],
+ "dropped_on_llvm7": [
+  "aggressive-instcombine",
+  "chr",
+  "typepromotion",
+  "vector-combine"
+ ],
+ "n_jobs": 640,
+ "n_dup_removed": 0,
+ "generated": "2026-12-18 00:21:40"
+}

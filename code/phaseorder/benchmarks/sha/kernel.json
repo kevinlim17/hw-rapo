@@ -1,0 +1,10 @@
+{
+  "top": "sha",
+  "sources": [
+    "sha.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "CHStone sha"
+}

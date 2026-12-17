@@ -1,0 +1,1121 @@
+{
+ "llvm": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+ "seed": 20260930,
+ "order_len": 12,
+ "wrapped": {
+  "mem2reg": "function(mem2reg)",
+  "sroa": "function(sroa)",
+  "instcombine": "function(instcombine<no-verify-fixpoint>)",
+  "simplifycfg": "function(simplifycfg)",
+  "early-cse": "function(early-cse)",
+  "gvn": "function(gvn)",
+  "licm": "function(loop-mssa(licm))",
+  "loop-rotate": "function(loop-rotate)",
+  "indvars": "function(indvars)",
+  "loop-simplify": "function(loop-simplify)",
+  "loop-instsimplify": "function(loop-instsimplify)",
+  "loop-unroll-full": "function(loop-unroll-full)",
+  "loop-unroll-partial": "function(loop-unroll<O3;partial>)",
+  "inline": "module(inline)",
+  "jump-threading": "function(jump-threading)",
+  "correlated-propagation": "function(correlated-propagation)",
+  "reassociate": "function(reassociate)",
+  "sccp": "function(sccp)",
+  "adce": "function(adce)",
+  "dse": "function(dse)",
+  "loop-deletion": "function(loop-deletion)",
+  "bdce": "function(bdce)",
+  "aggressive-instcombine": "function(aggressive-instcombine)",
+  "loop-load-elim": "function(loop-load-elim)"
+ },
+ "orders": [
+  {
+   "id": "R01",
+   "passes": [
+    "jump-threading",
+    "loop-unroll-partial",
+    "loop-deletion",
+    "loop-load-elim",
+    "loop-rotate",
+    "bdce",
+    "loop-simplify",
+    "loop-deletion",
+    "reassociate",
+    "aggressive-instcombine",
+    "loop-load-elim",
+    "loop-deletion"
+   ]
+  },
+  {
+   "id": "R02",
+   "passes": [
+    "inline",
+    "mem2reg",
+    "sroa",
+    "adce",
+    "aggressive-instcombine",
+    "indvars",
+    "jump-threading",
+    "adce",
+    "inline",
+    "mem2reg",
+    "sroa",
+    "correlated-propagation"
+   ]
+  },
+  {
+   "id": "R03",
+   "passes": [
+    "instcombine",
+    "gvn",
+    "dse",
+    "sccp",
+    "loop-unroll-full",
+    "instcombine",
+    "loop-unroll-partial",
+    "bdce",
+    "loop-instsimplify",
+    "instcombine",
+    "loop-unroll-partial",
+    "sroa"
+   ]
+  },
+  {
+   "id": "R04",
+   "passes": [
+    "loop-rotate",
+    "mem2reg",
+    "reassociate",
+    "indvars",
+    "jump-threading",
+    "reassociate",
+    "sccp",
+    "simplifycfg",
+    "licm",
+    "loop-load-elim",
+    "dse",
+    "sccp"
+   ]
+  },
+  {
+   "id": "R05",
+   "passes": [
+    "loop-load-elim",
+    "gvn",
+    "indvars",
+    "loop-unroll-full",
+    "sccp",
+    "inline",
+    "reassociate",
+    "indvars",
+    "early-cse",
+    "loop-load-elim",
+    "gvn",
+    "sroa"
+   ]
+  },
+  {
+   "id": "R06",
+   "passes": [
+    "loop-unroll-partial",
+    "sroa",
+    "correlated-propagation",
+    "bdce",
+    "loop-deletion",
+    "adce",
+    "sccp",
+    "indvars",
+    "indvars",
+    "aggressive-instcombine",
+    "mem2reg",
+    "reassociate"
+   ]
+  },
+  {
+   "id": "R07",
+   "passes": [
+    "loop-instsimplify",
+    "loop-load-elim",
+    "licm",
+    "loop-instsimplify",
+    "loop-deletion",
+    "indvars",
+    "loop-instsimplify",
+    "gvn",
+    "instcombine",
+    "early-cse",
+    "loop-unroll-full",
+    "dse"
+   ]
+  },
+  {
+   "id": "R08",
+   "passes": [
+    "indvars",
+    "inline",
+    "jump-threading",
+    "indvars",
+    "loop-instsimplify",
+    "correlated-propagation",
+    "loop-deletion",
+    "sroa",
+    "sccp",
+    "loop-simplify",
+    "indvars",
+    "aggressive-instcombine"
+   ]
+  },
+  {
+   "id": "R09",
+   "passes": [
+    "loop-load-elim",
+    "instcombine",
+    "sroa",
+    "loop-simplify",
+    "gvn",
+    "indvars",
+    "loop-unroll-partial",
+    "inline",
+    "aggressive-instcombine",
+    "sroa",
+    "sroa",
+    "indvars"
+   ]
+  },
+  {
+   "id": "R10",
+   "passes": [
+    "instcombine",
+    "dse",
+    "loop-instsimplify",
+    "loop-unroll-full",
+    "mem2reg",
+    "sroa",
+    "loop-load-elim",
+    "licm",
+    "reassociate",
+    "sroa",
+    "bdce",
+    "instcombine"
+   ]
+  },
+  {
+   "id": "R11",
+   "passes": [
+    "loop-unroll-partial",
+    "loop-unroll-partial",
+    "loop-unroll-partial",
+    "adce",
+    "inline",
+    "early-cse",
+    "loop-simplify",
+    "loop-instsimplify",
+    "bdce",
+    "loop-load-elim",
+    "aggressive-instcombine",
+    "adce"
+   ]
+  },
+  {
+   "id": "R12",
+   "passes": [
+    "aggressive-instcombine",
+    "sroa",
+    "adce",
+    "loop-deletion",
+    "loop-unroll-full",
+    "aggressive-instcombine",
+    "loop-unroll-full",
+    "loop-unroll-full",
+    "mem2reg",
+    "loop-deletion",
+    "simplifycfg",
+    "indvars"
+   ]
+  },
+  {
+   "id": "R13",
+   "passes": [
+    "instcombine",
+    "correlated-propagation",
+    "dse",
+    "sccp",
+    "gvn",
+    "loop-unroll-full",
+    "sccp",
+    "dse",
+    "reassociate",
+    "licm",
+    "loop-unroll-partial",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R14",
+   "passes": [
+    "instcombine",
+    "simplifycfg",
+    "indvars",
+    "reassociate",
+    "loop-deletion",
+    "adce",
+    "simplifycfg",
+    "inline",
+    "correlated-propagation",
+    "loop-deletion",
+    "gvn",
+    "loop-unroll-full"
+   ]
+  },
+  {
+   "id": "R15",
+   "passes": [
+    "adce",
+    "sroa",
+    "loop-unroll-partial",
+    "aggressive-instcombine",
+    "instcombine",
+    "correlated-propagation",
+    "sroa",
+    "gvn",
+    "loop-instsimplify",
+    "sroa",
+    "instcombine",
+    "loop-unroll-full"
+   ]
+  },
+  {
+   "id": "R16",
+   "passes": [
+    "adce",
+    "instcombine",
+    "reassociate",
+    "loop-rotate",
+    "mem2reg",
+    "licm",
+    "sccp",
+    "sroa",
+    "reassociate",
+    "loop-instsimplify",
+    "gvn",
+    "inline"
+   ]
+  },
+  {
+   "id": "R17",
+   "passes": [
+    "inline",
+    "sccp",
+    "loop-load-elim",
+    "loop-instsimplify",
+    "loop-rotate",
+    "inline",
+    "inline",
+    "dse",
+    "loop-deletion",
+    "adce",
+    "loop-load-elim",
+    "dse"
+   ]
+  },
+  {
+   "id": "R18",
+   "passes": [
+    "adce",
+    "adce",
+    "loop-rotate",
+    "gvn",
+    "simplifycfg",
+    "jump-threading",
+    "loop-load-elim",
+    "adce",
+    "dse",
+    "dse",
+    "reassociate",
+    "reassociate"
+   ]
+  },
+  {
+   "id": "R19",
+   "passes": [
+    "mem2reg",
+    "jump-threading",
+    "inline",
+    "sccp",
+    "gvn",
+    "adce",
+    "bdce",
+    "early-cse",
+    "bdce",
+    "simplifycfg",
+    "bdce",
+    "instcombine"
+   ]
+  },
+  {
+   "id": "R20",
+   "passes": [
+    "correlated-propagation",
+    "mem2reg",
+    "correlated-propagation",
+    "loop-unroll-full",
+    "loop-unroll-full",
+    "gvn",
+    "loop-unroll-partial",
+    "reassociate",
+    "jump-threading",
+    "licm",
+    "reassociate",
+    "instcombine"
+   ]
+  },
+  {
+   "id": "R21",
+   "passes": [
+    "adce",
+    "inline",
+    "inline",
+    "reassociate",
+    "inline",
+    "sroa",
+    "reassociate",
+    "loop-unroll-full",
+    "bdce",
+    "loop-unroll-partial",
+    "gvn",
+    "loop-rotate"
+   ]
+  },
+  {
+   "id": "R22",
+   "passes": [
+    "adce",
+    "early-cse",
+    "sroa",
+    "correlated-propagation",
+    "sroa",
+    "dse",
+    "inline",
+    "jump-threading",
+    "adce",
+    "reassociate",
+    "gvn",
+    "loop-unroll-full"
+   ]
+  },
+  {
+   "id": "R23",
+   "passes": [
+    "dse",
+    "loop-load-elim",
+    "simplifycfg",
+    "early-cse",
+    "adce",
+    "early-cse",
+    "reassociate",
+    "loop-unroll-full",
+    "reassociate",
+    "loop-unroll-partial",
+    "bdce",
+    "loop-deletion"
+   ]
+  },
+  {
+   "id": "R24",
+   "passes": [
+    "aggressive-instcombine",
+    "dse",
+    "loop-load-elim",
+    "indvars",
+    "early-cse",
+    "loop-rotate",
+    "simplifycfg",
+    "loop-deletion",
+    "reassociate",
+    "loop-rotate",
+    "loop-instsimplify",
+    "inline"
+   ]
+  },
+  {
+   "id": "R25",
+   "passes": [
+    "loop-instsimplify",
+    "loop-rotate",
+    "loop-instsimplify",
+    "mem2reg",
+    "loop-unroll-partial",
+    "inline",
+    "simplifycfg",
+    "loop-simplify",
+    "gvn",
+    "loop-load-elim",
+    "inline",
+    "licm"
+   ]
+  },
+  {
+   "id": "R26",
+   "passes": [
+    "indvars",
+    "early-cse",
+    "correlated-propagation",
+    "adce",
+    "correlated-propagation",
+    "loop-load-elim",
+    "aggressive-instcombine",
+    "licm",
+    "reassociate",
+    "dse",
+    "aggressive-instcombine",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R27",
+   "passes": [
+    "loop-instsimplify",
+    "simplifycfg",
+    "simplifycfg",
+    "dse",
+    "inline",
+    "sccp",
+    "inline",
+    "mem2reg",
+    "loop-unroll-full",
+    "loop-instsimplify",
+    "loop-deletion",
+    "bdce"
+   ]
+  },
+  {
+   "id": "R28",
+   "passes": [
+    "reassociate",
+    "dse",
+    "jump-threading",
+    "reassociate",
+    "loop-unroll-full",
+    "reassociate",
+    "simplifycfg",
+    "dse",
+    "loop-load-elim",
+    "adce",
+    "licm",
+    "sccp"
+   ]
+  },
+  {
+   "id": "R29",
+   "passes": [
+    "gvn",
+    "loop-deletion",
+    "licm",
+    "early-cse",
+    "instcombine",
+    "simplifycfg",
+    "inline",
+    "simplifycfg",
+    "sccp",
+    "loop-rotate",
+    "loop-unroll-partial",
+    "inline"
+   ]
+  },
+  {
+   "id": "R30",
+   "passes": [
+    "licm",
+    "dse",
+    "loop-deletion",
+    "sroa",
+    "gvn",
+    "loop-load-elim",
+    "simplifycfg",
+    "simplifycfg",
+    "loop-unroll-full",
+    "loop-load-elim",
+    "bdce",
+    "loop-simplify"
+   ]
+  },
+  {
+   "id": "R31",
+   "passes": [
+    "loop-unroll-partial",
+    "loop-simplify",
+    "adce",
+    "loop-unroll-partial",
+    "loop-rotate",
+    "indvars",
+    "bdce",
+    "correlated-propagation",
+    "reassociate",
+    "licm",
+    "sccp",
+    "adce"
+   ]
+  },
+  {
+   "id": "R32",
+   "passes": [
+    "mem2reg",
+    "loop-instsimplify",
+    "gvn",
+    "inline",
+    "loop-rotate",
+    "loop-rotate",
+    "licm",
+    "correlated-propagation",
+    "correlated-propagation",
+    "correlated-propagation",
+    "loop-unroll-full",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R33",
+   "passes": [
+    "dse",
+    "dse",
+    "jump-threading",
+    "licm",
+    "mem2reg",
+    "dse",
+    "loop-load-elim",
+    "dse",
+    "sroa",
+    "early-cse",
+    "dse",
+    "licm"
+   ]
+  },
+  {
+   "id": "R34",
+   "passes": [
+    "indvars",
+    "loop-load-elim",
+    "gvn",
+    "adce",
+    "loop-deletion",
+    "loop-deletion",
+    "loop-deletion",
+    "simplifycfg",
+    "sccp",
+    "dse",
+    "loop-unroll-full",
+    "adce"
+   ]
+  },
+  {
+   "id": "R35",
+   "passes": [
+    "loop-simplify",
+    "reassociate",
+    "instcombine",
+    "licm",
+    "loop-instsimplify",
+    "reassociate",
+    "loop-simplify",
+    "early-cse",
+    "loop-simplify",
+    "mem2reg",
+    "aggressive-instcombine",
+    "gvn"
+   ]
+  },
+  {
+   "id": "R36",
+   "passes": [
+    "bdce",
+    "dse",
+    "inline",
+    "correlated-propagation",
+    "loop-simplify",
+    "sccp",
+    "adce",
+    "sccp",
+    "instcombine",
+    "aggressive-instcombine",
+    "correlated-propagation",
+    "loop-load-elim"
+   ]
+  },
+  {
+   "id": "R37",
+   "passes": [
+    "simplifycfg",
+    "gvn",
+    "adce",
+    "jump-threading",
+    "licm",
+    "bdce",
+    "simplifycfg",
+    "dse",
+    "sccp",
+    "instcombine",
+    "indvars",
+    "instcombine"
+   ]
+  },
+  {
+   "id": "R38",
+   "passes": [
+    "simplifycfg",
+    "loop-simplify",
+    "jump-threading",
+    "inline",
+    "aggressive-instcombine",
+    "adce",
+    "instcombine",
+    "instcombine",
+    "adce",
+    "gvn",
+    "aggressive-instcombine",
+    "sroa"
+   ]
+  },
+  {
+   "id": "R39",
+   "passes": [
+    "adce",
+    "adce",
+    "sccp",
+    "bdce",
+    "loop-load-elim",
+    "aggressive-instcombine",
+    "bdce",
+    "jump-threading",
+    "sroa",
+    "early-cse",
+    "dse",
+    "adce"
+   ]
+  },
+  {
+   "id": "R40",
+   "passes": [
+    "dse",
+    "correlated-propagation",
+    "mem2reg",
+    "adce",
+    "sroa",
+    "simplifycfg",
+    "loop-rotate",
+    "early-cse",
+    "dse",
+    "correlated-propagation",
+    "loop-deletion",
+    "reassociate"
+   ]
+  },
+  {
+   "id": "R41",
+   "passes": [
+    "loop-instsimplify",
+    "aggressive-instcombine",
+    "loop-deletion",
+    "sccp",
+    "instcombine",
+    "sroa",
+    "correlated-propagation",
+    "loop-load-elim",
+    "sroa",
+    "mem2reg",
+    "aggressive-instcombine",
+    "aggressive-instcombine"
+   ]
+  },
+  {
+   "id": "R42",
+   "passes": [
+    "jump-threading",
+    "aggressive-instcombine",
+    "sccp",
+    "early-cse",
+    "reassociate",
+    "correlated-propagation",
+    "indvars",
+    "reassociate",
+    "loop-rotate",
+    "loop-deletion",
+    "instcombine",
+    "loop-rotate"
+   ]
+  },
+  {
+   "id": "R43",
+   "passes": [
+    "simplifycfg",
+    "loop-instsimplify",
+    "loop-instsimplify",
+    "loop-unroll-partial",
+    "loop-instsimplify",
+    "loop-load-elim",
+    "dse",
+    "loop-unroll-partial",
+    "indvars",
+    "simplifycfg",
+    "bdce",
+    "aggressive-instcombine"
+   ]
+  },
+  {
+   "id": "R44",
+   "passes": [
+    "loop-deletion",
+    "instcombine",
+    "bdce",
+    "instcombine",
+    "bdce",
+    "correlated-propagation",
+    "mem2reg",
+    "gvn",
+    "indvars",
+    "simplifycfg",
+    "loop-deletion",
+    "dse"
+   ]
+  },
+  {
+   "id": "R45",
+   "passes": [
+    "gvn",
+    "reassociate",
+    "sccp",
+    "adce",
+    "instcombine",
+    "dse",
+    "loop-unroll-partial",
+    "dse",
+    "instcombine",
+    "inline",
+    "bdce",
+    "jump-threading"
+   ]
+  },
+  {
+   "id": "R46",
+   "passes": [
+    "inline",
+    "adce",
+    "loop-rotate",
+    "aggressive-instcombine",
+    "indvars",
+    "early-cse",
+    "adce",
+    "loop-rotate",
+    "loop-instsimplify",
+    "instcombine",
+    "sccp",
+    "aggressive-instcombine"
+   ]
+  },
+  {
+   "id": "R47",
+   "passes": [
+    "aggressive-instcombine",
+    "inline",
+    "correlated-propagation",
+    "loop-load-elim",
+    "loop-deletion",
+    "simplifycfg",
+    "loop-rotate",
+    "adce",
+    "reassociate",
+    "instcombine",
+    "inline",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R48",
+   "passes": [
+    "instcombine",
+    "bdce",
+    "loop-load-elim",
+    "loop-instsimplify",
+    "loop-instsimplify",
+    "loop-simplify",
+    "early-cse",
+    "aggressive-instcombine",
+    "early-cse",
+    "sroa",
+    "loop-unroll-full",
+    "bdce"
+   ]
+  },
+  {
+   "id": "R49",
+   "passes": [
+    "indvars",
+    "loop-load-elim",
+    "adce",
+    "indvars",
+    "adce",
+    "loop-unroll-partial",
+    "loop-deletion",
+    "adce",
+    "sccp",
+    "jump-threading",
+    "licm",
+    "licm"
+   ]
+  },
+  {
+   "id": "R50",
+   "passes": [
+    "inline",
+    "early-cse",
+    "loop-load-elim",
+    "gvn",
+    "adce",
+    "loop-unroll-partial",
+    "mem2reg",
+    "loop-deletion",
+    "loop-load-elim",
+    "loop-simplify",
+    "sccp",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R51",
+   "passes": [
+    "aggressive-instcombine",
+    "loop-instsimplify",
+    "inline",
+    "loop-load-elim",
+    "inline",
+    "reassociate",
+    "sccp",
+    "correlated-propagation",
+    "indvars",
+    "loop-unroll-partial",
+    "loop-deletion",
+    "jump-threading"
+   ]
+  },
+  {
+   "id": "R52",
+   "passes": [
+    "reassociate",
+    "jump-threading",
+    "bdce",
+    "loop-rotate",
+    "inline",
+    "dse",
+    "loop-load-elim",
+    "loop-deletion",
+    "jump-threading",
+    "aggressive-instcombine",
+    "loop-load-elim",
+    "instcombine"
+   ]
+  },
+  {
+   "id": "R53",
+   "passes": [
+    "loop-rotate",
+    "loop-unroll-full",
+    "loop-load-elim",
+    "dse",
+    "simplifycfg",
+    "indvars",
+    "licm",
+    "gvn",
+    "gvn",
+    "inline",
+    "bdce",
+    "inline"
+   ]
+  },
+  {
+   "id": "R54",
+   "passes": [
+    "dse",
+    "early-cse",
+    "reassociate",
+    "gvn",
+    "loop-simplify",
+    "bdce",
+    "reassociate",
+    "loop-instsimplify",
+    "licm",
+    "inline",
+    "loop-deletion",
+    "adce"
+   ]
+  },
+  {
+   "id": "R55",
+   "passes": [
+    "bdce",
+    "dse",
+    "inline",
+    "loop-unroll-full",
+    "adce",
+    "dse",
+    "early-cse",
+    "dse",
+    "loop-unroll-partial",
+    "indvars",
+    "loop-rotate",
+    "loop-load-elim"
+   ]
+  },
+  {
+   "id": "R56",
+   "passes": [
+    "inline",
+    "instcombine",
+    "sroa",
+    "bdce",
+    "bdce",
+    "aggressive-instcombine",
+    "aggressive-instcombine",
+    "early-cse",
+    "loop-deletion",
+    "loop-rotate",
+    "sroa",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R57",
+   "passes": [
+    "loop-unroll-full",
+    "dse",
+    "indvars",
+    "adce",
+    "loop-simplify",
+    "dse",
+    "loop-load-elim",
+    "early-cse",
+    "jump-threading",
+    "jump-threading",
+    "bdce",
+    "loop-simplify"
+   ]
+  },
+  {
+   "id": "R58",
+   "passes": [
+    "instcombine",
+    "loop-deletion",
+    "inline",
+    "licm",
+    "loop-simplify",
+    "loop-instsimplify",
+    "licm",
+    "instcombine",
+    "licm",
+    "jump-threading",
+    "aggressive-instcombine",
+    "loop-unroll-partial"
+   ]
+  },
+  {
+   "id": "R59",
+   "passes": [
+    "loop-unroll-partial",
+    "loop-unroll-full",
+    "mem2reg",
+    "adce",
+    "inline",
+    "licm",
+    "reassociate",
+    "loop-simplify",
+    "sroa",
+    "simplifycfg",
+    "loop-rotate",
+    "gvn"
+   ]
+  },
+  {
+   "id": "R60",
+   "passes": [
+    "inline",
+    "loop-simplify",
+    "indvars",
+    "loop-simplify",
+    "loop-rotate",
+    "reassociate",
+    "early-cse",
+    "correlated-propagation",
+    "loop-rotate",
+    "loop-unroll-partial",
+    "loop-simplify",
+    "adce"
+   ]
+  },
+  {
+   "id": "R61",
+   "passes": [
+    "sroa",
+    "aggressive-instcombine",
+    "bdce",
+    "gvn",
+    "loop-unroll-full",
+    "sccp",
+    "bdce",
+    "reassociate",
+    "licm",
+    "loop-unroll-full",
+    "inline",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R62",
+   "passes": [
+    "gvn",
+    "sccp",
+    "loop-deletion",
+    "dse",
+    "loop-simplify",
+    "loop-unroll-partial",
+    "reassociate",
+    "loop-simplify",
+    "licm",
+    "loop-load-elim",
+    "correlated-propagation",
+    "loop-simplify"
+   ]
+  },
+  {
+   "id": "R63",
+   "passes": [
+    "inline",
+    "licm",
+    "instcombine",
+    "loop-unroll-partial",
+    "bdce",
+    "reassociate",
+    "sroa",
+    "bdce",
+    "sroa",
+    "loop-instsimplify",
+    "simplifycfg",
+    "simplifycfg"
+   ]
+  },
+  {
+   "id": "R64",
+   "passes": [
+    "gvn",
+    "reassociate",
+    "loop-unroll-partial",
+    "licm",
+    "loop-load-elim",
+    "jump-threading",
+    "loop-simplify",
+    "loop-rotate",
+    "loop-rotate",
+    "instcombine",
+    "sccp",
+    "bdce"
+   ]
+  }
+ ]
+}

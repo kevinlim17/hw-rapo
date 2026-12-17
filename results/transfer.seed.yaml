@@ -1,0 +1,148 @@
+goal: 커널 특징으로 고른 패스 캐시가 처음 보는 커널에서 커널별 최선의 이득을 얼마나 회복하는지, HLSyn 내부 전이, 템플릿 32커널 전이(E3),
+  템플릿에서 HLSyn으로의 교차 전이 순으로 Vitis HLS 2024.2에서 측정하고, 특징 없는 기준들과 비교한 수치를 합격선 없이 TRANSFER_REPORT.md에
+  보고한다.
+task_type: code
+brownfield_context:
+  project_type: brownfield
+  context_references:
+  - path: '/root/vitis/gates'
+    role: primary
+    summary: '고칠 실험 코드. README.md에 게이트 구성과 가정 목록, experiments/<id>/README.md에 G0(g0_e0a_injection), G-noise(g3_noise_floor), G-proxy(g2_proxy_validity), Gate A(ga_gate_a_baselines), E3(e3_transfer)의 정의가 있다. probe/probe.sh는 어댑터 가정을 확인하는 조사(probe), common/features.py는 특징의 정의, data/proxy_evals_llvm18_tail_none.csv는 대리 평가기(LLVM 18 기반 해석적 모델)의 값이다'
+  - path: '/root/vitis/code/phaseorder'
+    role: reference
+    summary: '측정 도구와 벤치 소스(benchmarks, benchmarks_hlsyn). 사용법은 README.md'
+  - path: '/root/vitis/results'
+    role: reference
+    summary: '기존 결과. HLSyn 측정값은 hlsyn_sweep_results.json, 해설은 HLSYN_REPORT.md. 새 결과 파일은 여기에 추가한다'
+  - path: '/root/vitis/logs/phaseorder'
+    role: reference
+    summary: '측정 캐시와 실행 로그. 기존 항목은 보존한다'
+  existing_patterns: []
+  existing_dependencies: []
+constraints:
+- 환경은 Vitis HLS 2024.2(/root/Xilinx), xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 opt이다.
+  실험 코드는 /root/vitis/gates에서 고쳐 쓰고, 측정 도구는 /root/vitis/code/phaseorder를 쓴다
+- '실행 순서: (0) 어댑터 수정과 probe, 실제 Vitis 소규모 확인 (1) HLSyn 내부 전이 (2) G0, G-noise, G-proxy
+  (3) Gate A, E3(phase 1과 2) (4) 교차 전이 (5) 보고서'
+- '템플릿 커널은 gates/common/hls_kernels.py의 8계열 32커널이다: gemm, gemv, fir, syrk, clip, jacobi1d,
+  conv2d, dotnorm'
+- 'HLSyn 커널은 /root/vitis/results/hlsyn_sweep_results.json에 있는 32개다. symm은 제외하고, 별개의 커널인 symm-opt는 단독 계열로 포함한다. HLSyn 내부 전이는 이 파일의 기존 4,160건만 쓰고 새로 합성하지 않는다'
+- 'HLSyn 계열은 13개로 묶는다: matmul(gemm-blocked, gemm-ncubed, gemm-p, 2mm, 3mm), matvec(atax,
+  bicg, mvt, gemver, gesummv), stencil(stencil-2d, stencil-3d, jacobi-1d, jacobi-2d,
+  heat-3d, seidel-2d, fdtd-2d), cov(correlation, covariance), doitgen(doitgen, doitgen-red),
+  spmv(spmv-crs, spmv-ellpack), syrk(syrk, syr2k), trmm(trmm, trmm-opt), adi, aes,
+  md, nw, symm-opt'
+- 전이 평가는 계열 단위로 한다. 대상 커널과 같은 계열의 커널은 캐시를 만드는 데 쓰지 않는다
+- '교차 전이에서는 대상과 같은 계산의 템플릿을 캐시에서 뺀다: matmul 대상은 gemm, matvec 대상은 gemv, syrk 대상은 syrk,
+  stencil 대상은 jacobi1d와 conv2d'
+- '교차 전이의 학습 데이터는 제외한 템플릿을 뺀 나머지 템플릿 커널의 E3 phase 1 측정(baseline과 R01~R64, -O1, -O2, -O3)만 쓰고 phase 2의 순열은 쓰지 않는다. 모든 캐시와 무작위 선택은 이 phase 1의 조건(baseline 제외)에서 후보를 뽑는다. 제안된 (HLSyn 커널, 조건) 가운데 재사용할 수 있는 측정이 없는 것은 phaseorder로 새로 합성한다'
+- '비교 방법: HW 특징 캐시, HW 특징(비트폭 제외) 캐시, IR opcode 캐시, 구조 요약(struct_lite) 캐시, 특징 없는 공통 캐시, 크기를 보존한 무작위 군집 캐시, 무작위 선택, 기본 Vitis(baseline), 그리고 대조 실행(HW 특징 벡터를 커널끼리 섞은 캐시). 특징은 최적화 전 -O0 IR에서만 뽑는다'
+- '캐시 구성과 후보 정렬: (1) 군집에 속한 학습 커널들의 (면적비, latency비) 평균을 조건마다 구하고, 그 평균이 파레토 최적인 조건만 캐시에 넣는다. 그 평가의 모든 학습 커널에서 시도한 조건(실패 포함)만 후보로 쓰고, 일부 커널에서 재지 않은 조건은 뺀다. (2) 정렬 점수는 면적비 + latency비이며 작은 것부터 제안한다. 최근접 정렬은 같은 군집에서 특징 거리가 가장 가까운 학습 커널의 점수를, 평균 정렬은 군집 평균의 점수를 쓴다. (3) 동점이면 군집 평균 점수, 그다음 조건 ID의 사전순으로 정한다. (4) 캐시의 조건이 b보다 적으면 있는 만큼만 제안하고 그 수를 기록한다'
+- '모든 캐시에 (1)~(4)를 똑같이 적용한다. 특징을 쓰는 군집 캐시와 대조 실행은 최근접 정렬과 평균 정렬의 두 결과를 모두 내고, 특징이 없는 공통 캐시와 무작위 군집 캐시는 평균 정렬만 쓴다. 무작위 군집은 같은 평가(같은 대상 커널)에서 HW 특징 캐시가 만든 군집의 크기를 따른다. baseline과 nohook은 후보에서 뺀다. 이 규칙이 gates/common/retrieval.py의 현재 동작보다 우선한다'
+- '지표는 후보 b=1, 2, 4개에서의 HVR이다. HVR = HV(제안한 후보 b개와 baseline) / HV(분모 집합과 baseline). baseline은 항상 포함하며 후보 수 b에는 세지 않는다. 목적은 (면적, latency)의 2차원이고 각각 그 커널의 baseline 값으로 나눈다. 면적은 xc7a100t의 LUT, FF, DSP, BRAM 사용률의 합이다. 군집 수는 k=3이고 공통 캐시는 k=1이다'
+- '주 지표의 참조점은 (1.1, 1.1), 즉 면적과 latency 모두 baseline의 1.1배로 고정한다. 보조 지표는 커널별 분모 집합의 목적별 최악값 x 1.1을 참조점으로 쓴 HVR이며 별도 표로 보고한다'
+- '주 지표에서 baseline의 HVR이 0.999를 넘는 커널은 개선 여지가 없는 커널로 표시하고, 실험별로 그 수를 적으며, 계열 평균은 전체 커널과 개선 여지가 있는 커널만의 두 값을 모두 보고한다. 개선 여지가 있는 커널이 하나도 없는 계열은 두 번째 평균에서 빼고 N/A로 표시하며, 평균에 쓴 계열 수를 적는다'
+- 'latency는 cosim 커널이면 cosim 실측값의 최댓값(Verilog 행의 max), csynth만 잰 커널이면 최악 추정치이며 한 커널 안에서 섞지 않는다. 평균값을 쓰는 direct backend(gates/common/vitis_direct.py)도 최댓값을 쓰도록 고친다'
+- 'HVR의 분모 집합은 한 커널 안에서 모든 방법에 같다. HLSyn 내부 전이는 기존 130개 조건, E3는 phase 1과 phase 2에서 잰 그 커널의 모든 조건, 교차 전이는 기존 130개 조건과 교차 전이의 새 측정 전체이며, 정상으로 끝난 조건만 넣는다'
+- '무작위 반복: HLSyn 내부 전이와 E3에서는 무작위 군집 30회, 무작위 선택 200회, 대조 실행 30회. 교차 전이는 실제 합성이 필요하므로 세 가지 모두 3회. 각각 평균과 최소~최대를 보고한다. k-means를 포함한 모든 무작위 시드는 코드에 고정하고 결과 JSON에 기록한다'
+- '대조 실행은 HW 특징 벡터를 커널끼리 섞어 특징과 커널의 대응만 없애고, 군집 수와 두 정렬 규칙은 HW 특징 캐시와 똑같이 적용한다. 군집의 구성만 무작위로 바꾸는 무작위 군집 캐시와 구분한다'
+- 실패한 조건(시간 초과, 패스 실패, 합성 실패, cosim 불일치)은 학습 커널의 평균에서는 baseline과 같은 값(1)으로 계산하고, 대상
+  커널에서는 이득을 낸 점으로 세지 않는다. 실패 건수는 따로 보고한다
+- 'baseline이 실패한 커널은 그 실험에서 대상과 학습 커널 양쪽에서 빼고, 커널 이름과 원인을 보고서에 적는다'
+- '순서까지 저장한 캐시와 패스 집합만 저장한 캐시의 비교는 E3에서만 하고(phase 2), k=3인 HW 특징 캐시의 최근접 정렬 후보를 쓴다. 집합 캐시의 점수는 제안한 각 후보를 같은 다중집합의 다른 순열로 바꾼 세 번의 HVR 평균이다. 서로 다른 순열이 3개보다 적으면 있는 만큼만 쓰고, 하나도 없으면 원래 후보를 그대로 쓰며, 두 경우의 수를 적는다'
+- '최소 실행 수: G0 재현성은 3커널(adpcm, dfadd, gemm) x 3순서 x 2회, G-noise는 12커널 x 2순서 x 5회, G-proxy는 32커널 x 20조건(640건)이며 순위 상관은 커널별 Spearman의 중앙값을 latency와 면적 각각에 대해 보고한다'
+- 합격선을 두지 않는다. 게이트 README와 analyze.py의 Go/Pivot/Stop 판정은 보고서에 쓰지 않는다. 다음 단계는 사용자가
+  수치를 보고 정한다
+- '측정의 유효성 조건은 유지한다: cosim 불일치가 난 실행은 결과로 쓰지 않으며, G0 재현성 실행과 G-noise 반복 측정에는 캐시에서
+  나온 결과가 섞이지 않아야 한다'
+- '알려진 어댑터 불일치를 고친다: batch의 key는 passes가 아니라 pass_seq, 캐시 우회는 --no-cache, 실행 로그는 /root/vitis/logs/phaseorder/runs,
+  벤치 소스는 code/phaseorder/benchmarks와 benchmarks_hlsyn, phaseorder의 Vitis 실행 명령은 vitis-run
+  --mode hls'
+- 24 worker, 조건당 제한 시간 3,600초. 디스크 여유가 3GB 미만이면 새 실행을 시작하지 않는다. 중단 후 이어서 실행할 수 있어야
+  한다
+- '기존 /root/vitis/results/의 파일은 고치지 않고, /root/vitis/logs/phaseorder의 기존 캐시 항목(cache, by_ir, frontend)은 지우거나 덮어쓰지 않는다'
+- '저장된 측정은 Vitis 버전, opt 바이너리 해시, FPGA, 클럭, 커널과 testbench 소스 해시, cosim 여부, 패스 목록이 모두 같을 때만 재사용한다. phaseorder의 캐시 키는 이 조건을 이미 만족하며, direct backend의 캐시 키에는 빠진 Vitis 버전, opt 해시, cosim 여부를 추가한다'
+- '범위 밖: G1, G-motif, G-crash, G-impl, Gate B, Gate C, Gate D, H2, 탐색기 구현, pragma
+  실험, symm 커널'
+- HLSyn의 결과를 이미 보고 설계했으므로 보고서에 HLSyn 분석이 탐색적이며 완전히 독립된 확증이 아니라고 밝힌다
+acceptance_criteria:
+- description: '/root/vitis/results/TRANSFER_REPORT.md에 HLSyn 내부 전이, 템플릿 전이(E3), 교차 전이 각각에 대해 비교 방법별·정렬 규칙별 b=1, 2, 4의 HVR(주 지표와 보조 지표)이 계열별 값과 두 가지 계열 평균(전체 커널, 개선 여지가 있는 커널만)으로 있고, 개선 여지가 없는 커널 수와 무작위 방법 및 대조 실행의 평균과 최소~최대가 함께 있다. 대조 실행은 HW 특징 캐시 바로 옆에 있다'
+  semantic_ac_key: ac_2c23fe0e2a43850c
+- description: '보고서의 HVR을 원자료(측정 JSON/JSONL, 제안 후보 목록)와 제약의 참조점·분모 집합으로 처음부터 다시 계산하면 결과 JSON과 절대 오차 1e-9 이하로 일치하고, 보고서의 표와는 반올림 자릿수 안에서 일치한다. 결과 JSON의 모든 행에서 학습 커널 목록에 대상과 같은 계열의 커널이나 제외하기로 한 템플릿이 없다'
+  semantic_ac_key: ac_d2f053098a2227ce
+- description: '보고서에 E3에서 순서까지 저장한 캐시와 패스 집합만 저장한 캐시의 HVR 차이가 b=1, 2, 4에서 계열별로 있다'
+  semantic_ac_key: ac_27f43afa15cf498b
+- description: '보고서에 쓸 수 있는 패스 목록(alphabet), 캐시를 우회한 재현성 결과, 반복 측정 잡음의 크기, 대리 평가기와 Vitis의 순위 상관이 제약의 최소 실행 수를 채운 실제 Vitis 실행 결과로 적혀 있고, 재현성과 잡음의 원자료에 cached=true인 행이 없다'
+  semantic_ac_key: ac_44fa6491708e2ae8
+- description: '보고서에 쓰인 모든 새 측정의 상태와 수치가 JSON 또는 JSONL로 남아 있고, 실패 건수가 실험별·원인별로 보고서에 있다. cosim 불일치를 포함한 실패 조건의 측정값은 어떤 계산에도 쓰이지 않았고, 학습 평균에서 baseline과 같은 값(1)으로만 들어갔다'
+  semantic_ac_key: ac_b129a6efeab56d75
+- description: 보고서에 합격선을 적용한 판정이 없고, HLSyn 분석이 탐색적이라는 점과 csynth만 잰 커널의 latency가 추정치라는
+    점이 적혀 있다
+  semantic_ac_key: ac_16d26597c0102341
+- description: '작업 전 결과와 캐시가 그대로 남아 있다: /root/vitis/results/에서 md5sum -c transfer_prework.md5가 12개 파일, /root/vitis/logs/phaseorder/에서 md5sum -c /root/vitis/results/transfer_prework_cache.md5가 6,861개 파일 모두 통과한다'
+  semantic_ac_key: ac_1218c5575dec58cd
+- description: '/root/vitis/gates에서 python3 -m unittest discover -s tests가 통과하고, 그 테스트에는 어댑터 수정(pass_seq 키, --no-cache, 실행 로그와 벤치 소스 경로, direct backend의 cosim latency 최댓값, 캐시 키의 Vitis 버전·opt 해시·cosim 여부)을 검사하는 항목이 있어 수정 전 코드에서는 실패한다'
+  semantic_ac_key: ac_e4733dc843944f32
+ontology_schema:
+  name: TransferExperiment
+  description: '커널 간 패스 캐시 전이 실험의 대상, 측정, 방법, 결과'
+  fields:
+  - name: Kernel
+    field_type: object
+    description: '커널. 이름, 묶음(템플릿/HLSyn/선행 게이트용 기존 8커널), 계열, 측정 방식(cosim/csynth만)'
+    required: true
+  - name: Family
+    field_type: object
+    description: '전이 평가의 단위. 이름, 속한 커널, 교차 전이에서 제외할 템플릿'
+    required: true
+  - name: PassCondition
+    field_type: object
+    description: '패스 조건. 패스 목록, 다중집합, 실험 단계'
+    required: true
+  - name: Measurement
+    field_type: object
+    description: '측정. 커널, 조건, 상태, latency와 그 출처, LUT/FF/DSP/BRAM, 면적, cached 여부'
+    required: true
+  - name: FeatureSet
+    field_type: object
+    description: '특징 집합. HW, HW(비트폭 제외), IR opcode, struct_lite, 섞은 HW 특징'
+    required: true
+  - name: CacheMethod
+    field_type: object
+    description: '비교 방법. 특징 집합, 군집 수, 정렬 규칙, 저장 방식(순서/집합), 시드'
+    required: true
+  - name: TransferResult
+    field_type: object
+    description: '전이 결과 한 행. 실험, 대상 커널, 방법, b, 제안한 후보, 학습 커널 목록, 분모 집합, 개선 여지 유무, 반복 번호와 시드, 주·보조 HVR'
+    required: true
+  - name: FailureRecord
+    field_type: object
+    description: '실패 기록. 실험, 원인, 건수'
+    required: true
+  - name: GateResult
+    field_type: object
+    description: '선행 게이트 결과. 패스 목록, 재현성, 잡음, 순위 상관'
+    required: true
+  - name: TransferReport
+    field_type: object
+    description: 'TRANSFER_REPORT.md. 세 실험의 표, 대조 실행, 한계'
+    required: true
+evaluation_principles:
+- name: settled_requirements
+  description: Evaluate only the session-settled requirements.
+  weight: 1.0
+exit_conditions:
+- name: settled_requirements_met
+  description: All session-settled requirements are satisfied.
+  criteria: Every listed acceptance criterion passes.
+metadata:
+  seed_id: seed_f8fa443d8761
+  version: 1.3.0
+  created_at: '2026-12-17T14:55:49.315025Z'
+  ambiguity_score: 0.2
+  interview_id: session-context
+  parent_seed_id: null
+  generation_mode: normal
+  degraded: false
+  unresolved_slots: []
+  recovery_reason: null

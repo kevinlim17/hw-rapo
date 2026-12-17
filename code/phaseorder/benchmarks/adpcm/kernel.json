@@ -1,0 +1,10 @@
+{
+  "top": "adpcm",
+  "sources": [
+    "adpcm.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "CHStone adpcm"
+}

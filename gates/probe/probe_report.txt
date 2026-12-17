@@ -1,0 +1,291 @@
+
+==================== host / disk ====================
+3ac2a3ee9a87
+Fri Dec 18 00:21:38 KST 2026
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv  914G  861G   15G  99% /root
+/dev/mapper/ubuntu--vg-ubuntu--lv  914G  861G   15G  99% /root
+
+==================== python ====================
+Python 3.14.6
+Traceback (most recent call last):
+
+==================== tree ====================
+total 68
+drwxr-xr-x  7 root root 4096 Dec 17 21:05 .
+drwxr-xr-x  4 root root 4096 Dec 17 11:31 ..
+-rw-r--r--  1 root root 2461 Dec 17 11:49 README.md
+drwxr-xr-x  2 root root 4096 Dec 17 11:31 __pycache__
+drwxr-xr-x 10 root root 4096 Dec 17 10:41 benchmarks
+drwxr-xr-x 35 root root 4096 Dec 17 14:12 benchmarks_hlsyn
+-rw-r--r--  1 root root 2446 Dec 17 11:31 experiment_causes.py
+-rw-r--r--  1 root root 6353 Dec 17 14:55 experiment_hlsyn.py
+-rw-r--r--  1 root root 2109 Dec 17 11:31 experiment_order.py
+-rw-r--r--  1 root root 2681 Dec 17 11:40 experiment_pairs.py
+-rw-r--r--  1 root root 5412 Dec 17 21:05 hlsyn_metrics.py
+-rw-r--r--  1 root root 6500 Dec 17 14:12 make_hlsyn.py
+drwxr-xr-x  3 root root 4096 Dec 17 10:42 phaseorder
+drwxr-xr-x  3 root root 4096 Dec 17 10:51 tests
+./experiment_order.py
+./experiment_causes.py
+./phaseorder/core.py
+./phaseorder/__main__.py
+./phaseorder/__init__.py
+./make_hlsyn.py
+./benchmarks/make_benchmarks.py
+./tests/test_phaseorder.py
+./hlsyn_metrics.py
+./experiment_pairs.py
+./experiment_hlsyn.py
+
+==================== CLI help ====================
+usage: phaseorder [-h] {eval,batch,kernels,convergence} ...
+
+positional arguments:
+  {eval,batch,kernels,convergence}
+    eval                measure one pass order
+    batch               measure many: JSON lines of {kernel, pass_seq} on
+                        stdin
+    kernels             list bundled kernels
+    convergence         distinct IRs and results per kernel in the cache
+
+options:
+  -h, --help            show this help message and exit
+usage: phaseorder batch [-h] [--workers WORKERS] [--clock-ns CLOCK_NS]
+                        [--timeout-s TIMEOUT_S] [--no-cosim] [--impl]
+                        [--no-cache] [--no-hook] [--keep-project]
+
+options:
+  -h, --help            show this help message and exit
+  --workers WORKERS
+  --clock-ns CLOCK_NS
+  --timeout-s TIMEOUT_S
+  --no-cosim
+  --impl                resources from Vivado synthesis
+  --no-cache
+  --no-hook
+  --keep-project
+usage: phaseorder eval [-h] [--clock-ns CLOCK_NS] [--timeout-s TIMEOUT_S]
+                       [--no-cosim] [--impl] [--no-cache] [--no-hook]
+                       [--keep-project]
+                       kernel
+
+positional arguments:
+  kernel
+
+options:
+  -h, --help            show this help message and exit
+  --clock-ns CLOCK_NS
+  --timeout-s TIMEOUT_S
+  --no-cosim
+  --impl                resources from Vivado synthesis
+  --no-cache
+  --no-hook
+  --keep-project
+
+example: phaseorder eval gemm -- -mem2reg -licm -gvn
+
+==================== batch: how jobs are read (json keys) ====================
+/root/vitis/code/phaseorder/phaseorder/__main__.py:15:    ba = sub.add_parser("batch", help="measure many: JSON lines of {kernel, pass_seq} on stdin")
+/root/vitis/code/phaseorder/phaseorder/__main__.py:42:        jobs = [json.loads(l) for l in sys.stdin if l.strip()]
+/root/vitis/code/phaseorder/phaseorder/__main__.py:43:        rs = evaluate_many([(j["kernel"], j["pass_seq"]) for j in jobs], **a)
+/root/vitis/code/phaseorder/phaseorder/core.py:33:VITIS = pathlib.Path(os.environ.get("PHASEORDER_VITIS", "/root/Xilinx/Vitis/2024.2"))
+/root/vitis/code/phaseorder/phaseorder/core.py:141:        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
+/root/vitis/code/phaseorder/phaseorder/core.py:203:    meta = json.loads((d / "kernel.json").read_text())
+/root/vitis/code/phaseorder/phaseorder/core.py:392:            for k, v in json.loads(entry.read_text()).items():
+/root/vitis/code/phaseorder/phaseorder/core.py:419:                    old = json.loads(dedup.read_text())
+/root/vitis/code/phaseorder/phaseorder/core.py:470:        d = json.loads(f.read_text())
+/root/vitis/code/phaseorder/phaseorder/core.py:471:        k = out.setdefault(d["kernel"], {"sequences": 0, "failed": 0, "a": set(), "b": set(), "q": set()})
+
+==================== result dict keys (dumps / return dict) ====================
+/root/vitis/code/phaseorder/phaseorder/__main__.py:34:        print(json.dumps(list_kernels()))
+/root/vitis/code/phaseorder/phaseorder/__main__.py:36:        print(json.dumps(convergence(), indent=2))
+/root/vitis/code/phaseorder/phaseorder/__main__.py:39:        print(json.dumps(r.to_dict(), indent=2))
+/root/vitis/code/phaseorder/phaseorder/__main__.py:45:            print(json.dumps(r.to_dict()))
+/root/vitis/code/phaseorder/phaseorder/core.py:92:        return dataclasses.asdict(self)
+/root/vitis/code/phaseorder/phaseorder/core.py:386:    key = _sha(base, json.dumps(passes))
+/root/vitis/code/phaseorder/phaseorder/core.py:430:            (run / "result.json").write_text(json.dumps(r.to_dict(), indent=2))
+/root/vitis/code/phaseorder/phaseorder/core.py:432:                _write_atomic(entry, json.dumps(r.to_dict(), indent=2))
+/root/vitis/code/phaseorder/phaseorder/core.py:435:                    _write_atomic(p, json.dumps({"key": key, "result": r.to_dict()}))
+/root/vitis/code/phaseorder/phaseorder/core.py:453:            (run / "result.json").write_text(json.dumps(r.to_dict(), indent=2))
+/root/vitis/code/phaseorder/phaseorder/core.py:479:    return {k: {"sequences": v["sequences"], "failed": v["failed"], "distinct_after_opt": len(v["a"]),
+
+==================== cache switches ====================
+/root/vitis/code/phaseorder/phaseorder/__main__.py:22:        p.add_argument("--no-cache", dest="use_cache", action="store_false")
+/root/vitis/code/phaseorder/phaseorder/core.py:33:VITIS = pathlib.Path(os.environ.get("PHASEORDER_VITIS", "/root/Xilinx/Vitis/2024.2"))
+/root/vitis/code/phaseorder/phaseorder/core.py:58:    use_cache: bool = True        # False: ignore and do not write cached results
+/root/vitis/code/phaseorder/phaseorder/core.py:157:    env = dict(os.environ)
+/root/vitis/code/phaseorder/phaseorder/core.py:303:    env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
+/root/vitis/code/phaseorder/phaseorder/core.py:390:    with _lock(data / "locks" / key) if o.use_cache else contextlib.nullcontext():
+/root/vitis/code/phaseorder/phaseorder/core.py:391:        if o.use_cache and entry.exists():
+/root/vitis/code/phaseorder/phaseorder/core.py:418:                if o.use_cache and dedup.exists():
+/root/vitis/code/phaseorder/phaseorder/core.py:431:            if o.use_cache and r.status in CACHEABLE:
+
+==================== impl flag ====================
+/root/vitis/code/phaseorder/phaseorder/__main__.py:21:        p.add_argument("--impl", action="store_true", help="resources from Vivado synthesis")
+/root/vitis/code/phaseorder/phaseorder/core.py:56:    impl: bool = False            # export_design -flow syn: resources from Vivado synthesis
+/root/vitis/code/phaseorder/phaseorder/core.py:84:    synth_resources: dict | None = None      # Vivado synthesis numbers when impl=True
+/root/vitis/code/phaseorder/phaseorder/core.py:228:    if o.impl:
+/root/vitis/code/phaseorder/phaseorder/core.py:229:        t += ["export_design -flow syn -rtl verilog", 'puts "PHASEORDER impl done"']
+/root/vitis/code/phaseorder/phaseorder/core.py:271:def _parse_impl(sol, r):
+/root/vitis/code/phaseorder/phaseorder/core.py:272:    xml = sol / "impl/report/verilog/export_syn.xml"
+/root/vitis/code/phaseorder/phaseorder/core.py:304:    if o.impl and LIBUDEV.exists():
+/root/vitis/code/phaseorder/phaseorder/core.py:316:                    sol / f"sim/report/{meta['top']}_cosim.rpt", sol / "impl/report/verilog/export_syn.rpt"):
+/root/vitis/code/phaseorder/phaseorder/core.py:361:        if o.impl:
+/root/vitis/code/phaseorder/phaseorder/core.py:362:            _parse_impl(sol, r)
+/root/vitis/code/phaseorder/phaseorder/core.py:385:    base = _sha(front, opt_hash, o.cosim, o.impl, o.use_hook)
+
+==================== LLVM_CUSTOM hook (compare with common/vitis_direct.py tcl_script) ====================
+/root/vitis/code/phaseorder/phaseorder/core.py:8:  3. Vitis: csynth_design (our opt runs in the hook), cosim_design, optionally
+/root/vitis/code/phaseorder/phaseorder/core.py:220:        t.append(f"set ::LLVM_CUSTOM_CMD {{{hook} $LLVM_CUSTOM_OPT $LLVM_CUSTOM_INPUT $LLVM_CUSTOM_OUTPUT}}")
+/root/vitis/code/phaseorder/phaseorder/core.py:224:    t += ["open_solution -reset sol -flow_target vivado", f"set_part {o.part}",
+/root/vitis/code/phaseorder/phaseorder/core.py:225:          f"create_clock -period {o.clock_ns}", "csynth_design", 'puts "PHASEORDER csynth done"']
+/root/vitis/code/phaseorder/phaseorder/core.py:227:        t += ["cosim_design -rtl verilog", 'puts "PHASEORDER cosim done"']
+
+==================== status values ====================
+      1 /root/vitis/code/phaseorder/phaseorder/__main__.py:40:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/__main__.py:46:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:191:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:335:"timeout"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:341:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:349:"csynth_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:359:"cosim_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:363:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:409:"timeout"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:40:"cosim_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:40:"csynth_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:40:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:40:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:40:"timeout"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:414:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:42:"csynth_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:42:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:42:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:433:"opt_fail"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:473:"ok"
+      1 /root/vitis/code/phaseorder/phaseorder/core.py:474:"ok"
+
+==================== KERNELS registry / kernel sources / stored frontend IR ====================
+/root/vitis/code/phaseorder/experiment_hlsyn.py:21:KERNELS = sorted((PKG / "benchmarks_hlsyn").glob("*/kernel.json"))
+/root/vitis/code/phaseorder/benchmarks_hlsyn
+/root/vitis/code/phaseorder/benchmarks
+/root/vitis/logs/phaseorder/frontend/986f62959beae2c983c11286.bc
+/root/vitis/logs/phaseorder/frontend/1b4abfedbfc90aab0c841587.bc
+/root/vitis/logs/phaseorder/frontend/342879660e1c05b370bca583.bc
+/root/vitis/logs/phaseorder/frontend/6ba278048376e16434979541.bc
+/root/vitis/logs/phaseorder/frontend/382e463e7b4d1b941b878cf1.bc
+/root/vitis/logs/phaseorder/frontend/8626b1e75ead0480fae46f9e.bc
+/root/vitis/logs/phaseorder/frontend/bd806fcc37805e2ebf79b9bb.bc
+/root/vitis/logs/phaseorder/frontend/3bf2827f4966446bc24ad785.bc
+/root/vitis/logs/phaseorder/frontend/ae0dd97de09fb52b6d58a830.bc
+/root/vitis/logs/phaseorder/frontend/b39c77bb8960a3f0a174b22c.bc
+/root/vitis/logs/phaseorder/frontend/aca7032e8db55c2df1b42a67.bc
+/root/vitis/logs/phaseorder/frontend/6f4eecbe4d6eae896222d709.bc
+/root/vitis/logs/phaseorder/frontend/16bc24896f3f7d20aa14705b.bc
+/root/vitis/logs/phaseorder/frontend/74311cc15eacce80090e6b87.bc
+/root/vitis/logs/phaseorder/frontend/54028713b2c63b91bbf8df22.bc
+/root/vitis/logs/phaseorder/frontend/260564781364f863dc04aea6.bc
+/root/vitis/logs/phaseorder/frontend/cc63ef0d6fa11fadc967ecdd.bc
+/root/vitis/logs/phaseorder/frontend/f49e37603746651fe55a0406.bc
+/root/vitis/logs/phaseorder/frontend/32f7bb86358314156e99c076.bc
+/root/vitis/logs/phaseorder/frontend/c9620d7bb90ddc1361b89c93.bc
+
+==================== tests mentioning jobs/batch ====================
+
+==================== seed yaml ====================
+/root/vitis/results/phase-ordering-infra.seed.yaml
+/root/vitis/results/transfer.seed.yaml
+/root/vitis/results/hlsyn-usability.seed.yaml
+61:  python: "evaluate(kernel: str, pass_seq: list[str], **opts) -> Result"
+66:  cache: JSON. 키 = 커널 소스와 테스트벤치 해시 + pass_seq + Vitis 버전 + opt 바이너리 해시 + 옵션
+
+==================== one existing run dir ====================
+/root/vitis/logs/phaseorder/runs/dfadd-b2d515f2a1-fo7f5j5c/
+total 476
+drwx------    2 root root   4096 Dec 18 00:11 .
+drwxr-xr-x 4970 root root 299008 Dec 18 00:10 ..
+-rw-r--r--    1 root root  25074 Dec 18 00:11 csynth.rpt
+-rw-r--r--    1 root root  91391 Dec 18 00:11 csynth.xml
+-rw-r--r--    1 root root   1249 Dec 18 00:11 dfadd_cosim.rpt
+-rwxr-xr-x    1 root root    507 Dec 18 00:10 hook.sh
+-rw-r--r--    1 root root      0 Dec 18 00:10 opt.log
+-rw-r--r--    1 root root      2 Dec 18 00:10 opt.rc
+-rw-r--r--    1 root root    874 Dec 18 00:11 result.json
+-rw-r--r--    1 root root    631 Dec 18 00:10 run.tcl
+-rw-r--r--    1 root root  34863 Dec 18 00:11 vitis.log
+--- /root/vitis/logs/phaseorder/runs/dfadd-b2d515f2a1-fo7f5j5c//result.json
+{
+  "status": "ok",
+  "message": "",
+  "kernel": "dfadd",
+  "pass_seq": [
+    "-indvars",
+    "-reassociate",
+    "-jump-threading",
+    "-loop-unroll",
+    "-loop-rotate",
+    "-licm",
+    "-sroa",
+    "-gvn",
+    "-instcombine",
+    "-simplifycfg"
+  ],
+  "LUT": 10355,
+  "FF": 9390,
+  "DSP": 0,
+  "BRAM": 1,
+  "latency_est_cycles": 558,
+  "latency_cosim_cycles": 556,
+  "ii": 552,
+  "clock_ns": 10.0,
+  "achieved_clock_ns": 7.254,
+  "pre_opt_ir_hash": "52e14572f9f3e6680b65e850",
+  "post_opt_ir_hash": "6f2a1efc68d36686493993f3",
+  "post_backend_ir_hash": "abc002cff21046600a875ad6",
+  "resource_source": "csynth_estimate",
+  "synth_resources": null,
+  "log_dir": "/root/vitis/logs/phaseorder/runs/dfadd-b2d515f2a1-fo7f5j5c",
+  "tool_versions": {
+    "vitis": "2024.2",
+    "opt": "d797b76377acc1d7352f87e8"
+  },
+  "elapsed_s": 0.0,
+  "cached": false,
+  "dedup_of": null
+}
+
+==================== MB per run (disk estimate) ====================
+runs=4968 total_MB=458
+
+==================== existing result json (for g4/g5/g6 inputs) ====================
+-rw-r--r-- 1 root root    49309 Dec 17 11:36 /root/vitis/results/cause_results.json
+-rw-r--r-- 1 root root    26449 Dec 17 14:51 /root/vitis/results/hlsyn_baseline_results.json
+-rw-r--r-- 1 root root    29750 Dec 17 23:36 /root/vitis/results/hlsyn_metrics.json
+-rw-r--r-- 1 root root  4020063 Dec 17 23:35 /root/vitis/results/hlsyn_sweep_results.json
+-rw-r--r-- 1 root root    80031 Dec 17 11:31 /root/vitis/results/order_results.json
+-rw-r--r-- 1 root root   163800 Dec 17 11:31 /root/vitis/results/pair_results.json
+-rw-r--r-- 1 root root   157454 Dec 17 11:36 /root/vitis/results/solo_results.json
+-rw-r--r-- 1 root root 10753306 Dec 18 00:17 /root/vitis/results/transfer_hlsyn_internal.json
+-rw-r--r-- 1 root root   181744 Dec 17 11:48 /root/vitis/results/triple_results.json
+/root/vitis/results/cause_results.json list 56 {'status': 'ok', 'message': '', 'kernel': 'gemm', 'pass_seq': ['-loop-rotate'], 'LUT': 843, 'FF': 1057, 'DSP': 5, 'BRAM': 0, 'latency_est_cycles': 10128, 'latency_cosim_cycles': 9584, 'ii': 10129, 'clock_ns': 10.0, 'achieved_clock_ns': 5.926, 'pre_opt_ir_hash': 'de4d7649ec74c8666a4f6d3d', 'post_opt_ir_hash': '1c133a62dc1a9a465387dca9', 'post_backend_ir_hash': '49d752a55d6ed3b30d8540fe', 'resource_
+/root/vitis/results/hlsyn_baseline_results.json list 33 {'status': 'ok', 'message': '', 'kernel': 'hlsyn-2mm', 'pass_seq': [], 'LUT': 7747, 'FF': 11180, 'DSP': 42, 'BRAM': 0, 'latency_est_cycles': 1200411, 'latency_cosim_cycles': 1200408, 'ii': 1200412, 'clock_ns': 10.0, 'achieved_clock_ns': 7.811, 'pre_opt_ir_hash': '412ccf7248ff3c57544847bd', 'post_opt_ir_hash': '412ccf7248ff3c57544847bd', 'post_backend_ir_hash': '1252386771126ad8d1f5b671', 'resource
+/root/vitis/results/hlsyn_metrics.json dict 33 ('hlsyn-2mm', {'mode': 'cosim', 'dropped': 0, 'distinct': 3, 'order_pairs': 1, 'order_pairs_1pct': 1, 'order_undecided': 0, 'order_pairs_1pct_list': [['-instcombine', '-jump-threading']], 'synergy_undecided': 0, 'base': {'LUT': 7747, 'FF': 11180, 'DSP': 42, 'BRAM': 0, 'latency': 1200408}, 'latency': {'max_gain': 0.06988290647846399, 'worst': 0.9247639136027084, 'pair_extra': 0.0, 'synergy': [], 'b
+/root/vitis/results/hlsyn_sweep_results.json list 4160 {'status': 'ok', 'message': '', 'kernel': 'hlsyn-2mm', 'pass_seq': ['-simplifycfg', '-sroa', '-early-cse', '-lower-expect', '-forceattrs', '-inferattrs', '-ipsccp', '-called-value-propagation', '-globalopt', '-mem2reg', '-deadargelim', '-instcombine', '-simplifycfg', '-prune-eh', '-inline', '-functionattrs', '-sroa', '-early-cse-memssa', '-speculative-execution', '-jump-threading', '-correlated-pr
+/root/vitis/results/order_results.json dict 2 ('sequences', {'shuffle0': ['-loop-unroll', '-reassociate', '-instcombine', '-loop-rotate', '-licm', '-gvn', '-simplifycfg', '-sroa', '-jump-threading', '-indvars'], 'shuffle1': ['-indvars', '-reassociate', '-jump-threading', '-loop-unroll', '-loop-rotate', '-licm', '-sroa', '-gvn', '-instcombine', '-simplifycfg'], 'shuffle2': ['-loop-rotate', '-jump-threading', '-licm', '-gvn', '-indvars', '-loop
+/root/vitis/results/pair_results.json list 220 {'status': 'ok', 'message': '', 'kernel': 'adpcm', 'pass_seq': ['-sroa', '-instcombine'], 'LUT': 19308, 'FF': 18286, 'DSP': 133, 'BRAM': 1, 'latency_est_cycles': 3689, 'latency_cosim_cycles': 3683, 'ii': 3690, 'clock_ns': 10.0, 'achieved_clock_ns': 7.884, 'pre_opt_ir_hash': 'ce605957312e73fd8175410d', 'post_opt_ir_hash': '1a467707060338cb09465b9e', 'post_backend_ir_hash': '1aa5a8b47f1196a34f4316dc
+/root/vitis/results/solo_results.json list 212 {'status': 'ok', 'message': '', 'kernel': 'adpcm', 'pass_seq': [], 'LUT': 19308, 'FF': 18286, 'DSP': 133, 'BRAM': 1, 'latency_est_cycles': 3689, 'latency_cosim_cycles': 3683, 'ii': 3690, 'clock_ns': 10.0, 'achieved_clock_ns': 7.884, 'pre_opt_ir_hash': 'ce605957312e73fd8175410d', 'post_opt_ir_hash': 'ce605957312e73fd8175410d', 'post_backend_ir_hash': '4decc194f6d20b68299ceb99', 'resource_source': '
+/root/vitis/results/transfer_hlsyn_internal.json dict 10 ('experiment', 'hlsyn_internal')
+/root/vitis/results/triple_results.json list 240 {'status': 'ok', 'message': '', 'kernel': 'adpcm', 'pass_seq': ['-inline', '-jump-threading', '-simplifycfg'], 'LUT': 19362, 'FF': 17689, 'DSP': 135, 'BRAM': 1, 'latency_est_cycles': 3388, 'latency_cosim_cycles': 3382, 'ii': 3389, 'clock_ns': 10.0, 'achieved_clock_ns': 7.884, 'pre_opt_ir_hash': 'ce605957312e73fd8175410d', 'post_opt_ir_hash': 'dd0be4ec6b3a9a4d2b5bbfdd', 'post_backend_ir_hash': '57e
+
+==================== Vitis opt / llvm-dis / settings ====================
+/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt
+/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/llvm-dis
+/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/clang
+/root/Xilinx/Vitis/2024.2/settings64.sh
+LLVM (http://llvm.org/):
+  LLVM version 7.0.0svn
+  Optimized build.
+  Default target: x86_64-unknown-linux-gnu
+  Host CPU: skylake-avx512
+
+probe report -> /root/vitis/gates/probe/probe_report.txt

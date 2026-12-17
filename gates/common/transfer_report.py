@@ -1,0 +1,104 @@
+"""results/TRANSFER_REPORT.md from the transfer result JSONs (Seed AC 1). Missing experiments are marked as not run.
+
+python3 -m common.transfer_report [--results DIR]
+An experiment's section = tables from its JSON + the hand-written common/report_notes/<experiment>.md.
+"""
+import argparse
+import json
+from pathlib import Path
+
+NOTES = Path(__file__).resolve().parent / "report_notes"
+EXPS = [("hlsyn_internal", "HLSyn 내부 전이", "transfer_hlsyn_internal.json"),
+        ("e3_templates", "템플릿 32커널 전이 (E3)", "transfer_e3.json"),
+        ("cross", "템플릿에서 HLSyn으로의 교차 전이", "transfer_cross.json")]
+ORDER = [("baseline", None, "기본 Vitis (baseline)"), ("random_pick", None, "무작위 선택"),
+         ("cache_global", "mean", "특징 없는 공통 캐시 (k=1), 평균 정렬"),
+         ("random_cluster", "mean", "무작위 군집 캐시, 평균 정렬"),
+         ("cache_hw", "nearest", "HW 특징, 최근접 정렬"),
+         ("control_shuffled_hw", "nearest", "대조: 섞은 HW 특징, 최근접 정렬"),
+         ("cache_hw", "mean", "HW 특징, 평균 정렬"),
+         ("control_shuffled_hw", "mean", "대조: 섞은 HW 특징, 평균 정렬"),
+         ("cache_hw_nobw", "nearest", "HW 특징(비트폭 제외), 최근접 정렬"),
+         ("cache_hw_nobw", "mean", "HW 특징(비트폭 제외), 평균 정렬"),
+         ("cache_ir_opcode", "nearest", "IR opcode, 최근접 정렬"), ("cache_ir_opcode", "mean", "IR opcode, 평균 정렬"),
+         ("cache_struct_lite", "nearest", "struct_lite, 최근접 정렬"), ("cache_struct_lite", "mean", "struct_lite, 평균 정렬")]
+METRIC = {"hvr": "주 지표 (참조점 1.1 x baseline)", "hvr_worst_ref": "보조 지표 (참조점 = 분모 집합 최악값 x 1.1)"}
+
+
+def cell(v, rng):
+    if v is None:
+        return "N/A"
+    return f"{v['mean']:.3f}" + (f" ({v['min']:.3f}~{v['max']:.3f})" if rng else "")
+
+
+def table(head, rows):
+    return "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head), *rows]) + "\n"
+
+
+def section(d):
+    S = {(s["method"], s["rank"], s["metric"], s["b"]): s for s in d["summary"]}
+    B = d["settings"]["budgets"]
+    K = d["kernels"]
+    used = {k: v for k, v in K.items() if v["baseline_hvr"] is not None}
+    none = sorted(k for k, v in used.items() if v["baseline_hvr"] > d["settings"]["headroom"])
+    fams = sorted({v["family"] for v in used.values()})
+    live = sorted({v["family"] for k, v in used.items() if k not in none})
+    est = sorted(k for k, v in K.items() if v["mode"] == "csynth")
+    fail = {}
+    for v in K.values():
+        for c, n in v["failures"].items():
+            fail[c] = fail.get(c, 0) + n
+    o = [f"- 커널 {len(used)}개, 계열 {len(fams)}개. 개선 여지가 없는 커널(baseline HVR > {d['settings']['headroom']}) "
+         f"{len(none)}개: {', '.join(none) or '없음'}\n",
+         f"- \"여지 있는 커널\" 평균에 쓴 계열 {len(live)}개: {', '.join(live)}\n",
+         f"- latency가 csynth 추정치인 커널 {len(est)}개: {', '.join(est) or '없음'}. 나머지는 cosim 실측 최댓값이다.\n",
+         f"- 실패한 조건: {', '.join(f'{c} {n}건' for c, n in sorted(fail.items())) or '없음'}. 커널별: "
+         + ("; ".join(f"{k} {v['failures']}" for k, v in K.items() if v["failures"]) or "없음") + "\n",
+         f"- baseline이 실패해 뺀 커널: {', '.join(k for k in K if k not in used) or '없음'}\n"]
+    short = {}
+    for r in d["rows"]:
+        if r["method"] != "baseline" and len(r["picks"]) < max(B):
+            m = short.setdefault((r["method"], r["rank"]), [0, 0])
+            m[0] += 1
+    tot = {}
+    for r in d["rows"]:
+        tot[r["method"], r["rank"]] = tot.get((r["method"], r["rank"]), 0) + 1
+    lab = {(m, k): n for m, k, n in ORDER}
+    o.append(f"- 캐시의 조건이 {max(B)}개보다 적어 있는 만큼만 제안한 평가: "
+             + (", ".join(f"{lab[k]} {v[0]}/{tot[k]}" for k, v in short.items()) or "없음") + "\n")
+    rows_of = [(m, k, n) for m, k, n in ORDER if (m, k, "hvr", B[0]) in S]
+    for met, title in METRIC.items():
+        o.append(f"\n### {title}: 계열 평균\n\n무작위 방법과 대조 실행은 평균 (최소~최대)이다.\n\n")
+        head = ["방법", *[f"전체, b={b}" for b in B], *[f"여지 있는 커널, b={b}" for b in B]]
+        o.append(table(head, [[n, *[cell(S[m, k, met, b][sc], S[m, k, met, b]["repeats"] > 1)
+                                    for sc in ("overall", "overall_room") for b in B]] for m, k, n in rows_of]))
+    for met, title in METRIC.items():
+        for sc, st in (("family", "전체 커널"), ("family_room", "여지 있는 커널만")):
+            for b in B:
+                o.append(f"\n#### 계열별 값: {title}, {st}, b={b}\n\n")
+                o.append(table(["방법", *fams], [[n, *[cell(S[m, k, met, b][sc].get(f), S[m, k, met, b]["repeats"] > 1)
+                                                     for f in fams]] for m, k, n in rows_of]))
+    return "".join(o)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", default="/root/vitis/results")
+    a = ap.parse_args()
+    R = Path(a.results)
+    note = lambda n: (NOTES / f"{n}.md").read_text() + "\n" if (NOTES / f"{n}.md").exists() else ""
+    md = ["# 커널 간 패스 캐시 전이 실험\n\n", note("intro")]
+    for key, title, f in EXPS:
+        md.append(f"## {title}\n\n")
+        if not (R / f).exists():
+            md.append("아직 실행하지 않았다.\n\n")
+            continue
+        md += [note(key), f"### 조건\n\n원자료: `{f}`\n\n", section(json.loads((R / f).read_text())), "\n"]
+        if key == "hlsyn_internal" and note("gates"):
+            md.append(note("gates"))
+    (R / "TRANSFER_REPORT.md").write_text("".join(md))
+    print(R / "TRANSFER_REPORT.md")
+
+
+if __name__ == "__main__":
+    main()

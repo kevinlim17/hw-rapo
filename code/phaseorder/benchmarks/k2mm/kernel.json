@@ -1,0 +1,10 @@
+{
+  "top": "k2mm",
+  "sources": [
+    "k2mm.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "PolyBench/C 4.2.1 (float, N=16)"
+}

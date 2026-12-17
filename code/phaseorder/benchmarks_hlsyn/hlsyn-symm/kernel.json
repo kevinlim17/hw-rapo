@@ -1,0 +1,13 @@
+{
+  "top": "kernel_symm",
+  "sources": [
+    "symm_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "C"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "top": "dfadd",
+  "sources": [
+    "dfadd.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "CHStone dfadd"
+}
