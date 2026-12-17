@@ -1,0 +1,19 @@
+hw-rapo
+Copyright 2026 kevinlim17
+
+The code in this repository is licensed under the Apache License, Version 2.0
+(see LICENSE), except for the third-party material listed below. Reports and
+measurement data are licensed under CC BY 4.0 (see licenses/CC-BY-4.0.txt).
+
+Third-party material, which keeps its own licence:
+
+- code/phaseorder/benchmarks_hlsyn/: adapted from HLSyn
+  (https://github.com/UCLA-DM/HLSyn), CC BY-SA 4.0, see
+  licenses/CC-BY-SA-4.0.txt. Changes: "#pragma ACCEL" lines removed, the array
+  "sol" in stencil-3d enlarged, testbenches and kernel.json added.
+- code/phaseorder/benchmarks/{atax,bicg,gemm,k2mm,mvt}/: adapted from
+  PolyBench/C 4.2.1, see licenses/PolyBenchC-4.2.1-LICENSE.txt. Changes: float,
+  N = 16, testbenches and kernel.json added.
+- code/phaseorder/benchmarks/{adpcm,dfadd,sha}/: adapted from CHStone
+  (https://github.com/ferrandi/CHStone). The notices in each source file apply.
+  Changes: main() replaced by a top function and a testbench.

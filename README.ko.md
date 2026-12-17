@@ -240,12 +240,20 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 
 Vitis 설치 파일, 측정 캐시와 실행 로그, 벤치마크의 원본 저장소는 넣지 않았습니다.
 
-## 출처와 라이선스
+## 라이선스
+
+Copyright 2026 kevinlim17.
+
+| 내용 | 라이선스 |
+|---|---|
+| 코드: `reproduce.py`, `gates/`, `code/phaseorder/`의 도구와 스크립트 | [Apache-2.0](LICENSE) |
+| 보고서와 데이터: `results/`, `gates/data/`, Markdown 문서 | [CC BY 4.0](licenses/CC-BY-4.0.txt) |
+| 벤치마크 커널: `code/phaseorder/benchmarks/`와 `benchmarks_hlsyn/` (생성 스크립트 `make_benchmarks.py`는 Apache-2.0) | 아래의 원본 라이선스 |
+
+### 제3자 커널
 
 | 내용 | 출처 | 라이선스와 변경 사항 |
 |---|---|---|
-| `code/phaseorder/benchmarks_hlsyn/` | [UCLA-DM/HLSyn](https://github.com/UCLA-DM/HLSyn) (Bai et al., NeurIPS 2023) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode). 고친 파일도 같은 라이선스로 공유합니다. `#pragma ACCEL` 줄 제거, stencil-3d의 `sol` 배열 확대, testbench 추가 (`make_hlsyn.py`) |
+| `code/phaseorder/benchmarks_hlsyn/` | [UCLA-DM/HLSyn](https://github.com/UCLA-DM/HLSyn) (Bai et al., NeurIPS 2023) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt). 고친 파일도 같은 라이선스로 공유합니다. `#pragma ACCEL` 줄 제거, stencil-3d의 `sol` 배열 확대, testbench 추가 (`make_hlsyn.py`) |
 | `code/phaseorder/benchmarks/`의 atax, bicg, gemm, k2mm, mvt | [PolyBench/C 4.2.1](https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1) | [Ohio State University 라이선스](licenses/PolyBenchC-4.2.1-LICENSE.txt). float, N = 16으로 바꾸고 testbench 추가 (`make_benchmarks.py`) |
 | 같은 디렉터리의 adpcm, dfadd, sha | [CHStone](https://github.com/ferrandi/CHStone) | 소스 파일마다 있는 고지를 따름. `main()`을 최상위 함수와 testbench로 분리 |
-
-저장소의 나머지 부분에는 아직 라이선스를 정하지 않았습니다.

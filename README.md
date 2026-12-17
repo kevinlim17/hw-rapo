@@ -240,12 +240,20 @@ The exact rules are in [transfer.seed.yaml](results/transfer.seed.yaml) (Korean)
 
 Not included: the Vitis installation, the measurement cache and run logs, and the upstream benchmark repositories.
 
-## Sources and licences
+## Licences
+
+Copyright 2026 kevinlim17.
+
+| Content | Licence |
+|---|---|
+| Code: `reproduce.py`, `gates/`, and the tool and scripts in `code/phaseorder/` | [Apache-2.0](LICENSE) |
+| Reports and data: `results/`, `gates/data/`, and the Markdown documents | [CC BY 4.0](licenses/CC-BY-4.0.txt) |
+| Benchmark kernels: `code/phaseorder/benchmarks/` and `benchmarks_hlsyn/`, except the generator `make_benchmarks.py` (Apache-2.0) | the upstream licences below |
+
+### Third-party kernels
 
 | Content | Source | Licence and changes |
 |---|---|---|
-| `code/phaseorder/benchmarks_hlsyn/` | [UCLA-DM/HLSyn](https://github.com/UCLA-DM/HLSyn) (Bai et al., NeurIPS 2023) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode); the adapted files here are shared under the same licence. `#pragma ACCEL` lines removed, `sol` in stencil-3d enlarged, testbenches added (`make_hlsyn.py`) |
+| `code/phaseorder/benchmarks_hlsyn/` | [UCLA-DM/HLSyn](https://github.com/UCLA-DM/HLSyn) (Bai et al., NeurIPS 2023) | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt); the adapted files here are shared under the same licence. `#pragma ACCEL` lines removed, `sol` in stencil-3d enlarged, testbenches added (`make_hlsyn.py`) |
 | atax, bicg, gemm, k2mm, mvt in `code/phaseorder/benchmarks/` | [PolyBench/C 4.2.1](https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1) | [Ohio State University licence](licenses/PolyBenchC-4.2.1-LICENSE.txt). Float, N = 16, testbenches added (`make_benchmarks.py`) |
 | adpcm, dfadd, sha in the same directory | [CHStone](https://github.com/ferrandi/CHStone) | notices in each source file. `main()` replaced by a top function and testbench |
-
-No licence has been chosen yet for the rest of the repository.
