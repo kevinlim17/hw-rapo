@@ -72,7 +72,7 @@ def offline():
         check(f"{k}: best cycles with two / three passes", (best(P), best(T)), want)
     by = {}
     for r in load("hlsyn_sweep_results.json"):
-        by.setdefault(r["kernel"], {})[r["name"], *r["pass_seq"]] = r
+        by.setdefault(r["kernel"], {})[(r["name"], *r["pass_seq"])] = r
     check("HLSyn: kernels, runs, ok runs", (len(by), sum(map(len, by.values())),
                                             sum(r["status"] == "ok" for v in by.values() for r in v.values())), (32, 4160, 4129))
     judged = big = 0

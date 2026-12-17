@@ -35,7 +35,7 @@ This recomputes each number quoted in section 2 from `results/*.json` and prints
 python3 reproduce.py --vitis 10
 ```
 
-Caches are bypassed, so every run is a fresh synthesis and RTL simulation. The script compares latency, LUT, FF, DSP and BRAM with the stored values, which should match exactly. On 2026-12-18 all ten matched on the original machine. They have not been tried on another machine.
+Caches are bypassed, so every run is a fresh synthesis and RTL simulation. The script compares latency, LUT, FF, DSP and BRAM with the stored values, which should match exactly. On 2026-12-18 all ten matched on the original machine. So did all 72 runs of `experiment_order.py`, repeated from an empty cache. Neither has been tried on another machine.
 
 If Vitis is not in `/root/Xilinx/Vitis/2024.2`, set `PHASEORDER_VITIS` to its directory.
 
@@ -48,7 +48,7 @@ mkdir -p old && cp results/*_results.json old/
 rm results/hlsyn_baseline_results.json results/hlsyn_sweep_results.json
 cd code/phaseorder
 
-python3 experiment_order.py 16            # Q1, Q2: 72 runs. Run first; the others read its pass lists
+python3 experiment_order.py 24            # Q1, Q2: 72 runs. Run first; the others read its pass lists
 python3 experiment_causes.py              # why the results differ: 56 runs
 python3 experiment_pairs.py solo          # Q3: 212 runs
 python3 experiment_pairs.py pairs -inline # Q1: 220 runs
@@ -65,7 +65,7 @@ done
 
 | Step | Time on the original machine |
 |---|---|
-| order | about 10 min (16 workers) |
+| order | 14 min (24 workers, from an empty cache) |
 | solo / pairs / triples | 2.6 / 5 / 8.5 min (24 workers, part of the runs reused) |
 | HLSyn sweep | 8.3 h (24 workers; 2,583 of 4,160 runs reused an identical IR) |
 

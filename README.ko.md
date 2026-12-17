@@ -35,7 +35,7 @@ python3 reproduce.py
 python3 reproduce.py --vitis 10
 ```
 
-캐시를 쓰지 않으므로 모두 새로 합성하고 RTL 시뮬레이션합니다. latency, LUT, FF, DSP, BRAM을 저장된 값과 비교하며, 정확히 일치해야 합니다. 2026-12-18에 원래 서버에서 10개가 모두 일치했습니다. 다른 컴퓨터에서는 해 보지 않았습니다.
+캐시를 쓰지 않으므로 모두 새로 합성하고 RTL 시뮬레이션합니다. latency, LUT, FF, DSP, BRAM을 저장된 값과 비교하며, 정확히 일치해야 합니다. 2026-12-18에 원래 서버에서 10개가 모두 일치했습니다. 빈 캐시에서 다시 잰 `experiment_order.py`의 72건도 모두 일치했습니다. 다른 컴퓨터에서는 해 보지 않았습니다.
 
 Vitis가 `/root/Xilinx/Vitis/2024.2`에 없으면 `PHASEORDER_VITIS`에 설치 경로를 지정하세요.
 
@@ -48,7 +48,7 @@ mkdir -p old && cp results/*_results.json old/
 rm results/hlsyn_baseline_results.json results/hlsyn_sweep_results.json
 cd code/phaseorder
 
-python3 experiment_order.py 16            # Q1, Q2: 72건. 다른 스크립트가 이 결과의 패스 목록을 읽으므로 먼저 실행
+python3 experiment_order.py 24            # Q1, Q2: 72건. 다른 스크립트가 이 결과의 패스 목록을 읽으므로 먼저 실행
 python3 experiment_causes.py              # 결과가 달라지는 원인: 56건
 python3 experiment_pairs.py solo          # Q3: 212건
 python3 experiment_pairs.py pairs -inline # Q1: 220건
@@ -65,7 +65,7 @@ done
 
 | 단계 | 원래 서버에서 걸린 시간 |
 |---|---|
-| order | 약 10분 (16 worker) |
+| order | 14분 (24 worker, 빈 캐시에서 시작) |
 | solo / pairs / triples | 2.6 / 5 / 8.5분 (24 worker, 일부는 이전 결과 재사용) |
 | HLSyn sweep | 8.3시간 (24 worker, 4,160건 중 2,583건은 IR이 같은 결과를 재사용) |
 
