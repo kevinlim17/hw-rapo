@@ -47,7 +47,7 @@ constraints:
   개체는 constrained-domination으로 다룬다(실패는 성공한 개체에 항상 지배당하고, 실패끼리는 동등). 같은 집합이 다시 나오면 측정을 재사용하고 평가
   수에는 처음 한 번만 센다. 이항 토너먼트, 균등 교차, 비트 반전 변이(비트당 1/37)이며 초기화와 연산자의 세부 확률은 코드에 고정하고 결과 JSON에
   기록한다'
-- '한 batch 안의 HLSyn 커널(phaseorder)과 템플릿 커널(direct backend) 작업은 동시에 돌리고, 24 worker를 작업 수에 비례해 나눈다(v1.1.0)'
+- '한 batch 안의 HLSyn 커널(phaseorder)과 템플릿 커널(direct backend) 작업은 동시에 돌린다(v1.1.0). 24 worker는 두 backend의 작업 수 x 이미 잰 작업당 평균 시간(캐시가 아닌 실행)에 비례해 매 batch 나눈다(v1.3.0. Gate 2의 0세대에서 템플릿 약 48초, HLSyn 약 167초로 템플릿 5, HLSyn 19가 된다). 처음에는 작업 수에 비례(11/13), v1.2.0에서는 고정 2/22였으나 둘 다 한쪽 worker를 놀게 해 바꿨다. 측정값에는 영향이 없다'
 - 'Gate 2의 무작위 대조: 같은 24커널에서 NSGA-II 초기 개체군과 같은 분포로 뽑은 무작위 집합 200개를 잰다. 시드는 고정하고 기록한다'
 - 'Gate 3 (warm-start): Gate 2와 같은 24커널, 같은 예산(20 x 10, 시드 1개)과 연산자다. 초기 개체군 20개 중 4개는 HW 특징 캐시(k=3, 최근접
   정렬)에 Gate 1 규칙을 적용한 b=4 후보를 패스 집합으로 바꾼 것이고(중복이 생기면 줄어든 수를 기록), 나머지는 Gate 2와 같은 무작위 초기화다.
@@ -125,8 +125,8 @@ exit_conditions:
   description: All session-settled requirements are satisfied.
   criteria: Every listed acceptance criterion passes.
 metadata:
-  version: 1.1.0
-  changes: 'v1.1.0 (2026-12-18, 사용자 결정): Gate 2~4 유전자에 -instcombine 추가(37비트), HLSyn과 템플릿 작업의 동시 실행, Gate 1의 첫 후보와 교차 전이 b=1 검사 문구를 분명히 함'
+  version: 1.3.0
+  changes: 'v1.3.0 (2026-12-18, 사용자 결정): worker 배분을 측정한 작업당 시간 기준으로 바꿈. v1.2.0 (2026-12-18, 사용자 결정): 동시 실행의 worker 배분을 템플릿 2, HLSyn 22로 고정. v1.1.0 (2026-12-18, 사용자 결정): Gate 2~4 유전자에 -instcombine 추가(37비트), HLSyn과 템플릿 작업의 동시 실행, Gate 1의 첫 후보와 교차 전이 b=1 검사 문구를 분명히 함'
   created_at: '2026-12-18'
   interview_id: session-context (ooo interview 대신 대화로 진행; Ouroboros의 claude CLI가 root에서 실패)
   parent_seed_id: seed_f8fa443d8761
