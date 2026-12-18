@@ -1,0 +1,133 @@
+goal: NSGA-II의 비지배 정렬과 crowding을 기존 Vitis HLS 패스 연구에 네 gate로 적용해, (1) 전이 캐시 후보 선택, (2) 커널별 패스 집합
+  탐색, (3) 전이 캐시로 시작하는 탐색, (4) 면적을 나눈 다목적 평가에서 얻는 HVR과 탐색 곡선을 Vitis HLS 2024.2에서 측정하고, 기존 방법과
+  비교한 수치를 합격선 없이 NSGA2_REPORT.md에 보고한다.
+task_type: code
+brownfield_context:
+  project_type: brownfield
+  context_references:
+  - path: '/root/vitis/gates'
+    role: primary
+    summary: '실험 코드. common/nsga2.py(비지배 정렬, crowding, 순서 유전자 NSGA-II), common/transfer.py와 common/pareto.py(캐시, HVR, HV),
+      common/o2list.py(LLVM 7 -O2 펼친 목록), experiments/t1_hlsyn_internal, t2_e3, t3_cross(세 전이 실험의 채점과 검산),
+      experiments/gb_gate_b_oracle(순서 유전자 NSGA-II, 실행하지 않음), g0_e0a_injection/results/alphabet.json(Σ_final 36개),
+      g3_noise_floor/results(잡음 τ)'
+  - path: '/root/vitis/results'
+    role: reference
+    summary: 'transfer.seed.yaml(v1.4.0)과 TRANSFER_REPORT.md, transfer_*.json(l), hlsyn_sweep_results.json, HLSYN_REPORT.md, REPORT.md.
+      새 결과 파일은 여기에 추가한다'
+  - path: '/root/vitis/code/phaseorder'
+    role: reference
+    summary: '측정 도구와 벤치 소스'
+  - path: '/root/vitis/logs/phaseorder'
+    role: reference
+    summary: '측정 캐시와 실행 로그. 기존 항목은 보존한다'
+  existing_patterns: []
+  existing_dependencies: []
+constraints:
+- '환경, 측정 규칙, 지표 정의는 transfer.seed.yaml v1.4.0을 그대로 따른다: Vitis HLS 2024.2, xc7a100tcsg324-1, 10 ns, Vitis 번들
+  LLVM 7 opt, 24 worker, 조건당 제한 시간 3,600초, 면적 = LUT+FF+DSP+BRAM 사용률 합, latency는 cosim 커널이면 cosim 최댓값이고
+  csynth만 잰 커널이면 최악 추정치, 주 지표 참조점 (1.1, 1.1), 보조 지표 참조점 = 분모 집합의 목적별 최악값 x 1.1, 측정 재사용 조건,
+  실패 분류, 디스크 3GB 미만이면 새 실행 금지, 중단 후 이어서 실행'
+- '실행 순서와 의존: Gate 1 → Gate 2 → Gate 3 → Gate 4. Gate 3은 Gate 1의 선택 규칙과 Gate 2의 cold-start 결과를, Gate 4는 Gate 2·3의
+  측정을 쓴다. 코드는 gates/experiments/n1_cache_select, n2_set_search, n3_warm_start, n4_objectives에 두고, 실험끼리는 결과 파일로만
+  잇는다. NSGA-II의 정렬과 crowding은 common/nsga2.py를 재사용하고, 집합 유전자용 연산자는 common에 새로 추가한다. Gate B는 고치지 않는다'
+- 'Gate 1 (캐시 후보 선택, 합성은 교차 전이에만): 세 전이 실험(HLSyn 내부 전이, E3, 교차 전이)의 모든 캐시 방법과 대조 실행에서 캐시 구성과
+  정렬 규칙만 바꾸고 나머지(학습 커널, 군집, 특징, 반복 횟수, 시드, 분모 집합)는 v1.4.0과 같게 둔다. 새 규칙: (1) 캐시에는 파레토 최적 조건만이
+  아니라 후보가 될 수 있는 모든 조건을 넣는다. (2) 첫 후보는 기존 정렬 점수(면적비+latency비, 최근접 또는 평균 정렬)가 가장 작은 조건이다. (3) 나머지
+  후보는 정렬에 쓰는 (면적비, latency비) 점들에 비지배 정렬을 적용해 등급 0, 1, 2 순으로, 같은 등급 안에서는 crowding distance가 큰 것부터 채운다.
+  crowding은 이미 고른 후보를 뺀 그 등급의 점들로 계산한다. (4) 동점은 기존 정렬 점수, 그다음 조건 ID 사전순. 본 표와 보조 표(같은 평균 조건을 합친
+  캐시)를 모두 다시 낸다. b=1 값은 v1.4.0과 같아야 하며 그 일치를 검사한다'
+- 'Gate 1의 교차 전이에서는 새 규칙이 제안한 (HLSyn 커널, 조건) 가운데 재사용할 측정이 없는 것만 phaseorder로 합성한다. 합성 건수를 먼저 세어
+  보고서와 실행 로그에 남긴다'
+- 'Gate 2 (커널별 패스 집합 탐색): 대상은 v1.4.0 주 지표에서 개선 여지가 있는 커널(HLSyn 내부 전이 13개, E3 11개, 모두 24개)이다. 유전자는
+  G0 Σ_final 36개 패스에 대한 이진 벡터다. 고른 패스는 LLVM 7 -O2 펼친 목록(common/o2list.py)에서 처음 나오는 위치 순으로 나열하고, 목록에
+  없는 패스는 Σ_final 순서로 뒤에 붙인다. 그 위에 두 규칙을 강제한다: -jump-threading은 -simplifycfg와 -instcombine보다 앞에 둔다. 빈 집합은
+  허용하지 않는다'
+- 'Gate 2의 탐색: NSGA-II, 개체 20, 세대 10(초기 포함 커널당 200회 평가), 시드 1개. 목적은 주 지표와 같은 (면적비, latency비) 2개. 실패한
+  개체는 constrained-domination으로 다룬다(실패는 성공한 개체에 항상 지배당하고, 실패끼리는 동등). 같은 집합이 다시 나오면 측정을 재사용하고 평가
+  수에는 처음 한 번만 센다. 이항 토너먼트, 균등 교차, 비트 반전 변이(비트당 1/36)이며 초기화와 연산자의 세부 확률은 코드에 고정하고 결과 JSON에
+  기록한다'
+- 'Gate 2의 무작위 대조: 같은 24커널에서 NSGA-II 초기 개체군과 같은 분포로 뽑은 무작위 집합 200개를 잰다. 시드는 고정하고 기록한다'
+- 'Gate 3 (warm-start): Gate 2와 같은 24커널, 같은 예산(20 x 10, 시드 1개)과 연산자다. 초기 개체군 20개 중 4개는 HW 특징 캐시(k=3, 최근접
+  정렬)에 Gate 1 규칙을 적용한 b=4 후보를 패스 집합으로 바꾼 것이고(중복이 생기면 줄어든 수를 기록), 나머지는 Gate 2와 같은 무작위 초기화다.
+  캐시는 HLSyn 대상이면 HLSyn 내부 전이(대상 계열 제외), 템플릿 대상이면 E3(대상 계열 제외)의 것을 쓴다. 비교 대상은 Gate 2의 cold-start와
+  무작위 대조다'
+- 'Gate 2·3의 지표: 커널마다 분모 집합은 그 커널에서 정상으로 끝난 모든 측정(기존 측정, Gate 1·2·3·4의 새 측정)의 합집합이며 모든 방법에 같다.
+  평가 수 20, 50, 100, 200에서 각 방법이 지금까지 잰 점과 baseline의 HVR(주·보조), 최종 HVR, 그리고 v1.4.0의 HW 특징 캐시 b=4 HVR에 처음
+  도달한 평가 수(도달하지 못하면 그렇게 표시)를 커널별과 계열 평균으로 보고한다. G-noise의 τ보다 작은 차이는 표에 표시한다'
+- 'Gate 4 (목적 확장): (a) 재채점: Gate 2·3의 측정을 목적 5개(LUT, FF, DSP, BRAM 사용률, latency)로 다시 채점해 같은 표를 낸다. 각 목적은
+  커널 baseline 값으로 나누고, baseline이 0인 목적은 1 + 사용률(%)로 쓰며, 그 커널의 모든 측정에서 값이 같은 목적은 빼고 뺀 목록을 적는다.
+  참조점은 목적마다 1.1이며 HV는 정확히 계산한다. 목적별 변동 비율(분모 집합에서 최대/최소)도 보고한다. (b) 파일럿: Gate 2 측정에서 DSP와
+  BRAM까지 변동이 있는 커널 가운데 변동 비율 순으로 HLSyn 3개, 템플릿 3개를 골라, 5목적 NSGA-II(Gate 2와 같은 예산, 연산자, 실패 처리)를
+  돌리고 같은 커널의 Gate 2 결과를 5목적으로 재채점한 값과 비교한다. 파일럿 커널을 Gate 2 결과를 보고 골랐다는 점을 보고서에 적는다'
+- '예상 규모(캐시 적중 전): Gate 1 교차 전이 합성 수십~수백 건, Gate 2 9,600건(NSGA-II 4,800 + 무작위 4,800), Gate 3 4,800건, Gate 4
+  파일럿 1,200건. 각 gate 시작 전에 캐시 적중을 뺀 실제 건수와 예상 시간을 출력한다'
+- 합격선을 두지 않는다. Go/Pivot/Stop 같은 판정을 보고서에 쓰지 않는다. 다음 gate로 넘어갈지는 사용자가 수치를 보고 정한다
+- '탐색이 2목적으로 이뤄졌으므로 Gate 4(a)의 5목적 값은 재채점일 뿐이라는 점, Gate 1~3이 기존 결과를 본 뒤 설계됐다는 점, csynth만 잰
+  커널의 latency가 추정치라는 점을 보고서에 밝힌다'
+- '기존 /root/vitis/results/의 파일과 /root/vitis/logs/phaseorder의 기존 캐시 항목은 고치거나 지우지 않는다(md5 manifest로 확인).
+  transfer.seed.yaml도 고치지 않는다'
+- '범위 밖: pragma와 패스의 공동 탐색, 순서(순열) 유전자 탐색, Gate B·C·D, H2, QoR 예측 모델, 합성 시간이나 패스 수를 목적으로 쓰는 것'
+acceptance_criteria:
+- description: '/root/vitis/gates에서 python3 -m unittest discover -s tests가 통과하고, 새 테스트가 집합 유전자의 기준 순서와 두 순서 규칙,
+    빈 집합 금지, constrained-domination, Gate 1 선택 규칙(첫 후보, 등급, crowding, 동점 처리), 5목적 정규화(baseline 0, 상수 목적 제외)를
+    검사한다'
+- description: 'Gate 1의 결과 JSON에서 세 실험의 모든 방법과 대조 실행의 b=1 HVR이 v1.4.0 결과와 절대 오차 1e-9 이하로 같고, b=2, 4의
+    주·보조 HVR이 본 표와 보조 표 모두에 있다'
+- description: 'Gate 2·3의 결과 JSON에 24커널마다 NSGA-II(cold), warm-start, 무작위 대조의 평가 수 20, 50, 100, 200에서의 주·보조 HVR,
+    최종 HVR, 캐시 HVR 도달 평가 수, 실패 건수, 시드와 연산자 설정이 있다'
+- description: 'Gate 4의 결과 JSON에 재채점 표(24커널, 뺀 목적 목록, 목적별 변동 비율)와 파일럿 6커널의 5목적 탐색 대 2목적 탐색 재채점
+    비교가 있다'
+- description: '모든 HVR을 원자료(측정 JSONL, 개체 기록, 제안 후보 목록)와 참조점·분모 집합 규칙으로 처음부터 다시 계산하면 결과 JSON과
+    절대 오차 1e-9 이하로 일치한다(검산 스크립트 포함)'
+- description: '/root/vitis/results/NSGA2_REPORT.md에 네 gate의 표가 계열별 값과 계열 평균으로 있고, 합격선 판정이 없으며, 사후 설계와
+    재채점과 추정치에 관한 단서가 있다'
+- description: '기존 results/ 파일과 logs/phaseorder 캐시 항목의 md5가 작업 전과 같다'
+ontology_schema:
+  name: NSGA2Gates
+  description: 'NSGA-II 적용 gate 네 개의 대상, 탐색, 측정, 결과'
+  fields:
+  - name: Kernel
+    field_type: object
+    description: '커널. 이름, 묶음(템플릿/HLSyn), 계열, 측정 방식, 개선 여지 유무'
+    required: true
+  - name: PassSet
+    field_type: object
+    description: '집합 유전자. 36비트 벡터, 기준 순서로 나열한 패스 목록, 규칙 적용 여부'
+    required: true
+  - name: Measurement
+    field_type: object
+    description: '측정. 커널, 패스 목록, 상태, latency와 그 출처, LUT/FF/DSP/BRAM, 면적, cached 여부, gate'
+    required: true
+  - name: SelectionRule
+    field_type: object
+    description: 'Gate 1 후보 선택 규칙. 첫 후보 점수, 등급, crowding, 동점 처리'
+    required: true
+  - name: SearchRun
+    field_type: object
+    description: '탐색 실행. 방법(cold, warm, 무작위, 5목적), 커널, 시드, 연산자 설정, 세대별 개체와 목적, 평가 수'
+    required: true
+  - name: GateResult
+    field_type: object
+    description: 'gate 결과 한 행. gate, 실험, 대상 커널, 방법, b 또는 평가 수, 주·보조 HVR, 분모 집합'
+    required: true
+  - name: NSGA2Report
+    field_type: object
+    description: 'NSGA2_REPORT.md. 네 gate의 표와 단서'
+    required: true
+evaluation_principles:
+- name: settled_requirements
+  description: Evaluate only the session-settled requirements.
+  weight: 1.0
+exit_conditions:
+- name: settled_requirements_met
+  description: All session-settled requirements are satisfied.
+  criteria: Every listed acceptance criterion passes.
+metadata:
+  version: 1.0.0
+  created_at: '2026-12-18'
+  interview_id: session-context (ooo interview 대신 대화로 진행; Ouroboros의 claude CLI가 root에서 실패)
+  parent_seed_id: seed_f8fa443d8761
+  generation_mode: normal
+  degraded: false
+  unresolved_slots: []
