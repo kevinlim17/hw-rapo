@@ -14,7 +14,7 @@
 | 2 G0, G-noise, G-proxy | 완료 | `experiments/{g0_e0a_injection,g3_noise_floor,g2_proxy_validity}/results/`, 해설 `common/report_notes/gates.md` |
 | 3 Gate A, E3 phase 1과 2 | 완료 (2,386건, 실패 0) | `results/transfer_e3.json`, `results/transfer_e3_measurements.jsonl`, 채점과 검산 `experiments/t2_e3/` |
 | 4 교차 전이 | 완료 (565건, 실패 5) | `results/transfer_cross{.json,_measurements.jsonl,_proposals.json}`, 채점과 검산 `experiments/t3_cross/` |
-| 5 보고서 완성 | 안 함 | |
+| 5 보고서 완성, 완료 조건 확인 | 완료 | `results/TRANSFER_REPORT.md`(맨 앞에 요약), 완료 조건 검사 `experiments/acceptance/check.py` (8개 모두 만족, 2026-12-18) |
 
 opt 수용 검사: 패스 45개 중 41개를 받는다. `aggressive-instcombine`, `chr`, `typepromotion`, `vector-combine`은 거부한다.
 작업 목록(`jobs.jsonl`)은 이 결과를 반영해 이미 만들어 두었다: G0 354건, G-noise 120건, G-proxy 640건, E3 phase 1 2,176건.
