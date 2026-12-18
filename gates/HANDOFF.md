@@ -11,10 +11,10 @@
 |---|---|---|
 | 0 어댑터 수정, probe, 소규모 확인 | 완료 | `probe/ASSUMPTIONS_RESOLVED.md` |
 | 1 HLSyn 내부 전이 | 완료 | `results/transfer_hlsyn_internal.json`, `results/TRANSFER_REPORT.md` |
-| 2 G0, G-noise, G-proxy | 안 함 (G0의 opt 수용 검사만 완료) | `experiments/g0_e0a_injection/results/opt_sweep.json` |
-| 3 Gate A, E3 phase 1과 2 | 안 함 (96건은 direct 캐시에 있음) | |
-| 4 교차 전이 | 안 함 | |
-| 5 보고서 완성 | 안 함 | |
+| 2 G0, G-noise, G-proxy | 완료 | `experiments/{g0_e0a_injection,g3_noise_floor,g2_proxy_validity}/results/`, 해설 `common/report_notes/gates.md` |
+| 3 Gate A, E3 phase 1과 2 | 완료 (2,386건, 실패 0) | `results/transfer_e3.json`, `results/transfer_e3_measurements.jsonl`, 채점과 검산 `experiments/t2_e3/` |
+| 4 교차 전이 | 완료 (565건, 실패 5) | `results/transfer_cross{.json,_measurements.jsonl,_proposals.json}`, 채점과 검산 `experiments/t3_cross/` |
+| 5 보고서 완성, 완료 조건 확인 | 완료 | `results/TRANSFER_REPORT.md`(맨 앞에 요약), 완료 조건 검사 `experiments/acceptance/check.py` (8개 모두 만족, 2026-12-18) |
 
 opt 수용 검사: 패스 45개 중 41개를 받는다. `aggressive-instcombine`, `chr`, `typepromotion`, `vector-combine`은 거부한다.
 작업 목록(`jobs.jsonl`)은 이 결과를 반영해 이미 만들어 두었다: G0 354건, G-noise 120건, G-proxy 640건, E3 phase 1 2,176건.
@@ -60,7 +60,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 
 ## 새로 작성할 코드
 
-**E3 채점** (`experiments/t2_e3/run.py` → `results/transfer_e3.json`). `t1_hlsyn_internal/run.py`를 본뜬다.
+**E3 채점 (작성 완료)** (`experiments/t2_e3/run.py` → `results/transfer_e3.json`). `t1_hlsyn_internal/run.py`를 본뜬다.
 1. `transfer.from_results(load_results(e3_transfer))`로 obj, tried, 실패 수, 뺀 커널을 얻는다.
 2. 제안: phase 1의 조건만(BASE 제외) 후보로 쓴다. tried도 phase 1만 넘긴다. phase 2 조건은 커널마다 달라 섞으면 후보가 줄어든다.
 3. 분모: phase 1과 phase 2에서 그 커널에 잰 모든 조건.
@@ -70,7 +70,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 5. 보조 표: 같은 방법을 `proposals(distinct=True)`로 한 번 더 돌려 `rows_distinct`, `summary_distinct`에 넣는다. 생성기가 표를 만든다.
    4의 순서/집합 비교는 본 캐시에서만 한다.
 
-**교차 전이** (`experiments/t3_cross/` → `results/transfer_cross.json`, 새 측정은 `results/transfer_cross_measurements.jsonl`).
+**교차 전이 (작성 완료)** (`experiments/t3_cross/` → `results/transfer_cross.json`, 새 측정은 `results/transfer_cross_measurements.jsonl`).
 1. 특징은 템플릿과 HLSyn을 함께 `features.align`한다. 따로 정렬하면 열이 어긋난다.
 2. `train_of(t)`는 템플릿에서 `transfer.CROSS_EXCLUDE[대상 계열]`을 뺀 것이다. 반복은 세 가지 모두 3회다.
    `feats`에 64커널을 모두 넘기면 대조 실행이 전체에서 섞인다(정한 방식).
@@ -82,7 +82,7 @@ worktree에서 실행해도 다음은 절대 경로라 `/root/vitis`의 것을 �
 
 **보고서**: `python3 -m common.transfer_report`가 세 JSON을 읽어 표를 만든다. JSON 형식은 `transfer_hlsyn_internal.json`과 같게 한다.
 해설은 `common/report_notes/{e3_templates,cross}.md`에, 선행 게이트의 결과는 `gates.md`에 쓴다(있으면 자동으로 들어간다).
-E3의 순서/집합 비교표는 생성기에 아직 없다.
+E3의 순서/집합 비교표도 생성기가 만든다.
 
 ## 시간과 디스크
 

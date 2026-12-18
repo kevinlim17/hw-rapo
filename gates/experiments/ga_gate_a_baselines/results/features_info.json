@@ -1,0 +1,11 @@
+{
+ "clang": "/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/clang",
+ "kernels": 40,
+ "missing_ir": [],
+ "levels": {
+  "hw": "HW-RAPO",
+  "hw_nobw": "ablation",
+  "ir_opcode": "RAPO-style L4 (opcode histogram)",
+  "struct_lite": "DAPO-SR L4 (structure-lite, not DAPO)"
+ }
+}

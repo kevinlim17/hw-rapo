@@ -1,0 +1,10 @@
+kernel,order,n,identical,backends,latency
+adpcm,baseline,2,True,phaseorder,3683 / 3683
+adpcm,shuffle1,2,True,phaseorder,3381 / 3381
+adpcm,shuffle4,2,True,phaseorder,3682 / 3682
+dfadd,baseline,2,True,phaseorder,554 / 554
+dfadd,shuffle1,2,True,phaseorder,556 / 556
+dfadd,shuffle4,2,True,phaseorder,556 / 556
+gemm,baseline,2,True,phaseorder,4785 / 4785
+gemm,shuffle1,2,True,phaseorder,9584 / 9584
+gemm,shuffle4,2,True,phaseorder,9584 / 9584

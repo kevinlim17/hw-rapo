@@ -84,7 +84,68 @@ def section(d):
                 o.append(f"\n#### 계열별 값: {title}, {st}, b={b}\n\n")
                 o.append(table(["방법", *fams], [[n, *[cell(S[m, k, met, b][sc].get(f), S[m, k, met, b]["repeats"] > 1)
                                                      for f in fams]] for m, k, n in rows_of]))
+    if "order_vs_set" in d:
+        o.append(order_vs_set(d["order_vs_set"], B, fams, none))
     return "".join(o)
+
+
+def order_vs_set(v, B, fams, none):
+    """E3 only: the proposed orders against other orders of the same passes."""
+    mean = lambda x: sum(x) / len(x)
+    o = ["\n### 순서까지 저장한 캐시와 패스 집합만 저장한 캐시\n\n",
+         "HW 특징 캐시(k=3, 최근접 정렬)의 후보를 같은 패스들의 다른 순열로 바꾼 세 번의 평균이 \"집합\"이다. 차이 = 순서 - 집합.\n",
+         f"후보 {v['n_candidates']}개 중 다른 순열이 1~2개뿐이어서 있는 만큼만 쓴 것 {v['n_fewer_than_3']}개, 하나도 없어 원래 후보를 쓴 것 "
+         f"{v['n_no_permutation']}개.\n"]
+    for met, title in METRIC.items():
+        o.append(f"\n#### {title}\n\n")
+        rows = []
+        for name, keep in (("전체 커널", lambda r: True), ("여지 있는 커널", lambda r: r["target"] not in none)):
+            for b in B:
+                g = {}
+                for r in v["rows"]:
+                    if keep(r):
+                        g.setdefault(r["family"], []).append(r[met][str(b)])
+                fm = {f: [mean([x[s] for x in xs]) for s in ("order", "set")] for f, xs in g.items()}
+                avg = [mean([x[i] for x in fm.values()]) for i in (0, 1)] if fm else None
+                rows.append([f"{name}, b={b}", *([f"{avg[0]:.3f}", f"{avg[1]:.3f}", f"{avg[0] - avg[1]:+.3f}"] if avg else ["N/A"] * 3),
+                             *[f"{fm[f][0] - fm[f][1]:+.3f}" if f in fm else "N/A" for f in fams]])
+        o.append(table(["범위", "순서 (계열 평균)", "집합 (계열 평균)", "차이", *[f"차이: {f}" for f in fams]], rows))
+    return "".join(o)
+
+
+KEY_METHODS = [("baseline", None), ("random_pick", None), ("cache_global", "mean"), ("cache_hw", "nearest"),
+               ("control_shuffled_hw", "nearest")]
+CAUSES = [("timeout", "시간 초과"), ("opt_fail", "opt 실패"), ("csynth_fail", "csynth 실패"), ("cosim_fail", "cosim 실패"),
+          ("cosim_mismatch", "cosim 불일치")]
+
+
+def overview(R):
+    """Short cross-experiment tables at the top: main metric on kernels with room, and failures by cause."""
+    data = [(t, json.loads((R / f).read_text())) for k, t, f in EXPS if (R / f).exists()]
+    if not data:
+        return ""
+    label = {(m, r): l for m, r, l in ORDER}
+    rows = []
+    for t, d in data:
+        S = {(s["method"], s["rank"], s["b"]): s for s in d["summary"] if s["metric"] == "hvr"}
+        n_room = sum(1 for v in d["kernels"].values() if v["baseline_hvr"] <= 0.999)
+        n_fam = len({v["family"] for v in d["kernels"].values() if v["baseline_hvr"] <= 0.999})
+        for m, r in KEY_METHODS:
+            rows.append([f"{t}: 여지 {n_room}커널, {n_fam}계열", label[m, r],
+                         *[cell(S[m, r, b]["overall_room"], m in ("random_pick", "control_shuffled_hw")) for b in (1, 2, 4)]])
+    fails = []
+    for t, d in data:
+        c = {}
+        for v in d["kernels"].values():
+            for k, n in v["failures"].items():
+                c[k] = c.get(k, 0) + n
+        other = sorted(set(c) - {k for k, _ in CAUSES})
+        fails.append([t, *[str(c.get(k, 0)) for k, _ in CAUSES], ", ".join(f"{k} {c[k]}" for k in other) or "0"])
+    return ("## 한눈에 보기\n\n주 지표(참조점 1.1 x baseline)의 계열 평균, 개선 여지가 있는 커널만이다. 무작위 선택과 대조 실행은 평균 (최소~최대)이다.\n"
+            "나머지 방법과 보조 지표, 계열별 값은 각 실험 절에 있다.\n\n"
+            + table(["실험", "방법", "b=1", "b=2", "b=4"], rows)
+            + "\n실패한 조건 수 (HLSyn 내부 전이는 기존 측정, E3와 교차 전이는 새 측정):\n\n"
+            + table(["실험", *[l for _, l in CAUSES], "기타"], fails) + "\n")
 
 
 def main():
@@ -93,7 +154,7 @@ def main():
     a = ap.parse_args()
     R = Path(a.results)
     note = lambda n: (NOTES / f"{n}.md").read_text() + "\n" if (NOTES / f"{n}.md").exists() else ""
-    md = ["# 커널 간 패스 캐시 전이 실험\n\n", note("intro")]
+    md = ["# 커널 간 패스 캐시 전이 실험\n\n", note("intro"), overview(R), note("summary")]
     for key, title, f in EXPS:
         md.append(f"## {title}\n\n")
         if not (R / f).exists():
