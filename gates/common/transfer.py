@@ -94,6 +94,31 @@ def rank_cache(cache, obj, nearest=None):
     return [c for c, _ in sorted(cache, key=key)]
 
 
+def rank_nsga(members, pool, obj, nearest=None, distinct=False):
+    """nsga2.seed.yaml Gate 1: every candidate, in proposal order.
+    First: the v1.4.0 first pick (Pareto-mean cache, old score). Rest: nondominated rank 0, 1, ... of the ranking
+    points (nearest kernel's ratios, or the cluster mean), larger crowding first inside a rank, crowding taken over
+    that rank without the already picked one; ties: old score key (score, mean score, id)."""
+    from .nsga2 import crowding, nondominated_sort
+    pool = sorted(pool)
+    mean = {c: tuple(sum(obj[m].get(c, BASE)[i] for m in members) / len(members) for i in range(2)) for c in pool}
+    if distinct:
+        seen = {}
+        for c in pool:
+            seen.setdefault(mean[c], c)
+        pool = sorted(seen.values())
+    pt = {c: (obj[nearest].get(c, BASE) if nearest else mean[c]) for c in pool}
+    key = lambda c: (sum(pt[c]), sum(mean[c]), c)
+    first = rank_cache(build_cache(members, pool, obj, distinct), obj, nearest)[:1]
+    rest = [c for c in pool if c not in first]
+    objs = [pt[c] for c in rest]
+    out = list(first)
+    for fr in nondominated_sort(objs):
+        d = crowding(objs, fr)
+        out += [rest[i] for i in sorted(fr, key=lambda i: (-d[i], key(rest[i])))]
+    return out
+
+
 def cluster(F, train, target, k=K, seed=KMEANS_SEED):
     """k-means on the training kernels (z-scored on them); returns (clusters, index of the target's
     cluster, its members ordered by distance to the target)."""
@@ -115,8 +140,11 @@ def permute_features(F, seed, salt):
 
 # ------------------------------------------------------------------ one experiment
 def proposals(targets, train_of, feats, obj, tried, pool, n_cluster=30, n_pick=200, n_control=30,
-              seed=config.SEED, distinct=False, kmeans_seed=KMEANS_SEED):
-    """Ordered candidates (at most max(BUDGETS)) for every target and method. Uses no target result."""
+              seed=config.SEED, distinct=False, kmeans_seed=KMEANS_SEED, rule="v1.4.0"):
+    """Ordered candidates (at most max(BUDGETS)) for every target and method. Uses no target result.
+    rule="nsga": candidate order of nsga2.seed.yaml Gate 1 (rank_nsga) for every cache method; cache_size is then the
+    number of candidates. Default: transfer.seed.yaml v1.4.0, unchanged."""
+    assert rule in ("v1.4.0", "nsga")
     bmax = max(BUDGETS)
     perms = [permute_features(feats["hw"], seed, r) for r in range(n_control)]
     memo, rows = {}, []
@@ -126,6 +154,14 @@ def proposals(targets, train_of, feats, obj, tried, pool, n_cluster=30, n_pick=2
         if key not in memo:
             memo[key] = build_cache(key, pl, obj, distinct)
         return memo[key]
+
+    def ranked(members, pl, nearest=None):
+        """(proposal order, cache size)"""
+        if rule == "nsga":
+            r = rank_nsga(sorted(members), pl, obj, nearest, distinct)
+            return r, len(r)
+        ca = cache(sorted(members), pl)
+        return rank_cache(ca, obj, nearest), len(ca)
 
     for t in targets:
         train = sorted(train_of(t))
@@ -139,25 +175,22 @@ def proposals(targets, train_of, feats, obj, tried, pool, n_cluster=30, n_pick=2
                              picks=ranked[:bmax]))
 
         add("baseline", None, [], [], 0, used=[])
-        g = cache(train, pl)
-        add("cache_global", "mean", train, rank_cache(g, obj), len(g))
+        add("cache_global", "mean", train, *ranked(train, pl))
         hw = None
         for name, F, rep in ([(f"cache_{n}", feats[n], None) for n in FEATURES]
                              + [("control_shuffled_hw", P, r) for r, P in enumerate(perms)]):
             groups, c, near = cluster(F, train, t, seed=kmeans_seed)
             if name == "cache_hw":
                 hw = ([len(x) for x in groups], c)
-            ca = cache(sorted(near), pl)
             s = None if rep is None else f"{seed}|control|{rep}"
-            add(name, "nearest", near, rank_cache(ca, obj, near[0]), len(ca), rep, s, nearest=near[0])
-            add(name, "mean", near, rank_cache(ca, obj), len(ca), rep, s)
+            add(name, "nearest", near, *ranked(near, pl, near[0]), rep, s, nearest=near[0])
+            add(name, "mean", near, *ranked(near, pl), rep, s)
         sizes, c = hw
         for r in range(n_cluster):
             ks = list(train)
             rng(seed, "random_cluster", t, r).shuffle(ks)
             lo = sum(sizes[:c])
-            ca = cache(sorted(ks[lo:lo + sizes[c]]), pl)
-            add("random_cluster", "mean", ks[lo:lo + sizes[c]], rank_cache(ca, obj), len(ca), r,
+            add("random_cluster", "mean", ks[lo:lo + sizes[c]], *ranked(ks[lo:lo + sizes[c]], pl), r,
                 f"{seed}|random_cluster|{t}|{r}")
         for r in range(n_pick):
             add("random_pick", None, [], rng(seed, "random_pick", t, r).sample(sorted(pl), min(bmax, len(pl))), len(pl),
