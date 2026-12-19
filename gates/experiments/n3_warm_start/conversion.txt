@@ -1,0 +1,166 @@
+hlsyn-2mm (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-gvn|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 3 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+hlsyn-adi (hlsyn): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'pair|-instcombine|-reassociate': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'pair|-jump-threading|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 2 'pair|-inline|-instcombine': kept, 1 passes kept, expanded [], dropped ['-inline']
+   pick 3 'solo|-instcombine': duplicate_of_pick_2, 1 passes kept, expanded [], dropped []
+hlsyn-aes (hlsyn): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'pair|-indvars|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'pair|-jump-threading|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 2 'pair|-inline|-instcombine': kept, 1 passes kept, expanded [], dropped ['-inline']
+   pick 3 'solo|-instcombine': duplicate_of_pick_2, 1 passes kept, expanded [], dropped []
+hlsyn-bicg (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-gvn|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 3 'pair|-indvars|-reassociate': kept, 2 passes kept, expanded [], dropped []
+hlsyn-correlation (hlsyn): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'pair|-indvars|-jump-threading': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'pair|-inline|-jump-threading': kept, 1 passes kept, expanded [], dropped ['-inline']
+   pick 2 'solo|-jump-threading': duplicate_of_pick_1, 1 passes kept, expanded [], dropped []
+   pick 3 'solo|-loop-rotate': kept, 1 passes kept, expanded [], dropped []
+hlsyn-covariance (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-indvars|-reassociate': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'solo|-loop-rotate': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+   pick 3 'pair|-indvars|-jump-threading': kept, 2 passes kept, expanded [], dropped []
+hlsyn-gemm-blocked (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'shuffle2|-loop-rotate|-jump-threading|-licm|-gvn|-indvars|-l': kept, 9 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 1 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 3 'pair|-gvn|-loop-rotate': kept, 2 passes kept, expanded [], dropped []
+hlsyn-gemver (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-gvn|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+   pick 2 'solo|-loop-rotate': kept, 1 passes kept, expanded [], dropped []
+   pick 3 'pair|-indvars|-jump-threading': kept, 2 passes kept, expanded [], dropped []
+hlsyn-mvt (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-gvn|-instcombine': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 3 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+hlsyn-nw (hlsyn): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'shuffle2|-loop-rotate|-jump-threading|-licm|-gvn|-indvars|-l': kept, 9 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 1 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+   pick 2 'shuffle3|-instcombine|-loop-rotate|-indvars|-sroa|-jump-thre': duplicate_of_pick_0, 9 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 3 'pair|-gvn|-reassociate': kept, 2 passes kept, expanded [], dropped []
+hlsyn-stencil-2d (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'shuffle1|-indvars|-reassociate|-jump-threading|-loop-unroll|': kept, 9 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 1 'pair|-gvn|-loop-rotate': kept, 2 passes kept, expanded [], dropped []
+   pick 2 'solo|-loop-rotate': kept, 1 passes kept, expanded [], dropped []
+   pick 3 'pair|-indvars|-loop-rotate': kept, 2 passes kept, expanded [], dropped []
+hlsyn-stencil-3d (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'shuffle2|-loop-rotate|-jump-threading|-licm|-gvn|-indvars|-l': kept, 9 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 1 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 2 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 3 'pair|-gvn|-instcombine': kept, 2 passes kept, expanded [], dropped []
+hlsyn-trmm (hlsyn): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'pair|-instcombine|-reassociate': kept, 2 passes kept, expanded [], dropped []
+   pick 1 'solo|-sroa': kept, 1 passes kept, expanded [], dropped []
+   pick 2 'pair|-gvn|-indvars': kept, 2 passes kept, expanded [], dropped []
+   pick 3 'O2-expanded|-simplifycfg|-sroa|-early-cse|-lower-expect|-for': kept, 33 passes kept, expanded [], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+tpl_conv2d_f32_M (template): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+   pick 1 'O1': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O1']
+   pick 2 'R64': kept, 10 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 3 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+tpl_conv2d_f32_S (template): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+   pick 1 'O1': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O1']
+   pick 2 'R64': kept, 10 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 3 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+tpl_conv2d_f64_M (template): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+   pick 1 'R28': kept, 8 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 2 'R57': kept, 8 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 3 'O1': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O1']
+tpl_conv2d_f64_S (template): 3 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], skipped []
+   pick 0 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+   pick 1 'R28': kept, 8 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 2 'R57': kept, 8 passes kept, expanded [], dropped ['-loop-unroll']
+   pick 3 'O1': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O1']
+tpl_fir_u32_M (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R38': kept, 7 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 2 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 3 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+tpl_fir_u32_S (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R38': kept, 7 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 2 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 3 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+tpl_gemv_u32_S (template): 2 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], skipped []
+   pick 0 'O2': kept, 33 passes kept, expanded ['-O2'], dropped ['-lower-expect', '-forceattrs', '-inferattrs', '-called-value-propagation', '-deadargelim', '-prune-eh', '-inline', '-early-cse-memssa', '-libcalls-shrinkwrap', '-pgo-memop-opt', '-loop-unroll', '-elim-avail-extern', '-rpo-functionattrs', '-loop-distribute', '-loop-vectorize', '-slp-vectorizer', '-alignment-from-assumptions', '-strip-dead-prototypes', '-constmerge', '-div-rem-pairs']
+   pick 1 'O3': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O3']
+   pick 2 'O1': pipeline_flag_without_list, 0 passes kept, expanded [], dropped ['-O1']
+   pick 3 'R64': kept, 10 passes kept, expanded [], dropped ['-loop-unroll']
+tpl_syrk_u16_M (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R03': kept, 6 passes kept, expanded [], dropped ['-loop-unroll', '-loop-instsimplify']
+   pick 2 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 3 'R07': kept, 8 passes kept, expanded [], dropped ['-loop-instsimplify', '-loop-unroll']
+tpl_syrk_u16_S (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R03': kept, 6 passes kept, expanded [], dropped ['-loop-unroll', '-loop-instsimplify']
+   pick 2 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 3 'R07': kept, 8 passes kept, expanded [], dropped ['-loop-instsimplify', '-loop-unroll']
+tpl_syrk_u32_M (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R38': kept, 7 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 2 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 3 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+tpl_syrk_u32_S (template): 4 cache individuals, Gate 2 initial slots used [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], skipped []
+   pick 0 'R38': kept, 7 passes kept, expanded [], dropped ['-inline']
+   pick 1 'R63': kept, 6 passes kept, expanded [], dropped ['-inline', '-loop-unroll', '-loop-instsimplify']
+   pick 2 'R02': kept, 6 passes kept, expanded [], dropped ['-inline']
+   pick 3 'R08': kept, 7 passes kept, expanded [], dropped ['-inline', '-loop-instsimplify']
+{
+ "kernels": 24,
+ "pick_status": {
+  "duplicate_of_pick_0": 1,
+  "duplicate_of_pick_1": 1,
+  "duplicate_of_pick_2": 2,
+  "kept": 86,
+  "pipeline_flag_without_list": 6
+ },
+ "kernels_by_n_cache": {
+  "2": 1,
+  "3": 8,
+  "4": 15
+ },
+ "dropped_pass_occurrences": {
+  "-inline": 36,
+  "-loop-unroll": 29,
+  "-loop-instsimplify": 18,
+  "-alignment-from-assumptions": 7,
+  "-called-value-propagation": 7,
+  "-constmerge": 7,
+  "-deadargelim": 7,
+  "-div-rem-pairs": 7,
+  "-early-cse-memssa": 7,
+  "-elim-avail-extern": 7,
+  "-forceattrs": 7,
+  "-inferattrs": 7,
+  "-libcalls-shrinkwrap": 7,
+  "-loop-distribute": 7,
+  "-loop-vectorize": 7,
+  "-lower-expect": 7,
+  "-pgo-memop-opt": 7,
+  "-prune-eh": 7,
+  "-rpo-functionattrs": 7,
+  "-slp-vectorizer": 7,
+  "-strip-dead-prototypes": 7,
+  "-O1": 5,
+  "-O3": 1
+ },
+ "kept_picks_with_dropped_passes": 51,
+ "expanded_flags": {
+  "-O2": 1
+ },
+ "cache_individuals_total": 86,
+ "gate2_init_skipped_total": 0
+}

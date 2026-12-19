@@ -51,6 +51,9 @@ constraints:
 - 'Gate 2의 무작위 대조: 같은 24커널에서 NSGA-II 초기 개체군과 같은 분포로 뽑은 무작위 집합 200개를 잰다. 시드는 고정하고 기록한다'
 - 'Gate 3 (warm-start): Gate 2와 같은 24커널, 같은 예산(20 x 10, 시드 1개)과 연산자다. 초기 개체군 20개 중 4개는 HW 특징 캐시(k=3, 최근접
   정렬)에 Gate 1 규칙을 적용한 b=4 후보를 패스 집합으로 바꾼 것이고(중복이 생기면 줄어든 수를 기록), 나머지는 Gate 2와 같은 무작위 초기화다.
+  변환 규칙(v1.4.0): -O2는 펼친 목록(common/o2list.py)으로 바꾸고, 펼친 목록이 없는 -O1과 -O3 후보는 버린다. 37개 유전자에 없는 패스는
+  빼고, 남은 패스가 없거나 앞 후보와 같은 집합이 되면 버린다. 빈 자리는 다음 순위 후보가 아니라 Gate 2 초기 개체로 채운다(96개 후보 중
+  86개가 들어감).
   캐시는 HLSyn 대상이면 HLSyn 내부 전이(대상 계열 제외), 템플릿 대상이면 E3(대상 계열 제외)의 것을 쓴다. 비교 대상은 Gate 2의 cold-start와
   무작위 대조다'
 - 'Gate 2·3의 지표: 커널마다 분모 집합은 그 커널에서 정상으로 끝난 모든 측정(기존 측정, Gate 1·2·3·4의 새 측정)의 합집합이며 모든 방법에 같다.
@@ -125,8 +128,8 @@ exit_conditions:
   description: All session-settled requirements are satisfied.
   criteria: Every listed acceptance criterion passes.
 metadata:
-  version: 1.3.0
-  changes: 'v1.3.0 (2026-12-18, 사용자 결정): worker 배분을 측정한 작업당 시간 기준으로 바꿈. v1.2.0 (2026-12-18, 사용자 결정): 동시 실행의 worker 배분을 템플릿 2, HLSyn 22로 고정. v1.1.0 (2026-12-18, 사용자 결정): Gate 2~4 유전자에 -instcombine 추가(37비트), HLSyn과 템플릿 작업의 동시 실행, Gate 1의 첫 후보와 교차 전이 b=1 검사 문구를 분명히 함'
+  version: 1.4.0
+  changes: 'v1.4.0 (2026-12-20에 기록, 2026-12-18 사용자 결정): Gate 3의 캐시 후보를 패스 집합으로 바꾸는 규칙을 문구로 적음. 실행 전에 정한 규칙이고 실행 코드와 결과는 그대로다. v1.3.0 (2026-12-18, 사용자 결정): worker 배분을 측정한 작업당 시간 기준으로 바꿈. v1.2.0 (2026-12-18, 사용자 결정): 동시 실행의 worker 배분을 템플릿 2, HLSyn 22로 고정. v1.1.0 (2026-12-18, 사용자 결정): Gate 2~4 유전자에 -instcombine 추가(37비트), HLSyn과 템플릿 작업의 동시 실행, Gate 1의 첫 후보와 교차 전이 b=1 검사 문구를 분명히 함'
   created_at: '2026-12-18'
   interview_id: session-context (ooo interview 대신 대화로 진행; Ouroboros의 claude CLI가 root에서 실패)
   parent_seed_id: seed_f8fa443d8761

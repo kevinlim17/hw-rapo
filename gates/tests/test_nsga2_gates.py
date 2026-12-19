@@ -335,6 +335,245 @@ class Gate2Concurrent(unittest.TestCase):
 N3 = GATES / "experiments" / "n3_warm_start"
 
 
+def _load(path, name):
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class Gate3Conversion(unittest.TestCase):
+    """Cache pick -> set genome: alphabet filter, -O2 expansion, pipeline flags without a list, empty and collapsed
+    picks; initial population = cache individuals + Gate 2's initial individuals in order."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.o2 = _o2()
+        cls.n3 = _load(N3 / "run.py", "n3_run_conv")
+        cls.space = setga.Space(setga.load_sigma(), cls.o2)
+        cls.levels = cls.n3.levels_from(cls.o2)
+        cls.ops = dict(setga.OPS)
+
+    def conv(self, ps):
+        return self.n3.convert_pick(ps, self.space, self.levels)
+
+    def test_alphabet_filter(self):
+        r = self.conv(["-inline", "-gvn", "-loop-unroll", "-gvn", "-licm", "-inline"])
+        self.assertEqual(r["status"], "kept")
+        self.assertEqual(r["dropped"], ["-inline", "-loop-unroll"])
+        self.assertEqual(set(self.space.passes(r["genome"])), {"-gvn", "-licm"})
+        self.assertEqual(r["n_in_alphabet"], 2)
+
+    def test_o2_expansion(self):
+        r = self.conv(["-O2"])
+        self.assertEqual(r["status"], "kept")
+        self.assertEqual(r["expanded"], ["-O2"])
+        want = set(self.o2) & set(self.space.sigma)
+        self.assertEqual(set(self.space.passes(r["genome"])), want)
+        self.assertEqual(set(r["dropped"]), set(self.o2) - set(self.space.sigma))
+        self.assertIn("-instcombine", want)                      # the 37th pass is in -O2
+        # the same set as the HLSyn 'O2-expanded' condition
+        self.assertEqual(self.conv(list(self.o2))["genome"], r["genome"])
+
+    def test_pipeline_flag_without_list_and_empty(self):
+        for flag in ("-O1", "-O3"):
+            r = self.conv([flag])
+            self.assertEqual((r["status"], r["genome"], r["dropped"]), ("pipeline_flag_without_list", None, [flag]))
+        r = self.conv(["-gvn", "-O3"])
+        self.assertEqual(r["status"], "pipeline_flag_without_list")       # dropped whole, not partly kept
+        r = self.conv(["-inline", "-loop-unroll"])
+        self.assertEqual((r["status"], r["genome"]), ("empty", None))
+
+    def initial(self, picks, k="hlsyn-x"):
+        cond = {("hlsyn", c): ps for c, ps in picks}
+        return self.n3.warm_initial(k, [c for c, _ in picks], cond, "hlsyn", self.space, self.ops, self.levels)
+
+    def test_initial_population(self):
+        g2 = self.n3.gate2_initial("hlsyn-x", self.space, self.ops)
+        n2 = _load(N2 / "run.py", "n2_run_for_n3_test")
+        ga = setga.SetGA(self.space.n, n2.rng(n2.SEED, "n2", "nsga2", "hlsyn-x"), self.ops)
+        self.assertEqual(g2, ga.initial()[0])                      # Gate 2's own call
+        picks = [("a", ["-gvn"]), ("b", ["-inline", "-licm"]), ("c", ["-licm", "-sroa"]), ("d", ["-O3"])]
+        P, origin, rec = self.initial(picks)
+        self.assertEqual(rec["n_cache"], 3)
+        self.assertEqual(len(P), 20)
+        self.assertEqual(P[3:], g2[:17])                            # Gate 2's first individuals, same order
+        self.assertEqual(origin[:3], ["cache:a", "cache:b", "cache:c"])
+        self.assertEqual(origin[3:], [f"gate2_init:{i}" for i in range(17)])
+        self.assertEqual([p["status"] for p in rec["picks"]], ["kept"] * 3 + ["pipeline_flag_without_list"])
+        # all four kept -> Gate 2's first 16
+        P, origin, rec = self.initial(picks[:3] + [("e", ["-sroa"])])
+        self.assertEqual((rec["n_cache"], P[4:]), (4, g2[:16]))
+
+    def test_collapsed_and_empty_picks(self):
+        picks = [("a", ["-gvn", "-licm"]), ("b", ["-licm", "-gvn", "-gvn"]), ("c", ["-inline"]), ("d", ["-licm", "-inline", "-gvn"])]
+        P, origin, rec = self.initial(picks)
+        self.assertEqual([p["status"] for p in rec["picks"]],
+                         ["kept", "duplicate_of_pick_0", "empty", "duplicate_of_pick_0"])
+        self.assertEqual(rec["n_cache"], 1)
+        self.assertEqual(len(P), 20)
+        self.assertEqual(len(set(P)), 20)
+
+    def test_pick_equal_to_a_gate2_individual(self):
+        g2 = self.n3.gate2_initial("hlsyn-x", self.space, self.ops)
+        same = self.space.passes(g2[1])
+        P, origin, rec = self.initial([("a", same)])
+        self.assertEqual(rec["gate2_init_skipped_same_as_cache"], [1])
+        self.assertTrue(rec["picks"][0]["in_gate2_initial"])
+        self.assertEqual(P, [g2[1], g2[0]] + g2[2:])
+        self.assertEqual(len(set(P)), 20)
+
+
+class Gate3EndToEnd(unittest.TestCase):
+    """Tiny warm-start search on the mock backend: generation 0 = cache + Gate 2's first individuals, same result after
+    an interruption, scoring alone and with Gate 2, the independent verifier, and the two report sections."""
+    KS = Gate2EndToEnd.KS
+
+    def setUp(self):
+        Gate2EndToEnd.setUp(self)                           # same fixture as Gate 2 (temporary results dir)
+        sweep = json.loads((self.res / "hlsyn_sweep_results.json").read_text())
+        for k in ("hlsyn-a", "hlsyn-c"):
+            mode = self.KS[k][2]
+            for i, ps in enumerate([["-inline", "-gvn"], ["-gvn", "-licm"]]):
+                sweep.append(dict(kernel=k, name="pair", pass_seq=ps, status="ok", LUT=900 - 20 * i, FF=2000, DSP=2,
+                                  BRAM=1, latency_est_cycles=560 + 10 * i, latency_cosim_cycles=560 + 10 * i, mode=mode,
+                                  cached=False, dedup_of=None, elapsed_s=10.0))
+        (self.res / "hlsyn_sweep_results.json").write_text(json.dumps(sweep))
+        e3 = read_jsonl(self.res / "transfer_e3_measurements.jsonl")
+        for r in e3:
+            r["passes"] = {"BASE": "", "R01": "-inline -gvn -gvn -licm", "R02": "-O2"}[r["order_id"]]
+        k = "tpl_conv2d_f32_S"
+        for oid, ps in (("O1", "-O1"), ("R03", "-inline -loop-unroll")):
+            e3.append(dict(id=oid, kernel=k, family="conv2d", order_id=oid, phase=1, passes=ps, status="ok",
+                           latency=850, latency_source="cosim", lut=990, ff=600, dsp=1, bram=0,
+                           area=990 / 63400 + 600 / 126800 + 1 / 240, wall_s=5.0, cached=False))
+        write_jsonl(self.res / "transfer_e3_measurements.jsonl", e3)
+        g1 = {"hlsyn": {"rows": [], "rows_v140": []}, "template": {"rows": [], "rows_v140": []}}
+        for t, (suite, fam, mode) in self.KS.items():
+            picks = (["pair|-inline|-gvn", "solo|-gvn", "solo|-licm", "pair|-gvn|-licm"] if suite == "hlsyn"
+                     else ["R01", "O1", "R02", "R03"])
+            row = dict(target=t, method="cache_hw", rank="nearest", repeat=None, rule="nsga", picks=picks)
+            g1[suite]["rows"].append(row)
+            g1[suite]["rows"].append(dict(row, rank="mean", picks=picks[::-1]))            # other rows: not used
+            g1[suite]["rows_v140"].append(dict(row, rule="v140", picks=picks[1:]))
+        (self.res / "nsga2_gate1_hlsyn_internal.json").write_text(json.dumps(g1["hlsyn"]))
+        (self.res / "nsga2_gate1_e3.json").write_text(json.dumps(g1["template"]))
+        self.n3 = _load(N3 / "run.py", "n3_run_e2e")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def args(self, work, **kw):
+        return Namespace(**dict(dict(results=str(self.res), work=str(work), backend="mock", workers=2, n2_work=None,
+                                     methods="nsga2,random", kernels=None, pop=6, gens=4, accept_errors=False), **kw))
+
+    def quiet(self, f, *a):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return f(*a)
+
+    def verify(self, gate):
+        d = N3 if gate == 3 else N2
+        p = subprocess.run([sys.executable, str(d / "verify.py"), str(self.res / f"nsga2_gate{gate}.json")],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_warm_start_resume_score_report(self):
+        a, b, w2 = self.tmp / "a", self.tmp / "b", self.tmp / "n2"
+        self.assertEqual(self.quiet(self.n3.cmd_search, self.args(a)), 0)
+        ind = read_jsonl(a / "results" / "individuals.jsonl")
+        self.assertEqual(len(ind), 3 * 6 * 4)
+        conv = json.loads((a / "results" / "search.json").read_text())["warm_start"]
+        self.assertEqual({k: v["n_cache"] for k, v in conv.items()},
+                         {"hlsyn-a": 3, "hlsyn-c": 3, "tpl_conv2d_f32_S": 2})
+        # hlsyn picks: {gvn} (-inline dropped), {gvn} (same set), {licm}, {gvn, licm}
+        self.assertEqual([p["status"] for p in conv["hlsyn-a"]["picks"]],
+                         ["kept", "duplicate_of_pick_0", "kept", "kept"])
+        self.assertEqual([p["status"] for p in conv["tpl_conv2d_f32_S"]["picks"]],
+                         ["kept", "pipeline_flag_without_list", "kept", "empty"])
+        self.assertEqual(conv["tpl_conv2d_f32_S"]["picks"][0]["dropped"], ["-inline"])
+        self.assertEqual(conv["tpl_conv2d_f32_S"]["picks"][2]["expanded"], ["-O2"])
+        # Gate 2 run on the same fixture: generation 0 differs only in the cache slots
+        self.assertEqual(self.quiet(self.n2.cmd_search, Gate2EndToEnd.args(self, w2)), 0)
+        ind2 = read_jsonl(w2 / "results" / "individuals.jsonl")
+        for k in self.KS:
+            g0 = [e for e in ind if e["kernel"] == k and e["generation"] == 0]
+            c = conv[k]["n_cache"]
+            self.assertTrue(all(e["origin"].startswith("cache:") for e in g0[:c]))
+            self.assertEqual([e["bits"] for e in g0[c:]],
+                             [e["bits"] for e in ind2 if e["kernel"] == k and e["method"] == "nsga2"
+                              and e["generation"] == 0][:6 - c])
+            self.assertEqual([e["eval_index"] for e in g0[:c]], list(range(1, c + 1)))
+            new = [e for e in ind if e["kernel"] == k and e["new"]]
+            self.assertEqual(len({e["bits"] for e in new}), len(new))
+        # interrupted at the second batch, then resumed: same individuals
+        real, calls = self.n3.N2.run_jobs, []
+
+        def flaky(*x, **y):
+            calls.append(1)
+            return real(*x, **y) if len(calls) != 2 else []
+        self.n3.N2.run_jobs = flaky
+        try:
+            self.assertEqual(self.quiet(self.n3.cmd_search, self.args(b)), 2)
+        finally:
+            self.n3.N2.run_jobs = real
+        self.assertEqual(json.loads((b / "results" / "search.json").read_text())["generations_done"], 1)
+        self.assertEqual(self.quiet(self.n3.cmd_search, self.args(b)), 0)
+        self.assertEqual(read_jsonl(b / "results" / "individuals.jsonl"), ind)
+        n_res = len(read_jsonl(b / "results" / "results.jsonl"))
+        self.assertEqual(self.quiet(self.n3.cmd_search, self.args(b)), 0)          # finished: nothing re-run
+        self.assertEqual(len(read_jsonl(b / "results" / "results.jsonl")), n_res)
+        # scoring without Gate 2's measurements
+        self.assertEqual(self.quiet(self.n3.cmd_score, self.args(b)), 0)
+        out = json.loads((self.res / "nsga2_gate3.json").read_text())
+        self.assertFalse(out["gate2_present"])
+        self.assertEqual(out["settings"]["methods"], ["warm"])
+        self.verify(3)
+        # Gate 2 scored, then Gate 3 rescored: warm vs cold vs random on one denominator
+        self.assertEqual(self.quiet(self.n2.cmd_score, Gate2EndToEnd.args(self, w2)), 0)
+        self.assertEqual(self.quiet(self.n3.cmd_score, self.args(b)), 0)
+        out = json.loads((self.res / "nsga2_gate3.json").read_text())
+        self.assertTrue(out["gate2_present"])
+        self.assertEqual(out["settings"]["methods"], ["warm", "cold", "random"])
+        kk = out["kernels"]["tpl_conv2d_f32_S"]
+        self.assertEqual({m: kk["methods"][m]["n_evals"] for m in ("warm", "cold", "random")},
+                         {"warm": 24, "cold": 24, "random": 24})
+        self.assertEqual(set(kk["diff"]["hvr@20"]), {"warm-cold", "warm-random", "cold-random", "warm-cache",
+                                                       "cold-cache", "random-cache"})
+        self.assertEqual(kk["warm_start"]["n_cache"], 2)
+        self.assertIsNone(kk["methods"]["warm"]["hvr"]["50"])
+        self.assertEqual(out["settings"]["ops"]["p_mutation"], 1 / 37)
+        self.assertIn("n3|nsga2", out["settings"]["seed_salts"]["search"])
+        meas = read_jsonl(self.res / "nsga2_gate3_measurements.jsonl")
+        self.assertTrue({"method", "generation", "eval_index", "bits", "origin", "status", "area"} <= set(meas[0]))
+        self.verify(3)
+        self.assertEqual(self.quiet(self.n2.cmd_score, Gate2EndToEnd.args(self, w2)), 0)   # Gate 3 in its denominator
+        self.verify(2)
+        # report sections: gate1 kept, gate3 written first, gate2 put before it, rewriting is idempotent
+        rep = self.res / "NSGA2_REPORT.md"
+        g1 = "<!-- gate1:begin -->\n## Gate 1\nkeep me\n<!-- gate1:end -->"
+        rep.write_text("# head\n\n" + g1 + "\n")
+        r2, r3 = _load(N2 / "report.py", "n2_report"), _load(N3 / "report.py", "n3_report")
+        from common import report_sections as RS
+        RS.write_section(rep, 3, r3.section(self.res))
+        RS.write_section(rep, 2, r2.section(self.res))
+        txt = rep.read_text()
+        self.assertIn(g1, txt)
+        pos = [txt.index(f"<!-- gate{g}:begin -->") for g in (1, 2, 3)]
+        self.assertEqual(pos, sorted(pos))
+        RS.write_section(rep, 2, r2.section(self.res))
+        RS.write_section(rep, 3, r3.section(self.res))
+        self.assertEqual(rep.read_text(), txt)
+        for word in ("Go", "Pivot", "Stop", "합격", "판정:"):
+            self.assertNotIn(word, txt.replace("합격 여부를 판정하지 않는다", ""))
+        self.assertIn("1,250~1,500초", txt)
+        self.assertIn("433,093", txt)
+        self.assertIn("Loop Vectorization", txt)
+        self.assertIn("pipeline", json.dumps(out["kernels"]["tpl_conv2d_f32_S"]["warm_start"]))
+        self.assertIn("펼친 목록이 없는 파이프라인 플래그", txt)
+        self.assertIn("pair\\|-inline\\|-gvn", txt)                               # '|' escaped in table cells
+
+
 class ReportSplice(unittest.TestCase):
     def test_splice(self):
         from common import report_sections as RS

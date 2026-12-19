@@ -593,3 +593,365 @@ Gate 1에서 새로 합성한 조건은 250건이고, 실패는 9건이다: `hls
 - 뒤 gate가 측정을 더하면 분모가 바뀌므로 `run.py score`를 다시 돌리면 이 표의 값이 달라질 수 있다. 이 표는 2026-12-19 05:12:18의 채점이다.
 
 <!-- gate2:end -->
+
+<!-- gate3:begin -->
+## Gate 3: 전이 캐시로 시작하는 NSGA-II (warm-start)
+
+### 설정
+
+- 대상 커널 24개(HLSyn 13, 템플릿 11), 37개 패스 집합 유전자, `-O2` 순서와 `-jump-threading` 수리, 연산자, 예산(개체 20 x 세대 10), 실패 처리, 동시 실행, 24 worker, 조건당 3,600초는 Gate 2와 같다. 다른 것은 초기 개체군뿐이다(아래).
+- 시드 20260930, 난수열: init_random `20260930|n2|nsga2|<kernel> (Gate 2's initial population, first individuals)`, search `20260930|n3|nsga2|<kernel> (every draw after the initial population)`.
+- Gate 2가 이미 잰 집합은 backend 캐시로 재사용되지만, warm-start의 평가 수에는 자기 것으로 센다. 시간 초과는 어느 backend도 캐시하지 않아 다시 돈다.
+- 진행: 끝난 세대 10/10, 평가 수 warm-start NSGA-II 4800, cold NSGA-II (Gate 2) 4800, 무작위 대조 (Gate 2) 4800.
+- cold NSGA-II와 무작위 대조는 `nsga2_gate2_measurements.jsonl`을 이 gate의 분모로 다시 채점한 값이다. 분모에 Gate 3 측정이 더해지므로 Gate 2 절의 값과 다를 수 있다.
+
+### 캐시 후보를 패스 집합으로 바꾸기
+
+warm-start의 초기 개체군 20개 가운데 최대 4개는 Gate 1 규칙의 HW 특징 캐시(k=3, 최근접 정렬) b=4 후보다(HLSyn 대상은 `nsga2_gate1_hlsyn_internal.json`, 템플릿 대상은 `nsga2_gate1_e3.json`의 본 표 행, 대상 계열 제외). 후보는 패스 순서열이므로 다음 기본 규칙으로 집합 유전자로 바꿨다.
+
+- `-O1`/`-O2`/`-O3` 같은 파이프라인 플래그는 저장소에 펼친 목록이 있으면 그 목록으로 바꾼다. 있는 것은 LLVM 7 `-O2`(`common/o2list.py`)뿐이라, `-O1`과 `-O3` 후보는 통째로 뺀다.
+- 37개 유전자 밖의 패스(`-inline`, `-loop-unroll` 등)는 뺀다. 순서와 반복도 사라진다. 실제로 잴 때는 Gate 2와 같은 `-O2` 순서와 `-jump-threading` 수리를 거친다. 그래서 캐시 개체의 측정은 원래 조건의 측정과 다를 수 있다.
+- 남은 패스가 없거나 앞 후보와 같은 집합이 되면 뺀다. 빠진 자리는 무작위 개체로 채운다.
+- 나머지는 Gate 2의 같은 커널 NSGA-II 초기 개체군(난수열 `<seed>|n2|nsga2|<kernel>`)을 앞에서부터 쓴다. 캐시 개체와 같은 집합은 건너뛴다. 그래서 0세대는 Gate 2와 캐시 자리만 다르다. 그 뒤의 모든 난수는 `<seed>|n3|nsga2|<kernel>`에서 뽑는다. 캐시 개체가 0~c-1번 자리를 차지하므로 평가 번호 1~c가 캐시 개체다.
+
+24커널, 후보 96개 가운데 캐시 개체로 들어간 것은 86개이다. 커널별 캐시 개체 수: 4개인 커널 15개, 3개인 커널 8개, 2개인 커널 1개. 들어간 후보 가운데 패스 일부를 뺀 것 51개, `-O2`로 펼친 것 1개. Gate 2 초기 개체와 같아서 건너뛴 무작위 개체 0개.
+
+| 후보 처리 | HLSyn | 템플릿 | 합 |
+| --- | --- | --- | --- |
+| 뺌: 앞 후보와 같은 집합 | 4 | 0 | 4 |
+| 넣음 | 48 | 38 | 86 |
+| 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 | 6 | 6 |
+
+<details><summary>뺀 패스(후보마다 한 번씩, 같은 집합으로 빠진 후보 포함)</summary>
+
+| 패스 | 후보 수 |
+| --- | --- |
+| `-inline` | 36 |
+| `-loop-unroll` | 29 |
+| `-loop-instsimplify` | 18 |
+| `-alignment-from-assumptions` | 7 |
+| `-called-value-propagation` | 7 |
+| `-constmerge` | 7 |
+| `-deadargelim` | 7 |
+| `-div-rem-pairs` | 7 |
+| `-early-cse-memssa` | 7 |
+| `-elim-avail-extern` | 7 |
+| `-forceattrs` | 7 |
+| `-inferattrs` | 7 |
+| `-libcalls-shrinkwrap` | 7 |
+| `-loop-distribute` | 7 |
+| `-loop-vectorize` | 7 |
+| `-lower-expect` | 7 |
+| `-pgo-memop-opt` | 7 |
+| `-prune-eh` | 7 |
+| `-rpo-functionattrs` | 7 |
+| `-slp-vectorizer` | 7 |
+| `-strip-dead-prototypes` | 7 |
+| `-O1` | 5 |
+| `-O3` | 1 |
+
+</details>
+
+<details><summary>커널별 변환 기록</summary>
+
+| 커널 | 후보 | 조건 | 처리 | 남은 패스 수 | 펼친 플래그 | 뺀 패스(5개 이상은 개수) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `hlsyn-2mm` | 1 | `pair\|-gvn\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-2mm` | 2 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-2mm` | 3 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-2mm` | 4 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `hlsyn-adi` | 1 | `pair\|-instcombine\|-reassociate` | 넣음 | 2 |  |  |
+| `hlsyn-adi` | 2 | `pair\|-jump-threading\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-adi` | 3 | `pair\|-inline\|-instcombine` | 넣음 | 1 |  | `-inline` |
+| `hlsyn-adi` | 4 | `solo\|-instcombine` | 뺌: 3번째 후보와 같은 집합 | 1 |  |  |
+| `hlsyn-aes` | 1 | `pair\|-indvars\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-aes` | 2 | `pair\|-jump-threading\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-aes` | 3 | `pair\|-inline\|-instcombine` | 넣음 | 1 |  | `-inline` |
+| `hlsyn-aes` | 4 | `solo\|-instcombine` | 뺌: 3번째 후보와 같은 집합 | 1 |  |  |
+| `hlsyn-bicg` | 1 | `pair\|-gvn\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-bicg` | 2 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-bicg` | 3 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-bicg` | 4 | `pair\|-indvars\|-reassociate` | 넣음 | 2 |  |  |
+| `hlsyn-correlation` | 1 | `pair\|-indvars\|-jump-threading` | 넣음 | 2 |  |  |
+| `hlsyn-correlation` | 2 | `pair\|-inline\|-jump-threading` | 넣음 | 1 |  | `-inline` |
+| `hlsyn-correlation` | 3 | `solo\|-jump-threading` | 뺌: 2번째 후보와 같은 집합 | 1 |  |  |
+| `hlsyn-correlation` | 4 | `solo\|-loop-rotate` | 넣음 | 1 |  |  |
+| `hlsyn-covariance` | 1 | `pair\|-indvars\|-reassociate` | 넣음 | 2 |  |  |
+| `hlsyn-covariance` | 2 | `solo\|-loop-rotate` | 넣음 | 1 |  |  |
+| `hlsyn-covariance` | 3 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `hlsyn-covariance` | 4 | `pair\|-indvars\|-jump-threading` | 넣음 | 2 |  |  |
+| `hlsyn-gemm-blocked` | 1 | `shuffle2\|-loop-rotate\|-jump-threading\|-licm\|-gvn…` | 넣음 | 9 |  | `-loop-unroll` |
+| `hlsyn-gemm-blocked` | 2 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-gemm-blocked` | 3 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-gemm-blocked` | 4 | `pair\|-gvn\|-loop-rotate` | 넣음 | 2 |  |  |
+| `hlsyn-gemver` | 1 | `pair\|-gvn\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-gemver` | 2 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `hlsyn-gemver` | 3 | `solo\|-loop-rotate` | 넣음 | 1 |  |  |
+| `hlsyn-gemver` | 4 | `pair\|-indvars\|-jump-threading` | 넣음 | 2 |  |  |
+| `hlsyn-mvt` | 1 | `pair\|-gvn\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-mvt` | 2 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-mvt` | 3 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-mvt` | 4 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `hlsyn-nw` | 1 | `shuffle2\|-loop-rotate\|-jump-threading\|-licm\|-gvn…` | 넣음 | 9 |  | `-loop-unroll` |
+| `hlsyn-nw` | 2 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `hlsyn-nw` | 3 | `shuffle3\|-instcombine\|-loop-rotate\|-indvars\|-sro…` | 뺌: 1번째 후보와 같은 집합 | 9 |  | `-loop-unroll` |
+| `hlsyn-nw` | 4 | `pair\|-gvn\|-reassociate` | 넣음 | 2 |  |  |
+| `hlsyn-stencil-2d` | 1 | `shuffle1\|-indvars\|-reassociate\|-jump-threading\|-…` | 넣음 | 9 |  | `-loop-unroll` |
+| `hlsyn-stencil-2d` | 2 | `pair\|-gvn\|-loop-rotate` | 넣음 | 2 |  |  |
+| `hlsyn-stencil-2d` | 3 | `solo\|-loop-rotate` | 넣음 | 1 |  |  |
+| `hlsyn-stencil-2d` | 4 | `pair\|-indvars\|-loop-rotate` | 넣음 | 2 |  |  |
+| `hlsyn-stencil-3d` | 1 | `shuffle2\|-loop-rotate\|-jump-threading\|-licm\|-gvn…` | 넣음 | 9 |  | `-loop-unroll` |
+| `hlsyn-stencil-3d` | 2 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-stencil-3d` | 3 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-stencil-3d` | 4 | `pair\|-gvn\|-instcombine` | 넣음 | 2 |  |  |
+| `hlsyn-trmm` | 1 | `pair\|-instcombine\|-reassociate` | 넣음 | 2 |  |  |
+| `hlsyn-trmm` | 2 | `solo\|-sroa` | 넣음 | 1 |  |  |
+| `hlsyn-trmm` | 3 | `pair\|-gvn\|-indvars` | 넣음 | 2 |  |  |
+| `hlsyn-trmm` | 4 | `O2-expanded\|-simplifycfg\|-sroa\|-early-cse\|-lower…` | 넣음 | 33 |  | 20 |
+| `tpl_conv2d_f32_M` | 1 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_conv2d_f32_M` | 2 | `O1` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O1` |
+| `tpl_conv2d_f32_M` | 3 | `R64` | 넣음 | 10 |  | `-loop-unroll` |
+| `tpl_conv2d_f32_M` | 4 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_conv2d_f32_S` | 1 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_conv2d_f32_S` | 2 | `O1` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O1` |
+| `tpl_conv2d_f32_S` | 3 | `R64` | 넣음 | 10 |  | `-loop-unroll` |
+| `tpl_conv2d_f32_S` | 4 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_conv2d_f64_M` | 1 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_conv2d_f64_M` | 2 | `R28` | 넣음 | 8 |  | `-loop-unroll` |
+| `tpl_conv2d_f64_M` | 3 | `R57` | 넣음 | 8 |  | `-loop-unroll` |
+| `tpl_conv2d_f64_M` | 4 | `O1` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O1` |
+| `tpl_conv2d_f64_S` | 1 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_conv2d_f64_S` | 2 | `R28` | 넣음 | 8 |  | `-loop-unroll` |
+| `tpl_conv2d_f64_S` | 3 | `R57` | 넣음 | 8 |  | `-loop-unroll` |
+| `tpl_conv2d_f64_S` | 4 | `O1` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O1` |
+| `tpl_fir_u32_M` | 1 | `R38` | 넣음 | 7 |  | `-inline` |
+| `tpl_fir_u32_M` | 2 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_fir_u32_M` | 3 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_fir_u32_M` | 4 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_fir_u32_S` | 1 | `R38` | 넣음 | 7 |  | `-inline` |
+| `tpl_fir_u32_S` | 2 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_fir_u32_S` | 3 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_fir_u32_S` | 4 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_gemv_u32_S` | 1 | `O2` | 넣음 | 33 | `-O2` | 20 |
+| `tpl_gemv_u32_S` | 2 | `O3` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O3` |
+| `tpl_gemv_u32_S` | 3 | `O1` | 뺌: 펼친 목록이 없는 파이프라인 플래그 | 0 |  | `-O1` |
+| `tpl_gemv_u32_S` | 4 | `R64` | 넣음 | 10 |  | `-loop-unroll` |
+| `tpl_syrk_u16_M` | 1 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_syrk_u16_M` | 2 | `R03` | 넣음 | 6 |  | `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u16_M` | 3 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u16_M` | 4 | `R07` | 넣음 | 8 |  | `-loop-instsimplify`, `-loop-unroll` |
+| `tpl_syrk_u16_S` | 1 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_syrk_u16_S` | 2 | `R03` | 넣음 | 6 |  | `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u16_S` | 3 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u16_S` | 4 | `R07` | 넣음 | 8 |  | `-loop-instsimplify`, `-loop-unroll` |
+| `tpl_syrk_u32_M` | 1 | `R38` | 넣음 | 7 |  | `-inline` |
+| `tpl_syrk_u32_M` | 2 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u32_M` | 3 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_syrk_u32_M` | 4 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+| `tpl_syrk_u32_S` | 1 | `R38` | 넣음 | 7 |  | `-inline` |
+| `tpl_syrk_u32_S` | 2 | `R63` | 넣음 | 6 |  | `-inline`, `-loop-unroll`, `-loop-instsimplify` |
+| `tpl_syrk_u32_S` | 3 | `R02` | 넣음 | 6 |  | `-inline` |
+| `tpl_syrk_u32_S` | 4 | `R08` | 넣음 | 7 |  | `-inline`, `-loop-instsimplify` |
+
+</details>
+
+### 계열 평균
+
+평가 수 20, 50, 100, 200과 최종에서 각 방법이 지금까지 잰 점과 baseline의 HVR. 아직 그만큼 재지 않은 칸은 —.
+τ 표시: `§` = cold NSGA-II와의 차이가 τ(0.01) 미만, `†` = 무작위 대조와의 차이가 τ(0.01) 미만, `‡` = v1.4.0 캐시 b=4와의 차이가 τ(0.01) 미만. τ는 측정값의 상대 잡음(G-noise `tau_rel`)이라 HVR 차이에 쓰는 것은 근사다.
+
+주 지표(참조점 1.1 x baseline):
+
+**HLSyn**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.916 §† | 0.933 § | 0.934 § | 0.934 § | 0.934 § | 13 |
+| cold NSGA-II (Gate 2) | 0.911 † | 0.932 | 0.934 | 0.934 | 0.934 | 13 |
+| 무작위 대조 (Gate 2) | 0.914 | 0.919 | 0.922 | 0.978 | 0.978 | 13 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.770 | 0.770 | 0.770 | 0.770 | 0.770 | 13 |
+
+**템플릿**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.932 | 0.933 §† | 0.935 §† | 0.935 §† | 0.935 §† | 11 |
+| cold NSGA-II (Gate 2) | 0.881 | 0.935 † | 0.935 † | 0.935 † | 0.935 † | 11 |
+| 무작위 대조 (Gate 2) | 0.892 | 0.933 | 0.935 | 0.935 | 0.935 | 11 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.968 | 0.968 | 0.968 | 0.968 | 0.968 | 11 |
+
+**전체**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.921 | 0.933 §† | 0.934 §† | 0.935 § | 0.935 § | 24 |
+| cold NSGA-II (Gate 2) | 0.901 † | 0.933 † | 0.935 † | 0.935 | 0.935 | 24 |
+| 무작위 대조 (Gate 2) | 0.907 | 0.924 | 0.926 | 0.964 | 0.964 | 24 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.836 | 0.836 | 0.836 | 0.836 | 0.836 | 24 |
+
+<details><summary>보조 지표(참조점 = 분모 집합의 최악값 x 1.1)</summary>
+
+**HLSyn**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.870 | 0.887 | 0.911 § | 0.912 § | 0.912 § | 13 |
+| cold NSGA-II (Gate 2) | 0.889 | 0.907 | 0.909 | 0.910 | 0.910 | 13 |
+| 무작위 대조 (Gate 2) | 0.950 | 0.953 | 0.955 | 0.977 | 0.977 | 13 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.678 | 0.678 | 0.678 | 0.678 | 0.678 | 13 |
+
+**템플릿**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.938 | 0.939 §† | 0.940 §† | 0.940 §† | 0.940 §† | 11 |
+| cold NSGA-II (Gate 2) | 0.887 † | 0.940 † | 0.940 † | 0.940 † | 0.940 † | 11 |
+| 무작위 대조 (Gate 2) | 0.891 | 0.939 | 0.940 | 0.940 | 0.940 | 11 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.968 | 0.968 | 0.968 | 0.968 | 0.968 | 11 |
+
+**전체**
+
+| 방법 | 20 | 50 | 100 | 200 | 최종 | 커널 수 |
+| --- | --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | 0.893 § | 0.905 | 0.921 § | 0.921 § | 0.921 § | 24 |
+| cold NSGA-II (Gate 2) | 0.889 | 0.918 | 0.919 | 0.920 | 0.920 | 24 |
+| 무작위 대조 (Gate 2) | 0.930 | 0.949 | 0.950 | 0.965 | 0.965 | 24 |
+| v1.4.0 캐시 b=4 (평가 수와 무관) | 0.775 | 0.775 | 0.775 | 0.775 | 0.775 | 24 |
+
+</details>
+
+<details><summary>계열별 평균, 주 지표, 평가 20과 200</summary>
+
+평가 20:
+
+| 계열 | warm-start NSGA-II | cold NSGA-II (Gate 2) | 무작위 대조 (Gate 2) | v1.4.0 캐시 b=4 |
+| --- | --- | --- | --- | --- |
+| hlsyn:adi | 0.989 | 0.989 | 0.994 | 0.981 |
+| hlsyn:aes | 0.549 | 0.549 | 0.552 | 0.531 |
+| hlsyn:cov | 0.972 | 0.972 | 0.972 | 0.330 |
+| hlsyn:matmul | 1.000 | 0.965 | 1.000 | 1.000 |
+| hlsyn:matvec | 1.000 | 1.000 | 1.000 | 0.726 |
+| hlsyn:nw | 1.000 | 1.000 | 1.000 | 0.855 |
+| hlsyn:stencil | 0.815 | 0.815 | 0.792 | 0.782 |
+| hlsyn:trmm | 1.000 | 1.000 | 1.000 | 0.952 |
+| template:conv2d | 0.988 | 0.784 | 0.828 | 0.997 |
+| template:fir | 0.974 | 0.974 | 0.974 | 0.974 |
+| template:gemv | 0.773 | 0.773 | 0.773 | 1.000 |
+| template:syrk | 0.994 | 0.994 | 0.994 | 0.900 |
+
+평가 200:
+
+| 계열 | warm-start NSGA-II | cold NSGA-II (Gate 2) | 무작위 대조 (Gate 2) | v1.4.0 캐시 b=4 |
+| --- | --- | --- | --- | --- |
+| hlsyn:adi | 1.000 | 1.000 | 0.996 | 0.981 |
+| hlsyn:aes | 0.549 | 0.549 | 0.997 | 0.531 |
+| hlsyn:cov | 0.973 | 0.973 | 0.973 | 0.330 |
+| hlsyn:matmul | 1.000 | 1.000 | 1.000 | 1.000 |
+| hlsyn:matvec | 1.000 | 1.000 | 1.000 | 0.726 |
+| hlsyn:nw | 1.000 | 1.000 | 1.000 | 0.855 |
+| hlsyn:stencil | 0.951 | 0.951 | 0.858 | 0.782 |
+| hlsyn:trmm | 1.000 | 1.000 | 1.000 | 0.952 |
+| template:conv2d | 1.000 | 1.000 | 1.000 | 0.997 |
+| template:fir | 0.974 | 0.974 | 0.974 | 0.974 |
+| template:gemv | 0.773 | 0.773 | 0.773 | 1.000 |
+| template:syrk | 0.994 | 0.994 | 0.994 | 0.900 |
+
+</details>
+
+### 캐시 HVR 도달 평가 수
+
+| 지표 | 방법 | HLSyn: 도달 커널 (도달한 커널의 평균 평가 수) | 템플릿: 도달 커널 (도달한 커널의 평균 평가 수) | 전체: 도달 커널 (도달한 커널의 평균 평가 수) |
+| --- | --- | --- | --- | --- |
+| 주 지표 | warm-start NSGA-II | 13/13 (2.5) | 10/11 (9.2) | 23/24 (5.4) |
+| 주 지표 | cold NSGA-II (Gate 2) | 13/13 (4.9) | 10/11 (7.9) | 23/24 (6.2) |
+| 주 지표 | 무작위 대조 (Gate 2) | 13/13 (6.2) | 10/11 (15.2) | 23/24 (10.1) |
+| 보조 지표 | warm-start NSGA-II | 13/13 (2.5) | 10/11 (9.2) | 23/24 (5.4) |
+| 보조 지표 | cold NSGA-II (Gate 2) | 13/13 (4.4) | 10/11 (7.9) | 23/24 (5.9) |
+| 보조 지표 | 무작위 대조 (Gate 2) | 13/13 (6.0) | 10/11 (15.2) | 23/24 (10.0) |
+
+### 실패 건수
+
+| 방법 | 범위 | 평가 수 | csynth_fail | opt_fail | 실패 합 |
+| --- | --- | --- | --- | --- | --- |
+| warm-start NSGA-II | HLSyn | 2600 | 9 | 4 | 13 |
+| warm-start NSGA-II | 템플릿 | 2200 | 0 | 0 | 0 |
+| warm-start NSGA-II | 전체 | 4800 | 9 | 4 | 13 |
+| cold NSGA-II (Gate 2) | HLSyn | 2600 | 12 | 4 | 16 |
+| cold NSGA-II (Gate 2) | 템플릿 | 2200 | 0 | 0 | 0 |
+| cold NSGA-II (Gate 2) | 전체 | 4800 | 12 | 4 | 16 |
+| 무작위 대조 (Gate 2) | HLSyn | 2600 | 29 | 1 | 30 |
+| 무작위 대조 (Gate 2) | 템플릿 | 2200 | 0 | 0 | 0 |
+| 무작위 대조 (Gate 2) | 전체 | 4800 | 29 | 1 | 30 |
+
+<details><summary>커널별, 주 지표 (W = warm-start, C = cold NSGA-II, R = 무작위 대조)</summary>
+
+| 커널 | 계열 | 측정 | 분모 | baseline | 캐시 | W 20 | W 50 | W 100 | W 200 | W 최종 | W 도달 | W 실패 | C 20 | C 50 | C 100 | C 200 | C 최종 | C 도달 | C 실패 | R 20 | R 50 | R 100 | R 200 | R 최종 | R 도달 | R 실패 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hlsyn-2mm` | matmul | cosim | 755 | 0.930 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 4 | 0 | 0.930 | 1.000 | 1.000 | 1.000 | 1.000 | 26 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 |
+| `hlsyn-adi` | adi | csynth | 745 | 0.941 | 0.981 | 0.989 | 0.994 | 1.000 | 1.000 | 1.000 | 1 | 4 | 0.989 | 0.996 | 1.000 | 1.000 | 1.000 | 1 | 4 | 0.994 | 0.994 | 0.994 | 0.996 | 0.996 | 13 | 1 |
+| `hlsyn-aes` | aes | cosim | 752 | 0.531 | 0.531 | 0.549 | 0.549 | 0.549 | 0.549 | 0.549 | 1 | 0 | 0.549 | 0.549 | 0.549 | 0.549 | 0.549 | 7 | 0 | 0.552 | 0.552 | 0.552 | 0.997 | 0.997 | 1 | 0 |
+| `hlsyn-bicg` | matvec | cosim | 755 | 0.303 | 0.355 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 7 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 7 | 0 |
+| `hlsyn-correlation` | cov | csynth | 708 | 0.048 | 0.101 | 0.943 | 0.944 | 0.946 | 0.946 | 0.946 | 1 | 6 | 0.943 | 0.944 | 0.946 | 0.946 | 0.946 | 2 | 11 | 0.943 | 0.943 | 0.943 | 0.946 | 0.946 | 6 | 27 |
+| `hlsyn-covariance` | cov | csynth | 754 | 0.558 | 0.558 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `hlsyn-gemm-blocked` | matmul | cosim | 754 | 0.101 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 | 0 |
+| `hlsyn-gemver` | matvec | cosim | 755 | 0.766 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 2 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 |
+| `hlsyn-mvt` | matvec | cosim | 753 | 0.822 | 0.822 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `hlsyn-nw` | nw | cosim | 748 | 0.735 | 0.855 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 9 | 3 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 6 | 1 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 17 | 2 |
+| `hlsyn-stencil-2d` | stencil | cosim | 757 | 0.579 | 0.787 | 0.835 | 1.000 | 1.000 | 1.000 | 1.000 | 6 | 0 | 0.835 | 1.000 | 1.000 | 1.000 | 1.000 | 4 | 0 | 0.796 | 0.796 | 0.835 | 0.835 | 0.835 | 12 | 0 |
+| `hlsyn-stencil-3d` | stencil | cosim | 754 | 0.658 | 0.778 | 0.795 | 0.897 | 0.897 | 0.903 | 0.903 | 1 | 0 | 0.795 | 0.881 | 0.903 | 0.903 | 0.903 | 9 | 0 | 0.788 | 0.881 | 0.881 | 0.881 | 0.881 | 8 | 0 |
+| `hlsyn-trmm` | trmm | csynth | 753 | 0.952 | 0.952 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_conv2d_f32_M` | conv2d | cosim | 680 | 0.294 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 9 | 0 |
+| `tpl_conv2d_f32_S` | conv2d | cosim | 680 | 0.313 | 0.991 | 0.963 | 0.963 | 1.000 | 1.000 | 1.000 | 61 | 0 | 0.963 | 1.000 | 1.000 | 1.000 | 1.000 | 31 | 0 | 0.322 | 0.963 | 1.000 | 1.000 | 1.000 | 99 | 0 |
+| `tpl_conv2d_f64_M` | conv2d | cosim | 680 | 0.171 | 0.999 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 0.182 | 1.000 | 1.000 | 1.000 | 1.000 | 22 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 8 | 0 |
+| `tpl_conv2d_f64_S` | conv2d | cosim | 680 | 0.163 | 0.996 | 0.991 | 1.000 | 1.000 | 1.000 | 1.000 | 29 | 0 | 0.991 | 1.000 | 1.000 | 1.000 | 1.000 | 23 | 0 | 0.991 | 1.000 | 1.000 | 1.000 | 1.000 | 36 | 0 |
+| `tpl_fir_u32_M` | fir | cosim | 671 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 |
+| `tpl_fir_u32_S` | fir | cosim | 671 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 |
+| `tpl_gemv_u32_S` | gemv | cosim | 668 | 0.773 | 1.000 | 0.773 | 0.773 | 0.773 | 0.773 | 0.773 | 미도달 | 0 | 0.773 | 0.773 | 0.773 | 0.773 | 0.773 | 미도달 | 0 | 0.773 | 0.773 | 0.773 | 0.773 | 0.773 | 미도달 | 0 |
+| `tpl_syrk_u16_M` | syrk | cosim | 680 | 0.834 | 0.834 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u16_S` | syrk | cosim | 680 | 0.909 | 0.909 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u32_M` | syrk | cosim | 671 | 0.985 | 0.985 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u32_S` | syrk | cosim | 671 | 0.874 | 0.874 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 |
+
+최종 HVR의 차이가 τ 미만인 커널: `hlsyn-2mm` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `hlsyn-adi` (warm-cold, warm-random, cold-random), `hlsyn-aes` (warm-cold), `hlsyn-bicg` (warm-cold, warm-random, cold-random), `hlsyn-correlation` (warm-cold, warm-random, cold-random), `hlsyn-covariance` (warm-cold, warm-random, cold-random), `hlsyn-gemm-blocked` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `hlsyn-gemver` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `hlsyn-mvt` (warm-cold, warm-random, cold-random), `hlsyn-nw` (warm-cold, warm-random, cold-random), `hlsyn-stencil-2d` (warm-cold), `hlsyn-stencil-3d` (warm-cold), `hlsyn-trmm` (warm-cold, warm-random, cold-random), `tpl_conv2d_f32_M` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_conv2d_f32_S` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_conv2d_f64_M` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_conv2d_f64_S` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_fir_u32_M` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_fir_u32_S` (warm-cold, warm-random, cold-random, warm-cache, cold-cache, random-cache), `tpl_gemv_u32_S` (warm-cold, warm-random, cold-random), `tpl_syrk_u16_M` (warm-cold, warm-random, cold-random), `tpl_syrk_u16_S` (warm-cold, warm-random, cold-random), `tpl_syrk_u32_M` (warm-cold, warm-random, cold-random), `tpl_syrk_u32_S` (warm-cold, warm-random, cold-random).
+
+</details>
+
+<details><summary>커널별, 보조 지표</summary>
+
+| 커널 | 계열 | 측정 | 분모 | baseline | 캐시 | W 20 | W 50 | W 100 | W 200 | W 최종 | W 도달 | W 실패 | C 20 | C 50 | C 100 | C 200 | C 최종 | C 도달 | C 실패 | R 20 | R 50 | R 100 | R 200 | R 최종 | R 도달 | R 실패 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hlsyn-2mm` | matmul | cosim | 755 | 0.613 | 0.634 | 0.634 | 0.634 | 1.000 | 1.000 | 1.000 | 4 | 0 | 0.979 | 1.000 | 1.000 | 1.000 | 1.000 | 19 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 |
+| `hlsyn-adi` | adi | csynth | 745 | 0.941 | 0.981 | 0.989 | 0.994 | 1.000 | 1.000 | 1.000 | 1 | 4 | 0.989 | 0.996 | 1.000 | 1.000 | 1.000 | 1 | 4 | 0.994 | 0.994 | 0.994 | 0.996 | 0.996 | 13 | 1 |
+| `hlsyn-aes` | aes | cosim | 752 | 0.357 | 0.357 | 0.364 | 0.364 | 0.364 | 0.364 | 0.364 | 1 | 0 | 0.363 | 0.364 | 0.364 | 0.364 | 0.364 | 7 | 0 | 0.862 | 0.862 | 0.862 | 0.998 | 0.998 | 1 | 0 |
+| `hlsyn-bicg` | matvec | cosim | 755 | 0.303 | 0.355 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 7 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 7 | 0 |
+| `hlsyn-correlation` | cov | csynth | 708 | 0.049 | 0.103 | 0.943 | 0.944 | 0.946 | 0.946 | 0.946 | 1 | 6 | 0.943 | 0.944 | 0.946 | 0.946 | 0.946 | 2 | 11 | 0.943 | 0.943 | 0.943 | 0.946 | 0.946 | 6 | 27 |
+| `hlsyn-covariance` | cov | csynth | 754 | 0.559 | 0.559 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `hlsyn-gemm-blocked` | matmul | cosim | 754 | 0.101 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 10 | 0 |
+| `hlsyn-gemver` | matvec | cosim | 755 | 0.703 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 2 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 |
+| `hlsyn-mvt` | matvec | cosim | 753 | 0.832 | 0.832 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `hlsyn-nw` | nw | cosim | 748 | 0.875 | 0.917 | 0.978 | 1.000 | 1.000 | 1.000 | 1.000 | 9 | 3 | 0.978 | 0.978 | 0.978 | 0.987 | 0.987 | 6 | 1 | 0.978 | 0.987 | 0.987 | 1.000 | 1.000 | 17 | 2 |
+| `hlsyn-stencil-2d` | stencil | cosim | 757 | 0.576 | 0.792 | 0.830 | 1.000 | 1.000 | 1.000 | 1.000 | 6 | 0 | 0.830 | 1.000 | 1.000 | 1.000 | 1.000 | 4 | 0 | 0.799 | 0.799 | 0.830 | 0.830 | 0.830 | 12 | 0 |
+| `hlsyn-stencil-3d` | stencil | cosim | 754 | 0.550 | 0.820 | 0.857 | 0.903 | 0.903 | 0.915 | 0.915 | 1 | 0 | 0.857 | 0.896 | 0.915 | 0.915 | 0.915 | 9 | 0 | 0.825 | 0.867 | 0.867 | 0.867 | 0.867 | 8 | 0 |
+| `hlsyn-trmm` | trmm | csynth | 753 | 0.490 | 0.490 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 0.979 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 0.979 | 0.979 | 0.979 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_conv2d_f32_M` | conv2d | cosim | 680 | 0.234 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 3 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 9 | 0 |
+| `tpl_conv2d_f32_S` | conv2d | cosim | 680 | 0.221 | 0.996 | 0.984 | 0.984 | 1.000 | 1.000 | 1.000 | 61 | 0 | 0.984 | 1.000 | 1.000 | 1.000 | 1.000 | 31 | 0 | 0.225 | 0.984 | 1.000 | 1.000 | 1.000 | 99 | 0 |
+| `tpl_conv2d_f64_M` | conv2d | cosim | 680 | 0.170 | 0.999 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1 | 0 | 0.181 | 1.000 | 1.000 | 1.000 | 1.000 | 22 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 8 | 0 |
+| `tpl_conv2d_f64_S` | conv2d | cosim | 680 | 0.160 | 0.997 | 0.992 | 1.000 | 1.000 | 1.000 | 1.000 | 29 | 0 | 0.992 | 1.000 | 1.000 | 1.000 | 1.000 | 23 | 0 | 0.992 | 1.000 | 1.000 | 1.000 | 1.000 | 36 | 0 |
+| `tpl_fir_u32_M` | fir | cosim | 671 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 | 0.972 | 0.972 | 0.972 | 0.972 | 0.972 | 0 | 0 |
+| `tpl_fir_u32_S` | fir | cosim | 671 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 | 0.976 | 0.976 | 0.976 | 0.976 | 0.976 | 0 | 0 |
+| `tpl_gemv_u32_S` | gemv | cosim | 668 | 0.792 | 1.000 | 0.792 | 0.792 | 0.792 | 0.792 | 0.792 | 미도달 | 0 | 0.792 | 0.792 | 0.792 | 0.792 | 0.792 | 미도달 | 0 | 0.792 | 0.792 | 0.792 | 0.792 | 0.792 | 미도달 | 0 |
+| `tpl_syrk_u16_M` | syrk | cosim | 680 | 0.834 | 0.834 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u16_S` | syrk | cosim | 680 | 0.909 | 0.909 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u32_M` | syrk | cosim | 671 | 0.985 | 0.985 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 | 0 |
+| `tpl_syrk_u32_S` | syrk | cosim | 671 | 0.874 | 0.874 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 | 0.975 | 0.975 | 0.975 | 0.975 | 0.975 | 0 | 0 |
+
+</details>
+
+### 단서
+
+- 이 gate는 기존 결과를 본 뒤에 설계했다. 시드가 하나라 탐색 간 변동은 재지 않았다.
+- 캐시 개체는 원래 조건을 37개 패스 집합으로 줄인 것이라, 원래 조건의 측정(캐시 HVR의 근거)과 같은 조건이 아니다.
+- csynth만 잰 커널의 latency는 실측이 아니라 최악 추정치이다.
+- 이 표는 2026-12-20 06:16:31의 채점이다. 뒤 gate가 측정을 더하면 `run.py score`를 다시 돌린다.
+
+<!-- gate3:end -->
