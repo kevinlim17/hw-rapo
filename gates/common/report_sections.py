@@ -102,9 +102,9 @@ def family_table(d, metric, n, methods, names):
     return table(["계열", *(names[m] for m in [*methods, "cache"])], rows)
 
 
-def reach_table(d, methods, names):
+def reach_table(d, methods, names, metrics=METRICS):
     rows = []
-    for metric, mname in METRICS:
+    for metric, mname in metrics:
         for m in methods:
             cells = []
             for s, _ in SCOPES:

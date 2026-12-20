@@ -57,12 +57,15 @@ class Gate1Selection(unittest.TestCase):
 import contextlib  # noqa: E402
 import importlib.util  # noqa: E402
 import io  # noqa: E402
+import itertools  # noqa: E402
 import json  # noqa: E402
+import math  # noqa: E402
 import random  # noqa: E402
 import shutil  # noqa: E402
 import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 from argparse import Namespace  # noqa: E402
+from unittest import mock  # noqa: E402
 
 from common import o2list, setga  # noqa: E402
 from common.results_io import read_jsonl, write_jsonl  # noqa: E402
@@ -572,6 +575,266 @@ class Gate3EndToEnd(unittest.TestCase):
         self.assertIn("pipeline", json.dumps(out["kernels"]["tpl_conv2d_f32_S"]["warm_start"]))
         self.assertIn("펼친 목록이 없는 파이프라인 플래그", txt)
         self.assertIn("pair\\|-inline\\|-gvn", txt)                               # '|' escaped in table cells
+
+
+# ------------------------------------------------------------------ Gate 4: five objectives
+N4 = GATES / "experiments" / "n4_objectives"
+
+
+class Gate4Hypervolume(unittest.TestCase):
+    """hv_exact (exclusive contributions) against two unrelated methods, and the incremental gain."""
+
+    @staticmethod
+    def inclusion_exclusion(P, ref):
+        P = [p for p in P if all(x < r for x, r in zip(p, ref))]
+        tot = 0.0
+        for m in range(1, len(P) + 1):
+            for c in itertools.combinations(P, m):
+                tot += (-1) ** (m + 1) * math.prod(r - max(p[i] for p in c) for i, r in enumerate(ref))
+        return tot
+
+    def points(self, r, n, d, grid=None):
+        return [tuple(r.randint(0, grid) / grid * 1.3 if grid else r.random() * 1.3 for _ in range(d)) for _ in range(n)]
+
+    def test_against_inclusion_exclusion(self):
+        from common.pareto import hv_exact, hypervolume
+        r = random.Random(4)
+        for d in (1, 2, 3, 4, 5):
+            for grid in (None, 4):                                  # grid: ties and duplicates
+                for _ in range(12):
+                    P, ref = self.points(r, 9, d, grid), (1.1,) * d
+                    want = self.inclusion_exclusion(P, ref)
+                    self.assertAlmostEqual(hv_exact(P, ref), want, delta=1e-10)
+                    self.assertAlmostEqual(hypervolume(P, ref), want, delta=1e-10)
+
+    def test_against_unit_cells(self):
+        from common.pareto import hv_exact
+        r = random.Random(5)
+        for d in (3, 4, 5):
+            P = [tuple(r.randint(0, 4) for _ in range(d)) for _ in range(12)]
+            cells = sum(any(all(x <= c for x, c in zip(p, cell)) for p in P) for cell in itertools.product(range(4), repeat=d))
+            self.assertEqual(hv_exact(P, (4,) * d), cells)
+
+    def test_gain_and_large_set(self):
+        from common.pareto import hv_exact, hv_gain, pareto_front
+        r = random.Random(6)
+        P = [(0.5, 0.6, 0.7, 0.2, 1.1)] + [tuple(x / sum(v) for x in v) for v in
+                                           ([r.random() + 0.01 for _ in range(5)] for _ in range(60))]
+        front, hv = [(1.0,) * 5], hv_exact([(1.0,) * 5], (1.1,) * 5)
+        for p in P:
+            hv += hv_gain(p, front, (1.1,) * 5)
+            front = pareto_front(front + [p])
+        self.assertAlmostEqual(hv, hv_exact([*P, (1.0,) * 5], (1.1,) * 5), delta=1e-10)
+        self.assertEqual(hv_gain(P[0], [(1.0,) * 5], (1.1,) * 5), 0.0)            # on the reference plane
+        self.assertEqual(hv_gain(P[1], [P[1]], (1.1,) * 5), 0.0)                  # already there
+        self.assertEqual(hv_exact([], (1.1,) * 5), 0.0)
+
+
+class Gate4Objectives(unittest.TestCase):
+    """Normalisation (zero baseline), dropped objectives, variation ratios, the pilot choice."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.n4 = _load(N4 / "run.py", "n4_run_unit")
+
+    def test_normalisation(self):
+        b = (1000, 2000, 0, 0, 500)
+        act = list(range(5))
+        self.assertEqual(self.n4.vec(b, b, act), (1.0,) * 5)                      # the baseline is 1 everywhere
+        v = self.n4.vec((500, 3000, 12, 27, 400), b, act)
+        for got, want in zip(v, (0.5, 1.5, 1 + 100 * 12 / 240, 1 + 100 * 27 / 270, 0.8)):
+            self.assertAlmostEqual(got, want, delta=1e-12)
+        self.assertEqual(self.n4.vec((500, 3000, 0, 0, 400), (1000, 2000, 5, 30, 500), act)[2:4], (0.0, 0.0))
+        self.assertIsNone(self.n4.vec(None, b, act))
+
+    def test_dropped_objectives(self):
+        b = (1000, 2000, 5, 0, 500)
+        pts = [(900, 2000, 5, 0, 450), (800, 2000, 5, 0, 520)]
+        self.assertEqual(self.n4.active(pts, b), [0, 4])
+        self.assertEqual(self.n4.active([(900, 2000, 5, 3, 500)] * 2, b), [0, 3])  # differs from the baseline only
+        # dropping a constant objective does not change the HVR
+        from common.pareto import hv_exact
+        for act in ([0, 4], [0, 1, 2, 3, 4]):
+            ref, one = (1.1,) * len(act), (1.0,) * len(act)
+            h = [hv_exact([self.n4.vec(p, b, act) for p in ps] + [one], ref) for ps in (pts[:1], pts)]
+            self.assertAlmostEqual(h[0] / h[1], 0.2 * 0.2 / (0.2 * 0.2 + 0.1 * 0.06), delta=1e-9)
+
+    def test_variation(self):
+        v = self.n4.variation([(900, 2000, 5, 0, 450), (1800, 2000, 5, 30, 450)], (900, 2000, 5, 30, 450))
+        self.assertEqual((v["lut"]["ratio"], v["ff"]["ratio"], v["bram"]["ratio"], v["bram"]["min_zero"]), (2.0, 1.0, None, True))
+        z = self.n4.variation([(1, 1, 0, 0, 1), (1, 1, 0, 27, 1)], (1, 1, 0, 0, 1))          # baseline 0: 1 -> 1 + 10 %
+        self.assertAlmostEqual(z["bram"]["ratio"], 11.0)
+        self.assertEqual((z["bram"]["min_zero"], z["dsp"]["ratio"]), (False, 1.0))
+
+    def test_kernel_choice(self):
+        b = (100, 100, 10, 10, 100)
+
+        def var(lut=1, ff=1, dsp=1, bram=1, lat=1):
+            return self.n4.variation([b, tuple(x * y for x, y in zip(b, (lut, ff, dsp, bram, lat)))], b)
+        hl = {"hlsyn-a": var(dsp=2, bram=2), "hlsyn-b": var(dsp=3, bram=2), "hlsyn-c": var(dsp=2, bram=0),
+              "hlsyn-d": var(dsp=2, bram=1.5), "hlsyn-e": var(dsp=99, lut=99)}
+        tp = {"tpl_a": var(lut=2), "tpl_b": var(dsp=2), "tpl_c": var(lut=3), "tpl_d": var(dsp=2, ff=2), "tpl_e": var(lut=2)}
+        tg = {k: dict(suite="hlsyn" if k[0] == "h" else "template", family="f") for k in [*hl, *tp]}
+        sel = self.n4.choose({**hl, **tp}, tg)
+        self.assertEqual(sel["qualified"], {"hlsyn": ["hlsyn-c", "hlsyn-b", "hlsyn-a"], "template": []})   # min 0 first
+        self.assertEqual(sel["filled"]["template"], ["tpl_d", "tpl_b", "tpl_c"])
+        self.assertEqual(sel["rankings"]["template"][3:], ["tpl_a", "tpl_e"])                              # tie: name
+        self.assertEqual(sel["alternatives"]["either (DSP or BRAM varies, one tier)"]["hlsyn"], ["hlsyn-c", "hlsyn-e", "hlsyn-b"])
+        rev = self.n4.choose(dict(reversed({**hl, **tp}.items())), tg)
+        self.assertEqual(sel, rev)                                                                         # input order
+        ask = lambda **kw: self.n4.pilot_kernels(Namespace(**{"fill": "none", "pilot_kernels": None, **kw}), sel, tg)
+        self.assertIsNone(ask()[0])                                                # too few: not filled silently
+        self.assertEqual(ask(fill="ratio"), (["hlsyn-c", "hlsyn-b", "hlsyn-a", "tpl_d", "tpl_b", "tpl_c"], "seed+fill"))
+        self.assertEqual(ask(pilot_kernels="tpl_e,hlsyn-a"), (["tpl_e", "hlsyn-a"], "explicit"))
+
+
+def _varied(kernel, passes, impl=False, rep=0):
+    """Mock evaluation in which every objective depends on the set (the stock mock keeps DSP and BRAM fixed)."""
+    from common import mock_backend as M
+    h = lambda tag: sum(M._h(kernel, tag, p) % 5 for p in passes)
+    if M._h(kernel, *sorted(passes)) % 11 == 0:
+        return dict(status="csynth_fail")
+    lat = 600 - 9 * h("t")
+    return dict(status="ok", latency=lat, latency_est_cycles=lat, lut=900 + 12 * h("l"), ff=2100 - 15 * h("f"),
+                dsp=h("d") % 4, bram=h("b") % 3, wall_s=1.0, cached=False)
+
+
+class Gate4EndToEnd(unittest.TestCase):
+    """Gates 2 and 3 on the mock backend, then Gate 4: rescoring alone, the pilot with an interruption, scoring, the
+    independent verifier (and that it notices changed values), and Gates 2 and 3 rescored with Gate 4's measurements."""
+    KS = Gate2EndToEnd.KS
+    quiet, verify = Gate3EndToEnd.quiet, Gate3EndToEnd.verify
+
+    def setUp(self):
+        Gate3EndToEnd.setUp(self)
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        p = mock.patch("common.mock_backend.evaluate", _varied)
+        p.start()
+        self.addCleanup(p.stop)
+        self.n4 = _load(N4 / "run.py", "n4_run_e2e")
+        self.w2, self.w3, self.w4 = (self.tmp / x for x in ("w2", "w3", "w4"))
+        for f, a in ((self.n2, self.a2()), (self.n3, self.a3())):
+            self.assertEqual(self.quiet(f.cmd_search, a), 0)
+            self.assertEqual(self.quiet(f.cmd_score, a), 0)
+
+    def a2(self):
+        return Gate2EndToEnd.args(self, self.w2)
+
+    def a3(self):
+        return Gate3EndToEnd.args(self, self.w3)
+
+    def a4(self, work=None, **kw):
+        return Namespace(**dict(dict(results=str(self.res), work=str(work or self.w4), backend="mock", workers=2, pop=6,
+                                     gens=4, accept_errors=False, fill="ratio", pilot_kernels=None), **kw))
+
+    def verify4(self, path=None):
+        p = subprocess.run([sys.executable, str(N4 / "verify.py"), str(path or self.res / "nsga2_gate4.json")],
+                           capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def test_rescoring_pilot_resume_verify(self):
+        out_f = self.res / "nsga2_gate4.json"
+        # (a) alone
+        self.assertEqual(self.quiet(self.n4.cmd_score, self.a4()), 0)
+        out = json.loads(out_f.read_text())
+        self.assertIsNone(out["pilot"])
+        self.assertEqual(out["rescoring"]["methods"], ["warm", "cold", "random"])
+        self.assertEqual(set(out["rescoring"]["kernels"]), set(self.KS))
+        self.assertFalse((self.res / "nsga2_gate4_measurements.jsonl").exists())
+        self.assertEqual(self.verify4()[0], 0, self.verify4()[1])
+        # plan is read-only; search without --fill stops because the fixture has fewer than 3 kernels per suite
+        before = sorted(p for p in self.tmp.rglob("*"))
+        self.assertEqual(self.quiet(self.n4.cmd_plan, self.a4()), 0)
+        self.assertEqual(self.quiet(self.n4.cmd_search, self.a4(fill="none")), 3)
+        self.assertEqual(sorted(p for p in self.tmp.rglob("*")), before)
+        # the pilot, uninterrupted and interrupted
+        a = self.tmp / "a4"
+        self.assertEqual(self.quiet(self.n4.cmd_search, self.a4(a)), 0)
+        ind = read_jsonl(a / "results" / "individuals.jsonl")
+        self.assertEqual(len(ind), 3 * 6 * 4)
+        real, calls = self.n4.N2.run_jobs, []
+
+        def flaky(*x, **y):
+            calls.append(1)
+            return real(*x, **y) if len(calls) != 2 else []
+        with mock.patch.object(self.n4.N2, "run_jobs", flaky):
+            self.assertEqual(self.quiet(self.n4.cmd_search, self.a4()), 2)
+        s = json.loads((self.w4 / "results" / "search.json").read_text())
+        self.assertEqual(s["generations_done"], 1)
+        self.assertTrue(all(len(v) == 5 for v in s["search_objectives"].values()))
+        self.assertEqual(self.quiet(self.n4.cmd_search, self.a4()), 0)
+        self.assertEqual(read_jsonl(self.w4 / "results" / "individuals.jsonl"), ind)
+        # generation 0 is Gate 2's; later generations follow five objectives
+        pick = lambda rows, g: [(e["kernel"], e["bits"]) for e in sorted(rows, key=lambda e: e["kernel"])
+                                if e["method"] in ("nsga2", "obj5") and (e["generation"] == 0) == g]
+        i2 = read_jsonl(self.w2 / "results" / "individuals.jsonl")
+        self.assertEqual(pick(ind, True), pick(i2, True))
+        self.assertNotEqual(pick(ind, False), pick(i2, False))
+        # score, verify, and a rerun of the search after scoring (Gate 4's file now exists) replays the same search
+        self.assertEqual(self.quiet(self.n4.cmd_score, self.a4()), 0)
+        out = json.loads(out_f.read_text())
+        self.assertEqual(self.verify4()[0], 0, self.verify4()[1])
+        n_res = len(read_jsonl(self.w4 / "results" / "results.jsonl"))
+        self.assertEqual(self.quiet(self.n4.cmd_search, self.a4()), 0)
+        self.assertEqual(read_jsonl(self.w4 / "results" / "individuals.jsonl"), ind)
+        self.assertEqual(len(read_jsonl(self.w4 / "results" / "results.jsonl")), n_res)
+        self.assertEqual(self.quiet(self.n4.cmd_search, self.a4(pilot_kernels="hlsyn-a")), 3)      # other options: refused
+        P = out["pilot"]
+        self.assertEqual((P["methods"], P["rule"]), (["obj5", "cold"], "seed+fill"))
+        for k in self.KS:
+            p, r = P["kernels"][k], out["rescoring"]["kernels"][k]
+            for f in ("objectives", "dropped", "n_denominator", "baseline_hvr", "cache"):              # one denominator
+                self.assertEqual(p[f], r[f])
+            self.assertEqual(p["methods"]["cold"], r["methods"]["cold"])
+            self.assertEqual(p["methods"]["obj5"]["n_evals"], 24)
+            self.assertIsNotNone(p["methods"]["obj5"]["hvr"]["20"])
+            self.assertIsNone(p["methods"]["obj5"]["hvr"]["50"])
+        # Gates 2 and 3 rescored: their searches unchanged, Gate 4's measurements in the denominators, all verify
+        keep = {p: p.read_bytes() for w in (self.w2, self.w3) for p in (w / "results").iterdir()}
+        keep.update({self.res / f"nsga2_gate{g}_measurements.jsonl": (self.res / f"nsga2_gate{g}_measurements.jsonl").read_bytes()
+                     for g in (2, 3)})
+        for g, f, args in ((2, self.n2, self.a2()), (3, self.n3, self.a3())):
+            self.assertEqual(self.quiet(f.cmd_score, args), 0)
+            d = json.loads((self.res / f"nsga2_gate{g}.json").read_text())
+            self.assertGreater(d["source"]["nsga2_gate4_measurements.jsonl"]["points_used"], 0)
+            self.assertEqual({k: v["n_denominator"] for k, v in d["kernels"].items()},
+                             {k: v["n_denominator"] for k, v in out["rescoring"]["kernels"].items()})
+            self.verify(g)
+        self.assertEqual({p: p.read_bytes() for p in keep}, keep)
+        self.assertEqual(self.verify4()[0], 0)
+        # the verifier notices a changed value anywhere
+        bad = self.tmp / "bad.json"
+        k = "tpl_conv2d_f32_S"
+
+        def bump(d, *path):
+            for x in path[:-1]:
+                d = d[x]
+            d[path[-1]] = d[path[-1]] + 1e-6 if isinstance(d[path[-1]], float) else d[path[-1]] + 1
+        for path in (("rescoring", "kernels", k, "methods", "warm", "hvr", "20"),
+                     ("rescoring", "kernels", k, "variation", "lut", "ratio"),
+                     ("rescoring", "kernels", k, "n_denominator"), ("rescoring", "summary", 3, "all", "mean"),
+                     ("pilot", "kernels", k, "methods", "obj5", "final", "hvr"),
+                     ("pilot", "kernels", k, "cache", "hvr"), ("selection", "table", k, "variation", "ff", "ratio")):
+            d = json.loads(out_f.read_text())
+            bump(d, *path)
+            bad.write_text(json.dumps(d))
+            self.assertNotEqual(self.verify4(bad)[0], 0, path)
+        for edit in (lambda d: d["pilot"]["kernels"][k]["objectives"].pop(), lambda d: d["selection"]["filled"]["hlsyn"].reverse()):
+            d = json.loads(out_f.read_text())
+            edit(d)
+            bad.write_text(json.dumps(d))
+            self.assertNotEqual(self.verify4(bad)[0], 0)
+        # report section
+        r4 = _load(N4 / "report.py", "n4_report")
+        txt = r4.section(self.res)
+        for want in ("재채점일", "Gate 2 결과를 본 뒤에 골랐다", "최악 추정치", "시드가 하나라", "5목적 NSGA-II (Gate 4)"):
+            self.assertIn(want, txt)
+        for word in ("Go", "Pivot", "Stop", "합격", "판정"):
+            self.assertNotIn(word, txt)
+        # raw measurements changed after scoring
+        f = self.res / "nsga2_gate4_measurements.jsonl"
+        f.write_text(f.read_text().replace('"lut": ', '"lut": 1', 1))
+        self.assertNotEqual(self.verify4()[0], 0)
 
 
 class ReportSplice(unittest.TestCase):
