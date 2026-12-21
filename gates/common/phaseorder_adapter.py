@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import config
+from .config import vitis_exec
 from .seqgen import job_id
 
 STATUSES = {"ok", "opt_fail", "csynth_fail", "cosim_mismatch", "cosim_fail", "impl_fail", "timeout", "crash", "error"}
@@ -213,7 +214,9 @@ class PhaseorderBackend(Backend):
 
     def __init__(self, root: Path = config.PHASEORDER_ROOT, timeout_s: int = 24 * 3600):
         self.root = Path(root)
-        self.timeout_s = timeout_s
+        # in queue mode these outer limits would count the queue wait; the worker enforces the inner ones
+        self.timeout_s = None if vitis_exec.is_queue() else timeout_s
+        self.eval_timeout_s = None if vitis_exec.is_queue() else 7200
 
     def _match(self, jobs, objs):
         if len(objs) == len(jobs) and all(
@@ -288,7 +291,7 @@ class PhaseorderBackend(Backend):
         cmd += ["--timeout-s", str(config.TIMEOUT_S), to_phaseorder_job(j)["kernel"], "--", *j["passes"]]
         t0 = time.time()
         try:
-            p = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=7200)
+            p = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=self.eval_timeout_s)
         except subprocess.TimeoutExpired:
             return normalize({"status": "timeout"}, j, self.name)
         except OSError as e:

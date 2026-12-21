@@ -42,7 +42,9 @@ def measured_mb_per_run(runs_dir: Path = config.RUNS_LOG_DIR, sample: int = 200)
 
 def check(path=None, need_mb: float = 0.0, floor_gb: float | None = None) -> tuple[bool, str]:
     path = path or config.VITIS_RESULTS
-    floor_gb = config.MIN_FREE_GB if floor_gb is None else floor_gb
+    if floor_gb is None:        # queue mode: the worker's config decides, unless VG_MIN_FREE_GB is set
+        skip = config.vitis_exec.is_queue() and not os.environ.get("VG_MIN_FREE_GB")
+        floor_gb = 0.0 if skip else config.MIN_FREE_GB
     fg = free_gb(path)
     ok = fg - need_mb / 1024 >= floor_gb
     msg = f"free={fg:.2f} GB, need≈{need_mb/1024:.2f} GB, floor={floor_gb:.1f} GB at {path}"

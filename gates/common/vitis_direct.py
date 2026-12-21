@@ -14,14 +14,13 @@ import json
 import os
 import re
 import shutil
-import signal
-import subprocess
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import config, hls_kernels
+from .config import vitis_exec
 from .phaseorder_adapter import Backend, normalize
 
 SYN_TIMEOUT = config.TIMEOUT_S
@@ -103,9 +102,11 @@ def ir_text_hash(bc: Path, projdir: Path) -> str | None:
         return None
     dis = Path(config.VITIS_OPT).with_name("llvm-dis")
     data = None
-    if dis.exists():
-        p = subprocess.run([str(dis), str(bc), "-o", "-"], capture_output=True, env=config.tool_env())
-        if p.returncode == 0:
+    if vitis_exec.is_queue() or dis.exists():
+        p = config.run_tool([dis, bc, "-o", "-"], paths=[bc])
+        if p.rc and vitis_exec.is_queue():      # no silent switch to hashing the raw file
+            raise vitis_exec.ExecError(f"llvm-dis failed on {bc}: {p.stderr[-300:]}")
+        if p.rc == 0:
             lines = [l for l in p.stdout.split(b"\n")
                      if not l.startswith(b"; ModuleID") and not l.startswith(b"source_filename")]
             data = b"\n".join(lines)
@@ -137,41 +138,21 @@ exit $rc
 """
 
 
-def run_vitis(projdir: Path, timeout: int) -> tuple[str, bool]:
-    """Run run.tcl like phaseorder does. Returns (log, timed_out); a timeout kills the whole process tree."""
+def run_vitis(projdir: Path, timeout: int, paths=()) -> tuple[str, bool]:
+    """Run run.tcl like phaseorder does. Returns (log, timed_out); a timeout kills the whole process tree.
+    An environment problem raises, before any log is interpreted."""
+    vitis_exec.check_install(config.VITIS_SETTINGS)
     cmd = f"source '{config.VITIS_SETTINGS}' && exec vitis-run --mode hls --tcl '{projdir}/run.tcl'"
-    env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
     logf = projdir / "vitis.log"
-    timed_out = False
-    with open(logf, "wb") as out:
-        p = subprocess.Popen(["bash", "-c", cmd], cwd=projdir, env=env, stdin=subprocess.DEVNULL, stdout=out,
-                             stderr=subprocess.STDOUT, start_new_session=True)
-        try:
-            p.wait(timeout=timeout)
-        except BaseException as e:
-            try:
-                os.killpg(p.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            p.wait()
-            if not isinstance(e, subprocess.TimeoutExpired):
-                raise
-            timed_out = True
-    return logf.read_text(errors="replace"), timed_out
+    p = vitis_exec.run(["bash", "-c", cmd], timeout=timeout, cwd=projdir, env={"LD_LIBRARY_PATH": None}, log=logf,
+                       kind="synth", paths=[projdir, *paths], scan=[projdir / "opt.log"])
+    if p.env_problem:
+        raise vitis_exec.ExecError(p.problem())
+    return logf.read_text(errors="replace"), p.reason == "timeout"
 
 
-_FILE_HASH: dict = {}
-
-
-def file_hash(path) -> str | None:
-    p = Path(path)
-    if not p.is_file():
-        return None
-    st = p.stat()
-    k = (str(p), st.st_mtime_ns, st.st_size)
-    if k not in _FILE_HASH:
-        _FILE_HASH[k] = hashlib.sha256(p.read_bytes()).hexdigest()[:24]
-    return _FILE_HASH[k]
+def file_hash(path) -> str:
+    return vitis_exec.opt_hash(path, "direct")
 
 
 # ------------------------------------------------------------------ backend
@@ -222,9 +203,15 @@ class DirectBackend(Backend):
         wrapper.chmod(0o755)
         (projdir / "run.tcl").write_text(tcl_script(top, srcs, tbs, job["passes"], bool(job.get("impl")),
                                                     opt=str(wrapper), cosim=job.get("cosim", True)))
+        try:
+            return self._measure(job, d, top, projdir, cache)
+        finally:
+            shutil.rmtree(projdir, ignore_errors=True)
+
+    def _measure(self, job, d, top, projdir, cache):
         t0 = time.time()
         raw = {"status": "ok", "cached": False}
-        log, timed_out = run_vitis(projdir, IMPL_TIMEOUT if job.get("impl") else SYN_TIMEOUT)
+        log, timed_out = run_vitis(projdir, IMPL_TIMEOUT if job.get("impl") else SYN_TIMEOUT, paths=[d])
         if timed_out:
             raw["status"] = "timeout"
         sol = projdir / "proj" / "sol"
@@ -264,8 +251,10 @@ class DirectBackend(Backend):
             if f.exists():
                 shutil.copy(f, keep / f.name)
         (keep / "log_tail.txt").write_text(log[-20000:])
-        shutil.rmtree(projdir, ignore_errors=True)
-        if raw["status"] in ("ok", "cosim_mismatch", "csynth_fail", "opt_fail", "crash") and not job.get("no_cache"):
+        cacheable = ("ok", "cosim_mismatch")
+        if not vitis_exec.is_queue():   # in queue mode a failure could still be the worker's resource limits
+            cacheable += ("csynth_fail", "opt_fail", "crash")
+        if raw["status"] in cacheable and not job.get("no_cache"):
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(raw))
         return normalize(raw, job, self.name)

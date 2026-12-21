@@ -14,12 +14,17 @@ def sh(c):
 def sha(p):
     try: return hashlib.sha256(open(p,'rb').read()).hexdigest()
     except Exception: return None
+X = config.vitis_exec
+def tool(*c):
+    try: return config.run_tool(c, timeout=120).text.strip()
+    except Exception as e: return f"ERR {e}"
+def opt_sha(p): return X.IDENTITY["opt_sha256"] if X.is_queue() and p == X.IDENTITY["opt"] else sha(p)
 m = {
  "date": time.strftime("%Y-%m-%d %H:%M:%S"), "host": platform.node(),
  "os": sh("cat /etc/os-release | head -2"), "kernel": platform.release(), "python": sys.version.split()[0],
  "cpu": sh("lscpu | grep 'Model name'"), "nproc": os.cpu_count(), "mem": sh("free -g | head -2"),
- "vitis_hls_version": sh("vitis_hls -version 2>&1 | head -3"),
- "opt_path": config.VITIS_OPT, "opt_version": sh(f"LD_LIBRARY_PATH={config.TOOL_LIBS} {config.VITIS_OPT} --version"), "opt_sha256": sha(config.VITIS_OPT),
+ "vitis_hls_version": "\n".join(tool("bash", "-c", f"unset LD_LIBRARY_PATH; source '{config.VITIS_SETTINGS}' && vitis_hls -version 2>&1").splitlines()[:3]),
+ "opt_path": config.VITIS_OPT, "opt_version": tool(config.VITIS_OPT, "--version"), "opt_sha256": opt_sha(config.VITIS_OPT),
  "pass_manager": "legacy (-name flags)", "part": config.PART, "clock_ns": config.CLOCK_NS,
  "pragma_preset": "P0 (benchmarks without HLS pragmas, REPORT §6)",
  "phaseorder_rev": sh(f"cd {config.PHASEORDER_ROOT} && (git rev-parse HEAD 2>/dev/null || echo no-git)"),

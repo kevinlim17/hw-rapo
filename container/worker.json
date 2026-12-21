@@ -1,0 +1,7 @@
+{
+ "synth_slots": 24,
+ "tool_slots": 8,
+ "cpu_cores": 48,
+ "vm_limit_gb": 9.3,
+ "min_free_gb": 3
+}

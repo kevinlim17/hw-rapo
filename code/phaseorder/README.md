@@ -3,6 +3,7 @@
 Measures how an LLVM 7 pass order changes Vitis HLS 2024.2 results on the Arty A7-100.
 Spec: `../../results/phase-ordering-infra.seed.yaml`. Needs only Python 3.10+ and Vitis in `/root/Xilinx`
 (override with `PHASEORDER_VITIS`); no `settings64.sh` sourcing required.
+With `VITIS_EXEC=queue` Vitis runs in a separate worker container instead: see `../../container/README.md`.
 
 ```python
 from phaseorder import evaluate, evaluate_many

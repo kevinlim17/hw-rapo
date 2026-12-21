@@ -14,15 +14,13 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import fcntl
-import functools
 import hashlib
 import json
 import os
 import pathlib
 import re
 import shutil
-import signal
-import subprocess
+import sys
 import tempfile
 import time
 import traceback
@@ -30,16 +28,22 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 PKG = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PKG.parent.parent / "container"))
+import vitis_exec  # noqa: E402
+
 VITIS = pathlib.Path(os.environ.get("PHASEORDER_VITIS", "/root/Xilinx/Vitis/2024.2"))
 BUNDLED_OPT = VITIS / "lnx64/tools/clang-3.9-csynth/bin/opt"
 OPT_LIBS = VITIS / "lib/lnx64.o"
-LIBUDEV = pathlib.Path("/lib/x86_64-linux-gnu/libudev.so.1")
+LIBUDEV = pathlib.Path(vitis_exec.LIBUDEV)
 BENCH = PKG / "benchmarks"
 DATA = PKG.parent.parent / "logs" / PKG.name   # cache, run logs and reports
 RESULTS = PKG.parent.parent / "results"         # experiment_*.py read and write *_results.json here
 STATUSES = ("ok", "opt_fail", "csynth_fail", "cosim_mismatch", "cosim_fail", "timeout", "env_fail")
 # Outcomes determined by the inputs. timeout/cosim_fail/env_fail may be transient: never cached.
 CACHEABLE = ("ok", "opt_fail", "csynth_fail", "cosim_mismatch")
+# In queue mode a failure could still be the worker's resource limits: such new entries are not written.
+CACHEABLE_QUEUE = ("ok", "cosim_mismatch")
+MIN_FREE_GB = 3.0
 SCHEMA = 2  # bump when Result or the flow changes, to invalidate old cache entries
 
 PASS_RE = re.compile(r"-[A-Za-z0-9][A-Za-z0-9_-]*(=[A-Za-z0-9_.-]+)?")
@@ -57,7 +61,7 @@ class Options:
     use_hook: bool = True         # False: plain Vitis flow (only valid with an empty pass_seq)
     use_cache: bool = True        # False: ignore and do not write cached results
     keep_project: bool = False
-    min_free_gb: float = 3.0
+    min_free_gb: float | None = None  # None: 3 GB locally; in queue mode the worker's config decides
     opt_binary: str = str(BUNDLED_OPT)
     data_dir: str = str(DATA)
 
@@ -108,14 +112,9 @@ def _sha(*parts):
     return h.hexdigest()[:24]
 
 
-@functools.lru_cache(maxsize=None)
-def _file_hash(path, mtime_ns, size):
-    return _sha(pathlib.Path(path).read_bytes())
-
-
 def file_hash(path):
-    st = os.stat(path)
-    return _file_hash(str(path), st.st_mtime_ns, st.st_size)
+    """Hash of an opt binary, for cache keys (the pinned value for the bundled opt in queue mode)."""
+    return vitis_exec.opt_hash(path, "phaseorder")
 
 
 def _write_atomic(path, text):
@@ -134,29 +133,18 @@ def _lock(path):
         yield
 
 
-def _run(cmd, timeout, cwd=None, env=None, log=None):
-    """Run in its own session so that a timeout kills the whole process tree."""
-    out = open(log, "wb") if log else subprocess.PIPE
+def _run(cmd, timeout, **kw):
+    """Run a Vitis tool here or in the worker container (container/vitis_exec.py)."""
     try:
-        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
-                             stderr=subprocess.STDOUT, start_new_session=True)
-        try:
-            data, _ = p.communicate(timeout=timeout)
-        except BaseException:
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(p.pid, signal.SIGKILL)
-            p.wait()
-            raise
-        return p.returncode, (data or b"").decode(errors="replace")
-    finally:
-        if log:
-            out.close()
+        p = vitis_exec.run(cmd, timeout=timeout, **kw)
+    except vitis_exec.ExecError as e:
+        raise Fail("env_fail", str(e))
+    if p.env_problem:  # decided before any log is read: a run cut short looks like a failing design
+        raise Fail("env_fail", p.problem())
+    return p
 
 
-def _opt_env():
-    env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = str(OPT_LIBS)
-    return env
+OPT_ENV = {"LD_LIBRARY_PATH": OPT_LIBS}
 
 
 def ir_hash(bc, opt=BUNDLED_OPT, code_only=False):
@@ -167,11 +155,11 @@ def ir_hash(bc, opt=BUNDLED_OPT, code_only=False):
     metadata (with paths and line numbers) survives -strip; pragmas are ordinary
     _ssdm_op_* calls by then, so they still count.
     """
-    with tempfile.TemporaryDirectory() as t:
+    with tempfile.TemporaryDirectory(dir=vitis_exec.tmp_root()) as t:
         out = pathlib.Path(t) / "x.ll"
-        rc, msg = _run([str(opt), "-strip", "-S", str(bc), "-o", str(out)], 300, env=_opt_env())
-        if rc or not out.exists():
-            raise Fail("env_fail", f"cannot hash {bc}: {msg[-500:]}")
+        p = _run([opt, "-strip", "-S", bc, "-o", out], 300, env=OPT_ENV, paths=[bc])
+        if p.rc or not out.exists():
+            raise Fail("env_fail", f"cannot hash {bc}: {p.text[-500:] or p.problem()}")
         lines = out.read_text(errors="replace").splitlines()
     lines = [l for l in lines if not l.startswith(("; ModuleID", "source_filename"))]
     if code_only:
@@ -300,15 +288,13 @@ def _vitis(kdir, meta, passes, o, run, r, frontend_cache):
     log, sol = run / "vitis.log", work / "prj/sol"
     db = sol / ".autopilot/db"
     cmd = f"source '{VITIS}/settings64.sh' && exec vitis-run --mode hls --tcl '{run}/run.tcl'"
-    env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
-    if o.impl and LIBUDEV.exists():
-        env["LD_PRELOAD"] = str(LIBUDEV)  # Vivado aborts with "realloc(): invalid pointer" in containers otherwise
-    timed_out = False
+    env = {"LD_LIBRARY_PATH": None}
+    if o.impl and (vitis_exec.is_queue() or LIBUDEV.exists()):
+        env["LD_PRELOAD"] = LIBUDEV  # Vivado aborts with "realloc(): invalid pointer" in containers otherwise
     try:
-        try:
-            _run(["bash", "-c", cmd], o.timeout_s, cwd=work, env=env, log=log)
-        except subprocess.TimeoutExpired:
-            timed_out = True
+        p = _run(["bash", "-c", cmd], o.timeout_s, cwd=work, env=env, log=log, kind="synth",
+                 paths=[kdir, run, o.opt_binary], scan=[run / "opt.log"])
+        timed_out = p.reason == "timeout"
         text = log.read_text(errors="replace")
 
         # Keep what is worth keeping, whatever happened.
@@ -374,9 +360,11 @@ def _evaluate(kernel, pass_seq, o, r, log_root):
     passes = r.pass_seq = normalize_passes(pass_seq)
     if passes and not o.use_hook:
         raise Fail("env_fail", "use_hook=False only makes sense with an empty pass_seq")
-    if not pathlib.Path(o.opt_binary).is_file() or not (VITIS / "settings64.sh").is_file():
-        raise Fail("env_fail", f"Vitis or opt not found ({VITIS}, {o.opt_binary})")
-    opt_hash = file_hash(o.opt_binary)
+    try:
+        vitis_exec.check_install(VITIS / "settings64.sh", o.opt_binary)
+        opt_hash = file_hash(o.opt_binary)
+    except vitis_exec.ExecError as e:
+        raise Fail("env_fail", str(e))
     r.clock_ns = o.clock_ns
     r.tool_versions = {"vitis": VITIS.name, "opt": opt_hash}
 
@@ -397,16 +385,17 @@ def _evaluate(kernel, pass_seq, o, r, log_root):
         r.log_dir = str(run)
         dedup = None
         try:
+            floor = o.min_free_gb if o.min_free_gb is not None else 0 if vitis_exec.is_queue() else MIN_FREE_GB
             free = shutil.disk_usage(data).free / 1e9
-            if free < o.min_free_gb:
-                raise Fail("env_fail", f"only {free:.1f} GB free, need {o.min_free_gb:g} GB to start a run")
+            if free < floor:
+                raise Fail("env_fail", f"only {free:.1f} GB free, need {floor:g} GB to start a run")
             if o.use_hook and frontend_cache.exists():
                 out = run / "pre.bc"
-                try:
-                    rc, msg = _run([o.opt_binary, *passes, str(frontend_cache), "-o", str(out)],
-                                   o.timeout_s, cwd=run, env=_opt_env())
-                except subprocess.TimeoutExpired:
+                p = _run([o.opt_binary, *passes, frontend_cache, "-o", out], o.timeout_s, cwd=run, env=OPT_ENV,
+                         paths=[o.opt_binary, frontend_cache])
+                if p.reason == "timeout":
                     raise Fail("timeout", f"opt did not finish within {o.timeout_s:g} s")
+                rc, msg = p.rc, p.text
                 (run / "opt.log").write_text(msg)
                 if rc in (-9, -15):  # killed from outside (or out of memory): says nothing about the passes
                     raise Fail("env_fail", f"opt was killed by signal {-rc}")
@@ -428,7 +417,7 @@ def _evaluate(kernel, pass_seq, o, r, log_root):
             r.status, r.message = e.status, e.message
         finally:
             (run / "result.json").write_text(json.dumps(r.to_dict(), indent=2))
-            if o.use_cache and r.status in CACHEABLE:
+            if o.use_cache and r.status in (CACHEABLE_QUEUE if vitis_exec.is_queue() else CACHEABLE):
                 _write_atomic(entry, json.dumps(r.to_dict(), indent=2))
                 if r.post_opt_ir_hash and not r.dedup_of and r.status != "opt_fail":
                     p = data / "by_ir" / f"{_sha(base, r.post_opt_ir_hash)}.json"
