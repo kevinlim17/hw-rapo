@@ -92,8 +92,9 @@ VITIS_EXEC=queue python3 reproduce.py --vitis
 이동한 뒤에는 작업 컨테이너의 셸 설정에 `export VITIS_EXEC=queue`를 넣어 둔다. 설치본은 기본으로 `<DEV>`의 상위 디렉터리에 있는
 `vitis-install/`로 간다. 다른 곳을 쓰려면 모든 명령에 같은 `VITIS_STORE=<디렉터리>`를 준다. 이동은 같은 파일 시스템 안의 rename이라 바로 끝난다.
 
-그 밖의 명령: `./worker.sh status`, `./worker.sh logs 100`, `./worker.sh stop`. 작업용 worktree도 함께 쓰려면
-`./worker.sh start vitis-worktrees/<이름>`처럼 시작할 때 덧붙이고, 그 worktree에서는 `VITIS_QUEUE`로 이 worker의 큐를 가리킨다.
+그 밖의 명령: `./worker.sh status`, `./worker.sh logs 100`, `./worker.sh stop`. `<DEV>/vitis/container`에서 띄운 worker는
+`<DEV>/vitis-worktrees` 전체도 읽기 전용으로 보므로 새 worktree를 만들어도 다시 띄울 필요가 없다. worktree에서 쓰는 방법은 저장소 루트의
+`CLAUDE.md`에 있다.
 
 worker가 비정상 종료하면 docker가 세 번까지 다시 띄운다. 그때 돌던 작업은 다시 실행하지 않고 실패로 보고한다. Host를 재부팅했으면
 `./worker.sh start`를 다시 실행한다.
@@ -113,7 +114,7 @@ worker가 비정상 종료하면 docker가 세 번까지 다시 띄운다. 그�
 
 경계는 mount와 네트워크 차단이다. 명령 허용 목록은 두지 않았으므로, 큐에 쓸 수 있는 프로세스는 worker 안에서 아무 명령이나 실행할 수 있다.
 
-- 보이는 것: Vitis(읽기 전용), 지정한 checkout의 `code`·`gates`·`container`(읽기 전용), `logs`·`results/vitis-gates`(쓰기 가능).
+- 보이는 것: Vitis(읽기 전용), checkout의 `code`·`gates`·`container`와 worktree 전체(읽기 전용), `logs`·`results/vitis-gates`(쓰기 가능).
 - 보이지 않는 것: 작업 컨테이너의 홈 디렉터리, `.git`, 자격 증명, docker.sock, 네트워크.
 - capability는 모두 제거하고 `no-new-privileges`를 켠다.
 - `logs`와 `results/vitis-gates`는 쓰기 가능하므로, 잘못된 작업이 측정 캐시를 망가뜨리는 일은 막지 못한다.
@@ -149,6 +150,6 @@ worker가 비정상 종료하면 docker가 세 번까지 다시 띄운다. 그�
 | 제한 시간 / 클라이언트 강제 종료 | 0.1초 안 / 0.3초 뒤 남은 프로세스 0 |
 | 이동 후 로컬 모드 | `VITIS_EXEC=queue`를 알려 주는 오류로 멈춤 |
 | 이미지 | 약 270~280 MB(빌드 출력) |
-| 관문 전 이동 | 거부됨 |
+| 설치본 이동 | 관문 전에는 거부됨. 관문 뒤 이동, 복구, 다시 이동 왕복 성공 |
 
 첫 이미지에는 `en_US.UTF-8` 로캘이 없어 `vitis-run`이 시작하자마자 종료되었다. 로캘을 이미지에 넣었고, 없으면 worker가 시작을 거부한다.

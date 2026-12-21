@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run on the Host.   worker.sh build | start [REPO ...] | stop | status | logs
-#   REPO: more checkouts to serve, relative to DEV_ROOT, e.g. vitis-worktrees/my-task
+#   REPO: more checkouts whose logs/ and results/vitis-gates/ the worker may write, e.g. vitis-worktrees/my-task
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/host_common.sh"
 
@@ -36,6 +36,11 @@ start() {
       m+=(--mount "type=bind,src=$d/$s,dst=$c/$s"); shared+="$c/$s:"
     done
   done
+  # the main checkout also serves the sources of every worktree, present and future (CLAUDE.md)
+  if [ "$own" = vitis ]; then
+    mkdir -p "$DEV_ROOT/vitis-worktrees"
+    m+=(--mount "type=bind,src=$DEV_ROOT/vitis-worktrees,dst=/root/vitis-worktrees,readonly"); shared+="/root/vitis-worktrees:"
+  fi
   c="$(in_container "$REPO_HOST")"
   if docker container inspect "$NAME" >/dev/null 2>&1; then
     [ "$(docker container inspect -f '{{.State.Running}}' "$NAME")" = false ] || die "$NAME is already running"
