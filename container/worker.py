@@ -14,6 +14,7 @@ import contextlib
 import dataclasses
 import fcntl
 import json
+import locale
 import os
 import pathlib
 import re
@@ -266,6 +267,11 @@ class Worker:
         for p in (ident["vitis"] + "/settings64.sh", ident["opt"]):
             if not os.path.isfile(p):
                 raise RuntimeError(f"{p} is missing: is the Vitis installation mounted?")
+        try:
+            locale.setlocale(locale.LC_ALL, "en_US.UTF-8")      # vitis-run aborts without it
+            locale.setlocale(locale.LC_ALL, "C.UTF-8")
+        except locale.Error:
+            raise RuntimeError("the locale en_US.UTF-8 is missing: rebuild the image (worker.sh build)")
         data = pathlib.Path(ident["opt"]).read_bytes()
         for style, f in X.HASHES.items():
             if f(data) != ident[f"opt_hash_{style}"]:

@@ -8,10 +8,12 @@ ARG SNAPSHOT=20261215T000000Z
 # the snapshot archive is https only, and the base image has no certificates
 COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY packages.txt /etc/vitis-worker-packages.txt
+# localedef: Vitis aborts at start without the locale en_US.UTF-8
 RUN set -e; for s in jammy jammy-updates jammy-security; do \
       echo "deb https://snapshot.ubuntu.com/ubuntu/$SNAPSHOT $s main universe"; done > /etc/apt/sources.list; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $(cat /etc/vitis-worker-packages.txt); \
+    localedef -i en_US -f UTF-8 en_US.UTF-8; \
     dpkg-query -W -f '${Package}=${Version}\n' | sort > /tmp/have; \
     sort /etc/vitis-worker-packages.txt | comm -23 - /tmp/have > /tmp/missing; \
     if [ -s /tmp/missing ]; then echo "not installed as pinned:"; cat /tmp/missing; exit 1; fi; \

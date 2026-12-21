@@ -15,7 +15,7 @@ phaseorder, gates                     logs/vitis-queue/                   worker
 | `vitis_exec.py` | 모든 Vitis 도구 실행이 거치는 모듈. 로컬과 큐가 같은 인터페이스 | 작업 컨테이너 |
 | `worker.py`, `worker.json` | 큐를 처리하는 상주 프로세스와 자원 상한 | worker |
 | `tool_identity.json` | Vitis 경로, 버전, opt 해시. 캐시 키의 재료 | 양쪽 |
-| `Dockerfile`, `packages.txt` | 이미지. 베이스는 digest로, 패키지 53개는 버전으로 고정 | Host |
+| `Dockerfile`, `packages.txt` | 이미지. 베이스는 digest로, 패키지 54개는 버전으로 고정 | Host |
 | `worker.sh`, `move_install.sh` | 이미지 빌드, worker 시작·중지, 설치본 이동·복구 | Host |
 | `verify.py`, `isolation_probe.py` | 실제 Vitis로 하는 검증 | 작업 컨테이너 |
 | `tests/` | Vitis 없이 도는 worker 테스트 | 작업 컨테이너 |

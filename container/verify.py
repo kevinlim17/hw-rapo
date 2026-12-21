@@ -108,7 +108,7 @@ def measure() -> dict:
         rs = V.DirectBackend(work).run(jobs, 3, lambda *_: None)
         shutil.rmtree(work, ignore_errors=True)
         return [dict(kernel=j["kernel"], passes=j["passes"], error=r["raw"].get("error"),
-                     **{k: r[k] for k in ("status", "latency", "lut", "ff", "dsp", "bram", "backend_ir_hash")}) for j, r in zip(jobs, rs)]
+                     **{k: r.get(k) for k in ("status", "latency", "lut", "ff", "dsp", "bram", "backend_ir_hash")}) for j, r in zip(jobs, rs)]
 
     def clang():
         out = {}
