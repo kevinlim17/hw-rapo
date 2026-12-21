@@ -1,7 +1,7 @@
 # 설치 파일과 설치 로그
 /install/
 # 측정 캐시와 실행 로그 (재사용 원본은 /root/vitis/logs에만 있다)
-/logs/
+/logs
 /results/vitis-gates/
 # 자체 .git이 있는 외부 저장소
 /benchmark/HLSyn/

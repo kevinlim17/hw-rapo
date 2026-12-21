@@ -4,9 +4,11 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from . import config, hls_kernels
+from .config import vitis_exec
 
 
 def clang_bin() -> str | None:
@@ -14,9 +16,9 @@ def clang_bin() -> str | None:
     if c:
         return c
     v = Path(config.VITIS_OPT).with_name("clang")
-    if v.exists():
+    if v.exists() or (vitis_exec.is_queue() and config.VITIS_OPT == vitis_exec.IDENTITY["opt"]):
         return str(v)
-    return shutil.which("clang")
+    return None if vitis_exec.is_queue() else shutil.which("clang")     # queue: no silent switch to another clang
 
 
 def bench_dir(kernel: str) -> Path:
@@ -36,15 +38,20 @@ def o0_ir(kernel: str, work: Path) -> str | None:
         if not d.is_dir():
             return None
         srcs = [p for p in d.iterdir() if p.suffix in (".c", ".cpp") and "tb" not in p.stem.lower()]
-    env = config.tool_env() if Path(clang) == Path(config.VITIS_OPT).with_name("clang") else None
+    bundled = Path(clang) == Path(config.VITIS_OPT).with_name("clang")
     texts = []
-    for s in srcs:
-        o = work / f"{kernel}_{s.stem}.ll"
-        flags = ["-O0", "-emit-llvm", "-S", "-I", str(d)]
-        p = subprocess.run([clang, *flags, "-Xclang", "-disable-O0-optnone", str(s), "-o", str(o)],
-                           capture_output=True, text=True, env=env)
-        if p.returncode != 0:   # clang 3.9 has no -disable-O0-optnone (and no optnone at -O0)
-            p = subprocess.run([clang, *flags, str(s), "-o", str(o)], capture_output=True, text=True, env=env)
-        if p.returncode == 0:
-            texts.append(o.read_text())
+    # the worker sees the sources read-only, so the output goes through a temporary directory
+    with tempfile.TemporaryDirectory(dir=vitis_exec.tmp_root()) as t:
+        for s in srcs:
+            o = Path(t) / f"{kernel}_{s.stem}.ll"
+            flags = ["-O0", "-emit-llvm", "-S", "-I", str(d)]
+            for extra in (["-Xclang", "-disable-O0-optnone"], []):  # clang 3.9 has no such flag (and no optnone at -O0)
+                if bundled:
+                    rc = config.run_tool([clang, *flags, *extra, s, "-o", o], paths=[d]).rc
+                else:
+                    rc = subprocess.run([clang, *flags, *extra, str(s), "-o", str(o)], capture_output=True).returncode
+                if rc == 0:
+                    texts.append(o.read_text())
+                    shutil.copy(o, work / o.name)
+                    break
     return "\n".join(texts) if texts else None

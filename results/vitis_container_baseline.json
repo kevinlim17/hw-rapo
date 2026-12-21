@@ -1,0 +1,65 @@
+{
+ "impl": {
+  "kernel": "atax",
+  "passes": [],
+  "status": "ok",
+  "message": "",
+  "LUT": 4533,
+  "FF": 7195,
+  "DSP": 20,
+  "BRAM": 0
+ },
+ "direct": [
+  {
+   "kernel": "tpl_clip_u8_S",
+   "passes": [],
+   "error": null,
+   "status": "ok",
+   "latency": 49,
+   "lut": 140,
+   "ff": 44,
+   "dsp": 0,
+   "bram": 0,
+   "backend_ir_hash": "4da78e94459960b2"
+  },
+  {
+   "kernel": "tpl_clip_u8_S",
+   "passes": [
+    "-gvn",
+    "-licm"
+   ],
+   "error": null,
+   "status": "ok",
+   "latency": 49,
+   "lut": 140,
+   "ff": 44,
+   "dsp": 0,
+   "bram": 0,
+   "backend_ir_hash": "b0cbae2e499b61e0"
+  },
+  {
+   "kernel": "adpcm",
+   "passes": [
+    "-gvn"
+   ],
+   "error": null,
+   "status": "ok",
+   "latency": 3683,
+   "lut": 19308,
+   "ff": 18286,
+   "dsp": 133,
+   "bram": 1,
+   "backend_ir_hash": "107e8163ea4684a8"
+  }
+ ],
+ "clang": {
+  "adpcm": "a237f0e1049af6439159f29116ab3ff12746a32fb4f401b1d987e4ba19305e13",
+  "atax": "77111b2ba2c3dccd4ba66b5d7154d31d4793ed50b3619444058af841a4784d40",
+  "hlsyn-nw": "2e512c66539f6f9df2140edf342166dab3edd3194eff7f4a623980a174c5befd"
+ },
+ "dis": {
+  "16bc24896f3f7d20aa14705b.bc": "0ee914a9a6b6a12c",
+  "1b4abfedbfc90aab0c841587.bc": "109c75ffaf2fc151",
+  "1d4ed5b54a5cec31ceb24a0d.bc": "ec9b6f34123a4ec2"
+ }
+}

@@ -6,12 +6,20 @@ package can be dry-run locally (backend=mock) without touching these defaults.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
 
 # ---- server layout (REPORT.md §2) -------------------------------------------------
 PHASEORDER_ROOT = Path(os.environ.get("PHASEORDER_ROOT", "/root/vitis/code/phaseorder"))
+# container/vitis_exec.py starts every Vitis tool; a copy of gates/ alone uses the one next to phaseorder
+_EXEC_DIR = PKG_ROOT.parent / "container"
+if not (_EXEC_DIR / "vitis_exec.py").is_file():
+    _EXEC_DIR = PHASEORDER_ROOT.parent.parent / "container"
+sys.path.insert(0, str(_EXEC_DIR))
+import vitis_exec  # noqa: E402
+
 VITIS_RESULTS = Path(os.environ.get("VITIS_RESULTS", "/root/vitis/results"))
 PHASEORDER_DATA = Path(os.environ.get("PHASEORDER_DATA", "/root/vitis/logs/phaseorder"))   # cache, by_ir, frontend, runs
 RUNS_LOG_DIR = Path(os.environ.get("PHASEORDER_RUNS", str(PHASEORDER_DATA / "runs")))
@@ -19,7 +27,7 @@ RUNS_LOG_DIR = Path(os.environ.get("PHASEORDER_RUNS", str(PHASEORDER_DATA / "run
 BENCH_SRC_DIRS = ([Path(os.environ["VG_BENCH_SRC"])] if os.environ.get("VG_BENCH_SRC")
                   else [PHASEORDER_ROOT / "benchmarks", PHASEORDER_ROOT / "benchmarks_hlsyn"])
 XILINX_ROOT = Path(os.environ.get("XILINX_ROOT", "/root/Xilinx"))
-# Vitis-bundled LLVM 7 opt (checked by probe/probe.sh). It only starts with tool_env(), see below.
+# Vitis-bundled LLVM 7 opt (checked by probe/probe.sh). It only starts with TOOL_ENV, see below.
 VITIS_OPT = os.environ.get("VITIS_OPT", str(XILINX_ROOT / "Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt"))
 VITIS_SETTINGS = Path(os.environ.get("VG_SETTINGS", str(XILINX_ROOT / "Vitis/2024.2/settings64.sh")))
 TOOL_LIBS = os.environ.get("VG_TOOL_LIBS", str(XILINX_ROOT / "Vitis/2024.2/lib/lnx64.o"))
@@ -48,9 +56,16 @@ DIRECT_MB_PER_RUN = 0.2         # our direct backend: csynth.xml + run.tcl + 20 
 SEED = 20260930                 # same seed as the interim experiment
 
 
-def tool_env() -> dict:
-    """Environment for the Vitis-bundled opt/clang/llvm-dis; without it they fail to load libraries."""
-    return dict(os.environ, LD_LIBRARY_PATH=TOOL_LIBS)
+# environment for the Vitis-bundled opt/clang/llvm-dis; without it they fail to load libraries
+TOOL_ENV = {"LD_LIBRARY_PATH": TOOL_LIBS}
+
+
+def run_tool(cmd, timeout: float = 600, **kw) -> "vitis_exec.Outcome":
+    """Run a bundled tool here or in the worker container; an environment problem raises."""
+    p = vitis_exec.run(cmd, timeout=timeout, env=TOOL_ENV, split=True, **kw)
+    if p.env_problem:
+        raise vitis_exec.ExecError(p.problem())
+    return p
 
 
 def bench_dir(kernel: str) -> Path:

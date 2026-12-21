@@ -1,0 +1,73 @@
+{
+ "passed": true,
+ "baseline_sha256": "0708c204a2704e27b47866f14a32894dbec807b3a710d139bf3c7cc16b66d50e",
+ "worker_config": {
+  "synth_slots": 24,
+  "tool_slots": 8,
+  "cpu_cores": 48,
+  "vm_limit_gb": 9.3,
+  "min_free_gb": 3
+ },
+ "checks": [
+  {
+   "check": "the worker runs in its container",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: vitis_read_only",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: sources_read_only",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: no_network",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: no_docker_socket",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: no_credentials",
+   "ok": true,
+   "seen": ""
+  },
+  {
+   "check": "isolation: the probe ran",
+   "ok": true,
+   "seen": "/root in the worker holds ['.bashrc', '.profile', 'Xilinx', 'vitis-worktrees']"
+  },
+  {
+   "check": "10 conditions equal",
+   "ok": true,
+   "seen": "10 of 10"
+  },
+  {
+   "check": "baseline: impl",
+   "ok": true,
+   "seen": "equal"
+  },
+  {
+   "check": "baseline: direct",
+   "ok": true,
+   "seen": "equal"
+  },
+  {
+   "check": "baseline: clang",
+   "ok": true,
+   "seen": "equal"
+  },
+  {
+   "check": "baseline: dis",
+   "ok": true,
+   "seen": "equal"
+  }
+ ]
+}

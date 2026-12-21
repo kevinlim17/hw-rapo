@@ -36,7 +36,12 @@ for f in sorted(glob.glob('/root/vitis/results/*.json')):
     print(f, t, len(d), str(first)[:400])
 PY
 sec "Vitis opt / llvm-dis / settings"; find /root/Xilinx -path '*clang-3.9-csynth/bin/*' \( -name opt -o -name llvm-dis -o -name clang \) 2>/dev/null | head; ls /root/Xilinx/Vitis/2024.2/settings64.sh 2>/dev/null; which vitis_hls
-OPT=$(find /root/Xilinx -path '*clang-3.9-csynth/bin/opt' 2>/dev/null | head -1); [ -n "$OPT" ] && "$OPT" --version | head -5
+OPT=$(find /root/Xilinx -path '*clang-3.9-csynth/bin/opt' 2>/dev/null | head -1)
+if [ "${VITIS_EXEC:-local}" = queue ]; then     # Vitis is only in the worker container
+  X="$(cd "$PO/../.." && pwd)/container/vitis_exec.py"
+  OPT="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['opt'])" "$(dirname "$X")/tool_identity.json")"
+  python3 "$X" run "$OPT" --version | head -5
+elif [ -n "$OPT" ]; then "$OPT" --version | head -5; fi
 if [ "${1:-}" = "--with-eval" ]; then
   sec "ONE eval (baseline dfadd, expected cache hit) — raw stdout"; (cd "$PO" && python3 -m phaseorder eval dfadd --) 2>&1 | tail -40
   sec "ONE batch line — raw stdout"; (cd "$PO" && echo '{"kernel": "dfadd", "pass_seq": []}' | python3 -m phaseorder batch --workers 1) 2>&1 | tail -40

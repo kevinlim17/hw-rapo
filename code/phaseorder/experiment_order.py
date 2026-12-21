@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """AC1/AC2/AC3/AC6 evidence: the same 10 passes in 6 shuffled orders, plus references."""
-import json, random, subprocess, sys
+import json, random, sys
 from phaseorder import convergence, evaluate_many, list_kernels
-from phaseorder.core import BUNDLED_OPT, DATA, RESULTS, _opt_env
+from phaseorder.core import BUNDLED_OPT, DATA, OPT_ENV, RESULTS, _run
 
 PASSES = ["-sroa", "-instcombine", "-simplifycfg", "-licm", "-gvn", "-loop-rotate",
           "-indvars", "-loop-unroll", "-reassociate", "-jump-threading"]
@@ -14,8 +14,7 @@ demanded-bits lcssa-verification ee-instrument barrier""".split())
 
 def o2():
     bc = next((DATA / "frontend").glob("*.bc"))
-    out = subprocess.run([BUNDLED_OPT, "-O2", "-disable-output", "-debug-pass=Arguments", bc],
-                         env=_opt_env(), capture_output=True, text=True).stderr
+    out = _run([BUNDLED_OPT, "-O2", "-disable-output", "-debug-pass=Arguments", bc], 300, env=OPT_ENV, paths=[bc]).text
     return [p for l in out.splitlines() if l.startswith("Pass Arguments:")
             for p in l.split()[2:] if p[1:] not in SKIP]
 

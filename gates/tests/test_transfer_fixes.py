@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from common import config, irsrc, phaseorder_adapter as A, vitis_direct as V  # noqa: E402
 
-PO = Path("/root/vitis/code/phaseorder")
+PO = Path(os.environ.get("PHASEORDER_ROOT", "/root/vitis/code/phaseorder"))
 RPT = """|RTL|Status|min|avg|max|min|avg|max|total|
 |      VHDL|        NA|             NA|             NA|             NA|             NA|             NA|             NA|                    NA|
 |   Verilog|      Pass|            100|            150|            200|             NA|             NA|             NA|                   900|
@@ -89,8 +89,10 @@ class TestAdapterFixes(unittest.TestCase):
                 f'cat > proj/sol/sim/report/kernel_top_cosim.rpt <<"X"\n{RPT}X\n')
             (td / "vitis-run").chmod(0o755)
             (td / "settings64.sh").write_text(f"export PATH={td}:$PATH\n")
-            env = {"PATH": f"{td}:{os.environ['PATH']}"}
-            with mock.patch.dict(os.environ, env), mock.patch.object(config, "VITIS_SETTINGS", td / "settings64.sh", create=True):
+            (td / "opt").write_bytes(b"fake opt")       # its hash goes into the cache key
+            env = {"PATH": f"{td}:{os.environ['PATH']}", "VITIS_EXEC": "local"}     # the fake tool is only here
+            with mock.patch.dict(os.environ, env), mock.patch.object(config, "VITIS_SETTINGS", td / "settings64.sh", create=True), \
+                    mock.patch.object(config, "VITIS_OPT", str(td / "opt")):
                 b = V.DirectBackend(td / "work")
                 j = A.make_job("tpl_clip_u8_S", [])
                 r = [b.run([x], 1, lambda *_: None)[0] for x in (j, j, dict(j, no_cache=True))]

@@ -3,6 +3,7 @@
 #   ./run.sh [WORKERS] [--backend phaseorder|direct|mock] [--dry-run] [--regen] [--no-analyze]
 # Resumable: finished job ids in results/results.jsonl are skipped. Disk floor: 3 GB.
 vg_source_vitis() {
+  [ "${VITIS_EXEC:-local}" = queue ] && return 0      # the worker container has Vitis
   if ! command -v vitis_hls >/dev/null 2>&1; then
     local s="${VG_SETTINGS:-/root/Xilinx/Vitis/2024.2/settings64.sh}"   # ASSUMPTION — probe prints it
     # shellcheck disable=SC1090

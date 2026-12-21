@@ -1,0 +1,297 @@
+{
+ "gate": {
+  "time": "2026-12-21 21:18:16",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "the worker runs in its container",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: vitis_read_only",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: sources_read_only",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: no_network",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: no_docker_socket",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: no_credentials",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "isolation: the probe ran",
+    "ok": true,
+    "seen": "/root in the worker holds ['.bashrc', '.profile', 'Xilinx', 'vitis-worktrees']"
+   },
+   {
+    "check": "10 conditions equal",
+    "ok": true,
+    "seen": "10 of 10"
+   },
+   {
+    "check": "baseline: impl",
+    "ok": true,
+    "seen": "equal"
+   },
+   {
+    "check": "baseline: direct",
+    "ok": true,
+    "seen": "equal"
+   },
+   {
+    "check": "baseline: clang",
+    "ok": true,
+    "seen": "equal"
+   },
+   {
+    "check": "baseline: dis",
+    "ok": true,
+    "seen": "equal"
+   }
+  ]
+ },
+ "limits": {
+  "time": "2026-12-21 21:19:38",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "30 + 30 jobs, configured limits",
+    "ok": true,
+    "seen": [
+     {
+      "synth": 24,
+      "tool": 8
+     },
+     [
+      "48 9300000000"
+     ]
+    ]
+   },
+   {
+    "check": "changed config, same worker",
+    "ok": true,
+    "seen": [
+     {
+      "synth": 3,
+      "tool": 2
+     },
+     [
+      "4 2000000000"
+     ]
+    ]
+   },
+   {
+    "check": "broken config keeps the last good one",
+    "ok": true,
+    "seen": [
+     {
+      "synth": 3,
+      "tool": 2
+     },
+     [
+      "4 2000000000"
+     ]
+    ]
+   },
+   {
+    "check": "memory above the limit is refused",
+    "ok": true,
+    "seen": "ll last):\n  File \"<string>\", line 1, in <module>\nMemoryError"
+   },
+   {
+    "check": "below the disk floor nothing starts",
+    "ok": true,
+    "seen": "only 10.1 GB free, the worker needs 100000 GB to start a job"
+   },
+   {
+    "check": "back to the configured limits",
+    "ok": true,
+    "seen": ""
+   }
+  ]
+ },
+ "kill": {
+  "time": "2026-12-21 21:19:57",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "timeout: all processes gone within 10 s",
+    "ok": true,
+    "seen": "timeout, 0.0 s, 0 left"
+   },
+   {
+    "check": "killed client: all processes gone within 10 s",
+    "ok": true,
+    "seen": "6 processes before, 0 left after 0.3 s"
+   }
+  ]
+ },
+ "death": {
+  "time": "2026-12-21 21:20:10",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "6 worker dies after 'HLS 200-', phaseorder",
+    "ok": true,
+    "seen": "env_fail after 0.9 s: worker_lost: the Vitis worker stopped during the job"
+   },
+   {
+    "check": "the container restarted the worker",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "6 worker dies after 'HLS 200-', direct",
+    "ok": true,
+    "seen": "error after 1.1 s: ExecError: worker_lost: the Vitis worker stopped during the job"
+   },
+   {
+    "check": "the container restarted the worker",
+    "ok": true,
+    "seen": ""
+   }
+  ]
+ },
+ "cache": {
+  "time": "2026-12-21 21:20:11",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "phaseorder cache hits, queue",
+    "ok": true,
+    "seen": "4 of 4"
+   },
+   {
+    "check": "direct cache hits, queue",
+    "ok": true,
+    "seen": "4 of 4"
+   },
+   {
+    "check": "phaseorder cache hits, queue without a worker",
+    "ok": true,
+    "seen": "4 of 4"
+   },
+   {
+    "check": "direct cache hits, queue without a worker",
+    "ok": true,
+    "seen": "4 of 4"
+   },
+   {
+    "check": "no job reached the worker",
+    "ok": true,
+    "seen": ""
+   }
+  ]
+ },
+ "faults": {
+  "time": "2026-12-21 21:21:14",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "front-end IR stored",
+    "ok": true,
+    "seen": ""
+   },
+   {
+    "check": "1 opt alone runs out of memory",
+    "ok": true,
+    "seen": "env_fail after 0.0 s: memory: 'bad_alloc' in the output; limit 9.3 GB per process"
+   },
+   {
+    "check": "2 opt in the hook runs out of memory",
+    "ok": true,
+    "seen": "env_fail after 0.1 s: memory: 'bad_alloc' in the output; limit 9.3 GB per process"
+   },
+   {
+    "check": "3 csynth runs out of memory",
+    "ok": true,
+    "seen": "env_fail after 0.1 s: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
+   },
+   {
+    "check": "3 the same, direct backend",
+    "ok": true,
+    "seen": "error after 0.1 s: ExecError: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
+   },
+   {
+    "check": "4 disk floor",
+    "ok": true,
+    "seen": "env_fail after 0.0 s: disk: only 10.1 GB free, the worker needs 100000 GB to start a job"
+   },
+   {
+    "check": "4 the same, direct backend",
+    "ok": true,
+    "seen": "error after 0.0 s: ExecError: disk: only 10.1 GB free, the worker needs 100000 GB to start a job"
+   },
+   {
+    "check": "5 no worker",
+    "ok": true,
+    "seen": "env_fail after 0.0 s: unavailable: no Vitis worker is running on /tmp/tmpv79s7rax (see container/README.md)"
+   },
+   {
+    "check": "5 the same, direct backend",
+    "ok": true,
+    "seen": "error after 0.0 s: ExecError: unavailable: no Vitis worker is running on /tmp/tmpv79s7rax (see container/README.md)"
+   },
+   {
+    "check": "7 malformed job",
+    "ok": true,
+    "seen": "env_fail after 0.0 s: rejected: bad value for kind"
+   },
+   {
+    "check": "7 the same, direct backend",
+    "ok": true,
+    "seen": "error after 0.0 s: ExecError: rejected: bad value for kind"
+   },
+   {
+    "check": "contrast: unknown pass, opt alone",
+    "ok": true,
+    "seen": "opt_fail after 0.0 s: opt: Unknown command line argument '-no-such-pass'.  Try: '/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt -help'\nopt: Did yo"
+   },
+   {
+    "check": "contrast: unknown pass, in the hook",
+    "ok": true,
+    "seen": "opt_fail after 0.0 s: opt: Unknown command line argument '-no-such-pass'.  Try: '/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt -help'\nopt: Did yo"
+   }
+  ]
+ },
+ "no-local": {
+  "time": "2026-12-21 21:14:36",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "local mode without Vitis names the variable",
+    "ok": true,
+    "seen": "Vitis not found: /root/Xilinx/Vitis/2024.2/settings64.sh does not exist here. If Vitis runs in the worker container, set VITIS_EXEC=queue (see container/README.md)"
+   }
+  ]
+ }
+}
