@@ -1,8 +1,8 @@
 {
  "gate": {
-  "time": "2026-12-21 21:09:39",
+  "time": "2026-12-21 21:18:16",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -68,9 +68,9 @@
   ]
  },
  "limits": {
-  "time": "2026-12-21 21:10:01",
+  "time": "2026-12-21 21:19:38",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -130,9 +130,9 @@
   ]
  },
  "kill": {
-  "time": "2026-12-21 21:10:21",
+  "time": "2026-12-21 21:19:57",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -148,9 +148,9 @@
   ]
  },
  "death": {
-  "time": "2026-12-21 21:10:34",
+  "time": "2026-12-21 21:20:10",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -176,9 +176,9 @@
   ]
  },
  "cache": {
-  "time": "2026-12-21 21:10:35",
+  "time": "2026-12-21 21:20:11",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -209,9 +209,9 @@
   ]
  },
  "faults": {
-  "time": "2026-12-21 21:11:38",
+  "time": "2026-12-21 21:21:14",
   "container": true,
-  "vitis_visible_here": true,
+  "vitis_visible_here": false,
   "passed": true,
   "checks": [
    {
@@ -232,12 +232,12 @@
    {
     "check": "3 csynth runs out of memory",
     "ok": true,
-    "seen": "env_fail after 0.2 s: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
+    "seen": "env_fail after 0.1 s: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
    },
    {
     "check": "3 the same, direct backend",
     "ok": true,
-    "seen": "error after 0.2 s: ExecError: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
+    "seen": "error after 0.1 s: ExecError: memory: 'bad_alloc' in the output; limit 0.6 GB per process"
    },
    {
     "check": "4 disk floor",
@@ -252,12 +252,12 @@
    {
     "check": "5 no worker",
     "ok": true,
-    "seen": "env_fail after 0.0 s: unavailable: no Vitis worker is running on /tmp/tmp00epj96i (see container/README.md)"
+    "seen": "env_fail after 0.0 s: unavailable: no Vitis worker is running on /tmp/tmpv79s7rax (see container/README.md)"
    },
    {
     "check": "5 the same, direct backend",
     "ok": true,
-    "seen": "error after 0.0 s: ExecError: unavailable: no Vitis worker is running on /tmp/tmp00epj96i (see container/README.md)"
+    "seen": "error after 0.0 s: ExecError: unavailable: no Vitis worker is running on /tmp/tmpv79s7rax (see container/README.md)"
    },
    {
     "check": "7 malformed job",
@@ -278,6 +278,19 @@
     "check": "contrast: unknown pass, in the hook",
     "ok": true,
     "seen": "opt_fail after 0.0 s: opt: Unknown command line argument '-no-such-pass'.  Try: '/root/Xilinx/Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt -help'\nopt: Did yo"
+   }
+  ]
+ },
+ "no-local": {
+  "time": "2026-12-21 21:14:36",
+  "container": true,
+  "vitis_visible_here": false,
+  "passed": true,
+  "checks": [
+   {
+    "check": "local mode without Vitis names the variable",
+    "ok": true,
+    "seen": "Vitis not found: /root/Xilinx/Vitis/2024.2/settings64.sh does not exist here. If Vitis runs in the worker container, set VITIS_EXEC=queue (see container/README.md)"
    }
   ]
  }

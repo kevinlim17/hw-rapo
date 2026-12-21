@@ -89,8 +89,10 @@ class TestAdapterFixes(unittest.TestCase):
                 f'cat > proj/sol/sim/report/kernel_top_cosim.rpt <<"X"\n{RPT}X\n')
             (td / "vitis-run").chmod(0o755)
             (td / "settings64.sh").write_text(f"export PATH={td}:$PATH\n")
+            (td / "opt").write_bytes(b"fake opt")       # its hash goes into the cache key
             env = {"PATH": f"{td}:{os.environ['PATH']}", "VITIS_EXEC": "local"}     # the fake tool is only here
-            with mock.patch.dict(os.environ, env), mock.patch.object(config, "VITIS_SETTINGS", td / "settings64.sh", create=True):
+            with mock.patch.dict(os.environ, env), mock.patch.object(config, "VITIS_SETTINGS", td / "settings64.sh", create=True), \
+                    mock.patch.object(config, "VITIS_OPT", str(td / "opt")):
                 b = V.DirectBackend(td / "work")
                 j = A.make_job("tpl_clip_u8_S", [])
                 r = [b.run([x], 1, lambda *_: None)[0] for x in (j, j, dict(j, no_cache=True))]

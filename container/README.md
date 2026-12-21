@@ -134,22 +134,21 @@ worker가 비정상 종료하면 docker가 세 번까지 다시 띄운다. 그�
 
 ## 검증 결과
 
-`results/vitis_container_verification.json`에 검사별 원자료가 있다. `container: false`인 항목은 worker를 컨테이너가 아니라 작업 컨테이너의
-프로세스로 띄워 잰 것이므로 격리를 증명하지 않는다.
-
-2026-12-21, 이미지와 컨테이너 없이 잰 결과(worker는 작업 컨테이너의 프로세스, 설치본은 원래 위치):
+2026-12-21, 실제 worker 컨테이너. 설치본을 옮긴 뒤 작업 컨테이너에 `/root/Xilinx`가 없는 상태에서 쟀다. 검사별 원자료는
+`results/vitis_container_verification.json`과 `results/vitis_container_gate.json`에 있다(이동 전 기록은 커밋 `2711a48`).
 
 | 검사 | 결과 |
 |---|---|
-| 기존 캐시 키 | phaseorder 13,873개 전부 로컬·큐 모드에서 원래 키로 찾아짐 |
-| `reproduce.py --vitis`, 큐 | 10개 조건 모두 일치, MISMATCH 0 |
-| 로컬 기준값과 큐 | impl, direct backend, clang IR, IR 해시 4건 모두 일치 |
-| 테스트, 로컬과 큐 각각 | phaseorder 13, gates 75 통과. worker 테스트 13 통과 |
-| 장애 | 메모리 부족(opt 단독, hook, csynth), 디스크, worker 없음, 작업 파일 오류: 모두 1초 안에 보고, 새 캐시 0. 없는 패스는 `opt_fail` |
-| csynth 도중 worker 강제 종료 | 1.5초 뒤 보고, 새 캐시 0 |
-| 제한 시간 / 클라이언트 강제 종료 | 0.1초 / 0.5초 뒤 남은 프로세스 0 |
-| 자원 상한 | 30 + 30개를 넣어 최대 24 + 8개, 48코어. config 변경은 재시작 없이 적용 |
-| Host 스크립트 | 가짜 docker와 가짜 설치본으로 시작·중지, 관문 거부, 이동·복구·재이동 확인 |
+| `reproduce.py --vitis`의 10개 조건 | 모두 일치, MISMATCH 0. 이동 전에도 같음 |
+| 로컬 기준값 4건 | impl(LUT 4533, FF 7195, DSP 20, BRAM 0), direct backend 3건, clang IR 3건, IR 해시 3건 모두 일치 |
+| 기존 캐시 | phaseorder 4건, direct 4건 모두 적중, 새 작업 0. worker가 없어도 같음. 13,873개의 키가 그대로임을 확인 |
+| 테스트 | phaseorder 13, gates 75, worker 13 통과(이동 전 로컬, 이동 후 큐) |
+| 격리 | Vitis·소스 쓰기 실패, 네트워크 없음, docker.sock 없음, 자격 증명 파일 없음 |
+| 자원 상한 | 30 + 30개를 넣어 최대 24 + 8개, 48코어, 9.3 GB. config 변경은 재시작 없이 적용, 잘못된 파일은 무시 |
+| 장애 7가지 | 문제 발생 뒤 2초 안에 `env_fail`(direct는 `error`), 새 캐시 0. 없는 패스는 `opt_fail` |
+| 제한 시간 / 클라이언트 강제 종료 | 0.1초 안 / 0.3초 뒤 남은 프로세스 0 |
+| 이동 후 로컬 모드 | `VITIS_EXEC=queue`를 알려 주는 오류로 멈춤 |
+| 이미지 | 약 270~280 MB(빌드 출력) |
+| 관문 전 이동 | 거부됨 |
 
-아직 확인하지 못한 것(위 "Host에서 할 일"로 확인한다): 이미지 빌드와 크기, 이미지 안에서 Vitis 실행, 두 컨테이너 사이의 flock, 격리 5항목,
-실제 설치본 이동, 이동 후의 모든 검사.
+첫 이미지에는 `en_US.UTF-8` 로캘이 없어 `vitis-run`이 시작하자마자 종료되었다. 로캘을 이미지에 넣었고, 없으면 worker가 시작을 거부한다.
