@@ -53,6 +53,37 @@ def hypervolume(P, ref) -> float:
     return hv
 
 
+def hv_exact(P, ref) -> float:
+    """Exact HV in any dimension by exclusive contributions (WFG, While et al. 2012); hv2d at two objectives. Same value
+    as hypervolume() but usable for the few hundred points per kernel of nsga2.seed.yaml Gate 4 (d <= 5)."""
+    P = pareto_front([p for p in P if all(x < r for x, r in zip(p, ref))])
+    return _wfg(P, tuple(ref))
+
+
+def _wfg(F, ref) -> float:
+    """F: mutually nondominated points inside the reference box."""
+    if not F:
+        return 0.0
+    if len(ref) == 1:
+        return ref[0] - min(p[0] for p in F)
+    if len(ref) == 2:
+        return hv2d(F, ref)
+    F = sorted(F, key=lambda p: p[-1], reverse=True)       # worst last objective first: limited sets lose an objective
+    return sum(_exclusive(p, F[i + 1:], ref) for i, p in enumerate(F))
+
+
+def _exclusive(p, others, ref) -> float:
+    box = math.prod(r - x for x, r in zip(p, ref))
+    return box - _wfg(pareto_front([tuple(map(max, p, q)) for q in others]), ref) if others else box
+
+
+def hv_gain(p, front, ref) -> float:
+    """HV(front + p) - HV(front); 0 for a point outside the reference box or weakly dominated by the front."""
+    if any(x >= r for x, r in zip(p, ref)) or any(all(a <= b for a, b in zip(q, p)) for q in front):
+        return 0.0
+    return _exclusive(tuple(p), [q for q in front if all(x < r for x, r in zip(q, ref))], tuple(ref))
+
+
 def hvr(selected, oracle_points, ref) -> float:
     den = hypervolume(oracle_points, ref)
     return hypervolume(selected, ref) / den if den > 0 else float("nan")
