@@ -10,9 +10,10 @@ LLVM 패스의 순서와 선택이 Vitis HLS가 만드는 하드웨어를 바꾸
 | Q2 | 그 차이가 Vitis 백엔드를 지나도 남는가? | 일부만 남는다. 서로 다른 IR 48개가 결과 19개로 줄었다 | 8커널, 섞은 순서 6개 |
 | Q3 | 어떤 패스를 쓰는지보다 순서가 더 중요한가? | 아니다. 패스 선택이 더 중요하다 | 8 + 32커널 |
 | Q4 | 모든 커널에 맞는 패스 목록이 있는가? | latency에서는 없다 | 32커널, 130조건 |
-| Q5 | 커널 특징으로 처음 보는 커널에 쓸모 있는 패스 캐시를 고를 수 있는가? | 섞은 특징과 구별되지 않았다 | HLSyn만, 탐색적 분석 |
+| Q5 | 커널 특징으로 처음 보는 커널에 쓸모 있는 패스 캐시를 고를 수 있는가? | 분명하지 않다. 세 설정 모두 섞은 특징의 평균보다는 높았지만, HLSyn 안에서는 섞은 특징이 더 높은 경우가 있었고, 템플릿에서의 이득은 한 커널에서 나왔으며, 템플릿에서 HLSyn으로 옮기면 b = 2, 4에서 무작위 선택이 더 높았다 | HLSyn, 템플릿, 템플릿 → HLSyn. 탐색적 분석 |
+| Q6 | 커널마다 탐색하면 옮겨 온 캐시보다 나은가? | HLSyn에서는 그렇고 템플릿에서는 아니다. NSGA-II가 같은 예산의 무작위 집합보다 나은지는 한 커널에 달렸다 | 24커널, 커널당 평가 200회, 시드 1개. 탐색적 분석 |
 
-아직 확인하지 않은 것은 반복 측정의 잡음, 템플릿 32커널 사이의 전이, 템플릿에서 HLSyn으로의 전이입니다. [진행 상황](#진행-상황)을 보세요.
+같은 서버에서 반복 측정한 값은 모두 같았습니다(120건, 잡음 없음). 아직 확인하지 않은 것은 csynth 면적의 차이가 Vivado 구현 뒤에도 남는지, 탐색이 시드에 따라 얼마나 달라지는지, 그리고 pragma로 최적화한 설계입니다. [진행 상황](#진행-상황)을 보세요.
 
 ## 1. 재현 방법
 
@@ -27,7 +28,19 @@ git clone https://github.com/kevinlim17/hw-rapo.git && cd hw-rapo
 python3 reproduce.py
 ```
 
-2절에 적은 수치를 `results/*.json`에서 다시 계산해 한 줄마다 `ok` 또는 `MISMATCH`를 출력합니다. Q5는 실험 코드를 전혀 쓰지 않는 별도 검산기도 돌립니다. 점수 115,200개와 캐시의 제안 목록을 정확 산술로 다시 만들고, 대상과 같은 계열의 커널이 학습에 쓰이지 않았는지 확인합니다.
+2절의 Q1~Q5(HLSyn 내부) 수치를 `results/*.json`에서 다시 계산해 한 줄마다 `ok` 또는 `MISMATCH`를 출력합니다. Q5는 실험 코드를 전혀 쓰지 않는 별도 검산기도 돌립니다. 점수 115,200개와 캐시의 제안 목록을 정확 산술로 다시 만들고, 대상과 같은 계열의 커널이 학습에 쓰이지 않았는지 확인합니다.
+
+템플릿 전이, 교차 전이, NSGA-II gate의 결과에는 각각 검산기가 있습니다. 이 검산기들도 채점 코드를 쓰지 않습니다. 결과 파일에 원자료의 절대 경로가 적혀 있으므로 저장소가 `/root/vitis`에 있어야 합니다.
+
+```bash
+cd /root/vitis/gates
+python3 experiments/acceptance/check.py --skip-slow       # transfer.seed.yaml의 완료 조건 8개
+for v in t2_e3 t3_cross n1_cache_select n2_set_search n3_warm_start n4_objectives; do
+  python3 experiments/$v/verify.py                        # 각각 10초 이내
+done
+```
+
+2026-12-22에 완료 조건 8개가 모두 만족되었고, 검산기도 모두 종료 코드 0으로 끝났습니다(최대 오차 6e-15).
 
 ### B. 핵심 조건 10개 다시 합성하기 (Vitis 필요, 10 worker로 약 3분)
 
@@ -35,9 +48,12 @@ python3 reproduce.py
 python3 reproduce.py --vitis 10
 ```
 
-캐시를 쓰지 않으므로 모두 새로 합성하고 RTL 시뮬레이션합니다. latency, LUT, FF, DSP, BRAM을 저장된 값과 비교하며, 정확히 일치해야 합니다. 2026-12-18에 원래 서버에서 10개가 모두 일치했습니다. 빈 캐시에서 다시 잰 `experiment_order.py`의 72건도 모두 일치했습니다. 다른 컴퓨터에서는 해 보지 않았습니다.
+캐시를 쓰지 않으므로 모두 새로 합성하고 RTL 시뮬레이션합니다. latency, LUT, FF, DSP, BRAM을 저장된 값과 비교하며, 정확히 일치해야 합니다. 2026-12-18에 원래 서버에서 10개가 모두 일치했습니다. 빈 캐시에서 다시 잰 `experiment_order.py`의 72건도 모두 일치했습니다. 2026-12-21에는 Vitis를 별도 worker 컨테이너로 옮긴 뒤(아래) 10개가 다시 모두 일치했습니다. 다른 컴퓨터에서는 해 보지 않았습니다.
 
-Vitis가 `/root/Xilinx/Vitis/2024.2`에 없으면 `PHASEORDER_VITIS`에 설치 경로를 지정하세요.
+Vitis를 실행하는 방법은 두 가지입니다.
+
+- **로컬**(기본값): 같은 컨테이너에 Vitis가 있습니다. `/root/Xilinx/Vitis/2024.2`에 없으면 `PHASEORDER_VITIS`에 설치 경로를 지정하세요.
+- **worker 컨테이너**: 네트워크가 없는 컨테이너에서 Vitis를 실행하고, 작업은 공유 디렉터리로 주고받습니다. 합성하는 모든 셸에서 `VITIS_EXEC=queue`를 지정하고 Host에서 worker를 띄우세요. `python3 container/vitis_exec.py status`로 worker가 떠 있는지 볼 수 있습니다. 설정, 자원 상한, 검증 결과는 [container/README.md](container/README.md)에 있습니다. 원래 서버는 2026-12-21부터 이 방식을 씁니다.
 
 ### C. 전체 측정 반복하기
 
@@ -74,8 +90,17 @@ done
 ```bash
 git clone https://github.com/kevinlim17/hw-rapo.git /root/vitis
 bash /root/vitis/gates/experiments/t1_hlsyn_internal/run.sh       # 약 1분: 평가, 검산, 보고서 생성
-cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 42개, 약 1분, 합성 없음
+cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 75개, 약 1분, 합성 없음. worker를 쓰면 VITIS_EXEC=queue 지정
 ```
+
+템플릿 전이와 교차 전이(Q5), NSGA-II gate(Q6)는 다시 합성합니다. 아래 스크립트는 모두 중단했다가 다시 실행할 수 있고, 끝난 작업은 건너뛰며, 결과를 `/root/vitis/results`에 씁니다. 전이 단계의 순서와 명령은 [gates/HANDOFF.md](gates/HANDOFF.md)에 있습니다.
+
+| 단계 | 명령 (`/root/vitis/gates`에서) | 새 실행 |
+|---|---|---|
+| 선행 gate G0, G-noise, G-proxy | `./run_gate.sh g0 24`, `g3 24`, `g2 24` | 354, 120, 640건 |
+| 템플릿 사이의 전이 (E3) | `./run_gate.sh e3 24` 다음 `experiments/t2_e3/run.sh` | 2,386건 |
+| 템플릿 → HLSyn | `experiments/t3_cross/run.sh 24` | 565건 |
+| NSGA-II Gate 1~4 | `experiments/n1_cache_select/run.sh 24` 다음 `n2_set_search`, `n3_warm_start`, `n4_objectives` | Gate 2 평가 9,600회, Gate 3 4,800회, Gate 4 600회 |
 
 ## 2. 질문별 검증 방법과 결과
 
@@ -109,7 +134,7 @@ cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 42
 - **검증:** 130개 조건마다 32커널의 latency / 기준값을 기하평균했습니다. 모든 커널에 같은 조건을 쓸 때의 최선과 커널마다 고를 때의 최선을 비교했습니다. 실패한 실행은 1로 셌습니다.
 - **결과:** 같은 조건을 쓰면 최선이 1.000으로 이득이 없고, 커널마다 고르면 0.956입니다. latency가 1% 이상 줄어든 커널은 32개 중 7개입니다. `-loop-rotate` 하나의 latency 변화는 `gemm-blocked`에서 −59%, `heat-3d`에서 +83%입니다(`heat-3d`는 추정치).
 
-### Q5. 커널 특징은 섞은 특징과 구별되지 않았다
+### Q5. 커널 특징이 섞은 특징보다 분명히 낫지는 않았다
 
 - **검증:** 대상 커널의 계열을 통째로 빼고, 나머지 커널에서 좋았던 패스 목록으로 캐시를 만듭니다. 거기서 b = 1, 2, 4개를 제안하고 이미 잰 값으로 채점합니다. **대조 실행**은 커널마다 다른 커널의 특징 벡터를 주고 나머지는 똑같이 합니다. 특징에 쓸모 있는 정보가 있다면 실제 특징이 대조 실행보다 높아야 합니다.
 - **점수:** HVR. 제안한 후보와 baseline이 덮는 넓이(hypervolume)를, 잰 조건 130개 전체가 덮는 넓이로 나눈 값입니다. 1이면 잰 조건 중 최선의 이득을 모두 회복한 것입니다.
@@ -125,7 +150,44 @@ cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 42
 
 32커널 전체 평균에서는 b = 1, 2, 4일 때 대조 실행 30회 중 8, 10, 11회가 HW 특징 캐시와 같거나 더 높았습니다. 결과가 같은 조건을 하나로 합치면 b = 4에서 HW 특징 캐시가 0.906으로 오르지만, 대조 실행도 0.890으로 함께 오릅니다.
 
-이 분석은 **탐색적**입니다. HLSyn 측정값을 본 뒤에 설계했기 때문입니다. 합격선은 두지 않았습니다. 모든 방법, 두 정렬 규칙, 계열별 값, 두 번째 참조점의 결과는 [TRANSFER_REPORT.md](results/TRANSFER_REPORT.md)에 있습니다.
+같은 검증을 새로 합성해 두 설정에서 더 했습니다. 하나는 8계열 템플릿 32커널 사이의 전이(E3, 2,386건. 개선 여지가 있는 커널은 4계열 11개)이고, 다른 하나는 템플릿에서 HLSyn으로의 전이(새 실행 565건. 캐시는 템플릿으로 만들고 대상은 HLSyn 커널)입니다. 개선 여지가 있는 커널의 계열 평균입니다.
+
+| 설정 | 방법 | b = 1 | b = 4 |
+|---|---|---|---|
+| 템플릿 (E3) | 무작위 선택 | 0.756 (0.721~0.877) | 0.826 (0.734~0.992) |
+| | 특징 없는 공통 캐시 | 0.908 | 0.911 |
+| | HW 특징 캐시, 최근접 정렬 | 0.965 | 0.968 |
+| | 대조: 섞은 HW 특징 | 0.863 (0.724~0.919) | 0.884 (0.725~0.968) |
+| 템플릿 → HLSyn | 무작위 선택 | 0.818 (0.785~0.855) | 0.949 (0.941~0.964) |
+| | 특징 없는 공통 캐시 | 0.806 | 0.806 |
+| | HW 특징 캐시, 최근접 정렬 | 0.822 | 0.829 |
+| | 대조: 섞은 HW 특징 | 0.772 (0.752~0.806) | 0.788 (0.753~0.829) |
+
+- 템플릿 안에서는 HW 특징 캐시가 가장 높지만, 공통 캐시와의 차이는 한 커널(`tpl_gemv_u32_S`)에서만 나옵니다.
+- 템플릿에서 HLSyn으로 옮기면 캐시가 대부분 조건 하나만 제안하므로 b = 2, 4에서 무작위 선택이 더 높습니다.
+
+이 분석은 **탐색적**입니다. HLSyn 측정값을 본 뒤에 설계했기 때문입니다. 합격선은 두지 않았습니다. 모든 방법, 두 정렬 규칙, 계열별 값, 순서를 저장한 캐시와 집합만 저장한 캐시의 비교, 두 번째 참조점의 결과는 [TRANSFER_REPORT.md](results/TRANSFER_REPORT.md)에 있습니다.
+
+### Q6. 커널별 탐색은 HLSyn에서는 캐시보다 낫고 템플릿에서는 아니다
+
+- **검증:** 개선 여지가 있는 24커널(HLSyn 13, 템플릿 11)에서 커널마다 평가 200회로 패스 집합을 찾고, HW 특징 캐시(b = 4) 및 무작위 집합 200개와 비교합니다.
+  - 유전자는 패스 37개 각각을 넣는지 여부입니다. 36개는 기준 8커널에서 모두 정상으로 끝났고, `-instcombine`은 `sha`에서 csynth가 실패하지만 더했습니다. 순서는 `-O2`를 따릅니다.
+  - 탐색은 개체 20, 세대 10의 NSGA-II입니다. 무작위로 시작하거나(cold) 캐시의 제안으로 시작합니다(warm).
+  - 점수는 그 커널에서 잰 모든 측정에 대한 HVR입니다.
+- **결과:** 평가 200회 뒤의 계열 평균입니다.
+
+| 커널 | 캐시, b = 4 | 무작위 집합 | NSGA-II, cold | NSGA-II, warm |
+|---|---|---|---|---|
+| HLSyn (13) | 0.770 | 0.978 | 0.934 | 0.934 |
+| 템플릿 (11) | 0.968 | 0.935 | 0.935 | 0.935 |
+
+- 두 줄 모두 한 커널이 결과를 가릅니다.
+  - HLSyn에서 무작위 집합이 앞서는 것은 `hlsyn-aes` 때문입니다(무작위 0.997, NSGA-II 0.549). 이 커널을 빼면 NSGA-II가 0.989 대 0.975로 앞섭니다.
+  - 템플릿에서 캐시가 앞서는 것은 `tpl_gemv_u32_S` 때문입니다. 캐시는 여기서 `-O2`/`-O3`를 제안하는데, 37개 패스 유전자로는 이를 표현할 수 없습니다.
+- warm start는 처음 평가에서만 차이를 냈고(평가 20회 뒤 HLSyn 0.916 대 0.911) 최종 결과는 바꾸지 않았습니다.
+- 면적을 LUT, FF, DSP, BRAM과 latency로 나눈 5목적 탐색은 파일럿 3커널에서 2목적 탐색과 같은 결과(0.984)를 냈습니다.
+
+시드는 하나만 썼고, gate와 대상 커널 모두 전이 결과를 본 뒤에 정했습니다. 자세한 내용은 [NSGA2_REPORT.md](results/NSGA2_REPORT.md), 설계는 [nsga2.seed.yaml](results/nsga2.seed.yaml)에 있습니다.
 
 ## 3. 실험 환경
 
@@ -136,7 +198,7 @@ cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 42
 | 패스 표기 | legacy pass manager (`-passes=gvn`이 아니라 `-gvn`) |
 | FPGA와 클럭 | Arty A7-100, `xc7a100tcsg324-1`, 10 ns |
 | 면적 계산에 쓴 용량 | LUT 63,400, FF 126,800, DSP 240, BRAM_18K 270 |
-| OS | Docker 컨테이너의 Ubuntu 22.04.5 (호스트 커널 5.4) |
+| OS | Docker 컨테이너의 Ubuntu 22.04.5 (호스트 커널 5.4). 2026-12-21부터 Vitis는 두 번째 컨테이너(worker)에서 실행 |
 | 서버 | Xeon Gold 6240R, 논리 코어 96개, RAM 251 GB |
 | Python | 3.14.6. 코드는 3.10 이상을 대상으로 하며 표준 라이브러리만 사용 |
 
@@ -215,6 +277,9 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 - 커널에 pragma가 없으므로 pragma로 최적화한 설계에는 적용할 수 없습니다.
 - Q5에서 개선 여지가 있는 커널은 13개뿐이라 한두 커널이 평균을 크게 움직일 수 있습니다.
 - HLSyn 본 측정에서 csynth의 latency는 co-simulation과 최대 7.4% 달랐습니다. 따라서 csynth만 잰 커널의 작은 차이는 확정된 것이 아닙니다.
+- 반복 측정은 모두 같았지만(G-noise: 12커널 × 순서 2개 × 5회, 캐시 우회), 한 서버에서 같은 시기에 잰 값입니다.
+- NSGA-II 탐색은 시드가 하나라 시드에 따른 변동을 모릅니다.
+- 면적은 사용률의 합이며 장치 용량을 넘는지 따지지 않습니다. `hlsyn-aes`는 측정 729건 모두에서 장치 LUT의 6.3~8.6배를 써 장치에 들어가는 조건이 없지만, 다른 커널과 똑같이 채점됩니다.
 
 ## 진행 상황
 
@@ -222,10 +287,14 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 |---|---|---|
 | 0 | 측정 어댑터 수정과 확인 | 완료 |
 | 1 | HLSyn 내부 전이 | 완료 (Q5) |
-| 2 | 패스 수용 여부, 재현성, 잡음, 대리 평가기와의 일치도 | 예정 |
-| 3 | 템플릿 32커널 사이의 전이, 순서를 저장한 캐시와 집합만 저장한 캐시의 비교 | 예정 |
-| 4 | 템플릿에서 HLSyn으로의 전이 | 예정 |
-| 5 | 최종 보고서 | 예정 |
+| 2 | 패스 수용 여부, 재현성, 잡음, 대리 평가기와의 일치도 | 완료 (2026-12-18), [gates.md](gates/common/report_notes/gates.md) |
+| 3 | 템플릿 32커널 사이의 전이, 순서를 저장한 캐시와 집합만 저장한 캐시의 비교 | 완료 (2026-12-18, Q5) |
+| 4 | 템플릿에서 HLSyn으로의 전이 | 완료 (2026-12-18, Q5) |
+| 5 | 전이 보고서, `transfer.seed.yaml`의 완료 조건 8개 | 완료 (2026-12-18) |
+| 6 | NSGA-II Gate 1~4: 캐시 후보 정렬, 커널별 탐색, warm start, 5목적 | 완료 (2026-12-21, Q6) |
+| 7 | 별도 worker 컨테이너에서 Vitis 실행 | 완료 (2026-12-21), [container/README.md](container/README.md) |
+
+다음 실험은 아직 정하지 않았습니다.
 
 ## 파일
 
@@ -233,10 +302,14 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 |---|---|
 | `reproduce.py` | 2절의 모든 수치를 검증 |
 | `code/phaseorder/` | 측정 도구, 커널, 실험 스크립트 ([사용법](code/phaseorder/README.md), 영어) |
-| `gates/` | 전이 실험과 테스트 ([README](gates/README.md), [인계 문서](gates/HANDOFF.md)) |
+| `gates/` | 전이 실험, NSGA-II gate와 테스트 ([README](gates/README.md), [인계 문서](gates/HANDOFF.md)) |
+| `container/` | Vitis worker 컨테이너: 큐 클라이언트, worker, 이미지, 검증 ([README](container/README.md)) |
 | `results/*_results.json` | 측정 원자료. 실행 한 건이 한 레코드 |
-| `results/transfer_hlsyn_internal.json` | Q5의 특징, 제안 목록, 점수 |
-| `results/*.md` | 상세 보고서: [패스 순서](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [전이](results/TRANSFER_REPORT.md) |
+| `results/transfer_hlsyn_internal.json` | HLSyn 내부 Q5의 특징, 제안 목록, 점수 |
+| `results/transfer_{e3,cross}*.json[l]` | 템플릿 내부와 템플릿 → HLSyn의 Q5 점수와 새 측정 |
+| `results/nsga2_gate{1,2,3,4}*.json[l]` | Q6: gate별 점수와 측정 |
+| `results/*.seed.yaml` | 각 실험이 따른 명세 |
+| `results/*.md` | 상세 보고서: [패스 순서](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [전이](results/TRANSFER_REPORT.md), [NSGA-II](results/NSGA2_REPORT.md) |
 
 Vitis 설치 파일, 측정 캐시와 실행 로그, 벤치마크의 원본 저장소는 넣지 않았습니다.
 
