@@ -48,6 +48,10 @@ constraints:
   memory는 패스 탓이 아닌 실패로 결과에 남기지 않고 다시 측정한다. disk 상태(worker는 여유가 3 GB 미만이면 작업을 시작하지 않는다,
   container/worker.py:390)를 받으면 드라이버는 새 작업을 내지 않고 그 측정을 결과에 남기지 않은 채 0이 아닌 종료 코드로 끝나며,
   여유가 3 GB 이상이 된 뒤 다시 실행하면 이어서 돈다.'
+- '잘린 JSONL: r3 드라이버는 시작할 때 자기 결과 JSONL을 읽어, 줄바꿈으로 끝나지 않거나 파싱되지 않는 마지막 줄은 중단의 흔적으로 보고
+  <파일>.torn으로 옮겨 둔 뒤(지우지 않는다) 그 측정을 다시 낸다(ok는 캐시에서 돌아온다). 마지막이 아닌 줄이 파싱되지 않으면 손상으로 보고
+  아무것도 쓰지 않은 채 0이 아닌 종료 코드로 끝난다. 각 r3 verify.py는 파싱되지 않는 줄이 하나라도 있으면 실패한다. 공용
+  gates/common/results_io.py의 read_jsonl(파싱되지 않는 줄을 말없이 버림, :20)은 바꾸지 않고 이 규칙은 r3 코드에만 적용한다.'
 - '공통 검산 규칙: (a) C4, C2, C1, N2, 파일럿의 결과 JSON은 c3_sha256(results/c3_feasible.json의 sha256)을 담고 그 값이
   현재 파일과 같다. (b) 각 gates/experiments/r3_*/verify.py는 합성 없이 결과 JSON, 캐시, 측정 JSONL만 읽고 600초 안에 종료
   코드 0으로 끝나며 (a)를 검사한다. (c) 여지 커널 = baseline HVR ≤ 0.999(HEADROOM, gates/common/transfer.py:27, 219-220)인
