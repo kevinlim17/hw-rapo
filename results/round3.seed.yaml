@@ -31,21 +31,27 @@ brownfield_context:
   existing_dependencies: []
 constraints:
 - '환경과 측정 규칙은 transfer.seed.yaml v1.4.0과 nsga2.seed.yaml v1.5.0을 따른다: Vitis HLS 2024.2,
-  xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 opt, 조건당 3,600초, 면적 = LUT/63400+FF/126800+DSP/240+BRAM/270,
+  xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 opt, 조건당 3,600초(impl 작업은 5,400초, VG_IMPL_TIMEOUT_S. 넘으면 timeout이며 queue 모드에서 캐시하지 않음), 면적 = LUT/63400+FF/126800+DSP/240+BRAM/270,
   주 참조점 (1.1, 1.1) x baseline, 측정 재사용 규칙, 실패 분류.'
 - Vitis 도구는 container/vitis_exec.py(gates에서는 config.run_tool)로만, VITIS_EXEC=queue로
   실행한다. container/tool_identity.json과 container/worker.json은 바꾸지 않는다. 임시 파일은 /root/vitis/logs/vitis-queue/tmp에
   두고 직접 지운다.
 - 작업은 /root/vitis-worktrees/<작업 이름> worktree에서 하고 logs는 /root/vitis/logs/worktrees/<이름>으로
   연결한다. 커밋 메시지에 Claude Co-Authored-By 줄을 넣지 않고, 브랜치마다 push 전에 사용자에게 묻는다.
-- 디스크 여유가 3 GB 미만이면 새 실행을 시작하지 않는다. run마다 지금처럼 정리하고 impl 프로젝트는 끝나면 지운다. 동시에 도는 실험은
-  24 worker를 작업당 실측 시간에 비례해 나눈다(nsga2 v1.3.0 규칙).
+- 디스크 여유가 3 GB 미만이면 새 실행을 시작하지 않는다. 작업마다 프로젝트 디렉터리를 지운다(vitis_direct는 작업이 끝나면
+  projdir 삭제, gates/common/vitis_direct.py:209. phaseorder는 keep_project 없이 실행해 작업 디렉터리 삭제, code/phaseorder/phaseorder/core.py:352).
+  동시에 도는 실험은 24 worker를 batch마다 (실험별 작업 수 × 이미 잰 작업당 평균 시간, 캐시가 아닌 실행만)에 비례해 나눈다(nsga2.seed.yaml
+  v1.3.0 문구).
 - '중단과 재개: 각 실험 드라이버는 중단 뒤 다시 실행하면 끝난 측정을 캐시에서 재사용하고 남은 것만 큐에 낸다. queue 모드는 timeout,
   csynth_fail, opt_fail, crash를 캐시하지 않으므로 다시 부르면 다시 돌며, env_fail, worker_lost, memory, disk는 패스 탓이
   아닌 실패로 다시 측정한다.'
 - '실행 순서: C3를 먼저 끝내 채점 규칙을 고정한 뒤, pragma 파일럿과 C4, C2, C1, N2를 함께 돌린다. C4, C2, C1, N2, 파일럿의 결과
-  JSON은 c3_sha256(results/c3_feasible.json의 sha256)을 담는다. pragma의 전체/축소 측정은 이 Seed 범위 밖이며 사용자가 파일럿
-  수치를 본 뒤 판 올림으로 정한다.'
+  JSON은 c3_sha256(results/c3_feasible.json의 sha256)을 담는다. c3_feasible.json은 한 번만 쓴다. 바뀌면 c3_sha256이 다른 결과는
+  검산기에서 실패하고, 합성 없이 캐시와 측정 JSONL로 다시 채점한다. C2의 새 실행은 고정된 C3 규칙으로 채점한다. 분모 전면은 round3
+  이전 측정(round3_prework.md5에 든 결과 파일의 점)으로 고정하며, C2, C1, N2의 새 점은 분모를 바꾸지 않고 각 실험은 고정 분모 + 자기
+  새 점으로 HVR을 보고한다. pragma의 전체/축소 측정은 이 Seed 범위 밖이다. 이 Seed는 파일럿 예상치가 ROUND3_REPORT.md의 ''남은
+  결정'' 절에 있고 파일럿 21커널 밖의 pragma level 실행이 없을 때 끝나며, 사용자가 파일럿 수치를 본 뒤 내린 전체/축소 결정은 다음
+  판(v1.1.0)의 metadata.changes에 기록한다(nsga2.seed.yaml 선례).'
 - 보고는 비교 수치만 낸다. 합격선, Go/Pivot/Stop 판정을 보고서에 쓰지 않는다. 모든 분석은 결과를 본 뒤 설계했으므로 탐색적으로 표시한다.
   기존 보고서(NSGA2_REPORT.md, TRANSFER_REPORT.md 등)는 바꾸지 않고 ROUND3_REPORT.md를 새로 만든다.
 - pragma × 패스 공동 탐색은 범위 밖이다. pragma는 고정 조건이다.
@@ -69,8 +75,8 @@ constraints:
   HLSYN_FAMILIES 13개). baseline이 실패해도 바꾸지 않고 보고한다. hlsyn-aes는 비용 측정에만 쓰고 표에서는 C3 규칙으로
   뺀다. hlsyn-symm은 쓰지 않는다.'
 - '파일럿 조건(커널당 29개, L0 기존 측정과 같은 어휘): HLSyn은 baseline, 단독 패스 11개, -O2(O2-expanded), 섞은 순서 6개,
-  순서쌍 110개 중 시드 20260930으로 고른 10개(nohook은 제외). 템플릿은 BASE, O1, O2, O3, R01~R64 중 시드 20260930으로 고른
-  25개. 실행 수 = 21커널 × 3 level × 29 = 1,827. 전체 집합은 level당 HLSyn 130, 템플릿 68조건이다.'
+  순서쌍 110개 중 시드 20260930으로 고른 10개(nohook은 제외). 템플릿은 BASE, O1, O2, O3 고정 4개와 R01~R64 중
+  시드 20260930으로 고른 25개를 더한 29개. 실행 수 = 21커널 × 3 level × 29 = 1,827. 전체 집합은 level당 HLSyn 130, 템플릿 68조건이다.'
 - '비용 예측: 파일럿은 조건 종류(HLSyn: baseline, 단독, -O2, 섞은 순서, 순서쌍; 템플릿: BASE, O, R) × level마다 실행 수, 합성
   시간 중앙값(초), 실행당 남는 디스크 중앙값, 실행 중 최대 작업 디스크, 실패율을 기록한다. 어떤 조건 집합 S의 예상 벽시계 =
   Σ_(종류, level) n_S(종류, level) × 중앙값 초 / 24, 예상 디스크 = Σ n_S × 남는 디스크 중앙값 + 24 × 최대 작업 디스크. 이름
@@ -101,9 +107,10 @@ acceptance_criteria:
     `python3 gates/experiments/r3_c3_feasible/verify.py`가 종료 코드 0으로 끝난다.'
   semantic_ac_key: ac_bf0bcd1534d18753
 - description: 'C4 impl 점검 결과가 있다: results/impl_check.json에 gemv(O2, 유전자 최선, baseline),
-    fir_M/S(724/732 LUT 점), syrk_u32_S(764/772), stencil-2d/3d·2mm·nw·mvt(baseline,
+    fir_u32_M(724/732 LUT 점), fir_u32_S(724/731 LUT 점, 732 점 포함), syrk_u32_S(764/772), stencil-2d/3d·2mm·nw·mvt(baseline,
     면적 최소, latency 최소, 무릎점 = baseline 정규화 (면적, latency)에서 원점 유클리드 거리 최소)의 각 점을 Vivado
-    impl로 2회 잰 값이 있고, csynth 면적 차이의 부호가 impl에서 유지된 비율과 impl 면적으로 다시 계산한 HVR이 보고되며,
+    impl로 2회 잰 값이 있고, csynth 면적 차이가 0이 아닌 점 쌍마다 impl 면적(2회 평균) 차이를 유지,
+    뒤집힘, 동점(impl 차이의 크기가 두 점의 2회 측정 차 중 큰 값 이하)으로 나눈 세 수와 유지 비율과 impl 면적으로 다시 계산한 HVR이 보고되며,
     c3_sha256이 현재 c3_feasible.json과 같고, `python3 gates/experiments/r3_c4_impl/verify.py`가 종료 코드 0으로 끝난다.'
   semantic_ac_key: ac_6c69a8838519305a
 - description: 'C2 다중 시드 결과가 있다: results/seeds_stencil.json에 hlsyn-stencil-2d, hlsyn-stencil-3d의
@@ -113,7 +120,8 @@ acceptance_criteria:
   semantic_ac_key: ac_c860208b0a726caf
 - description: 'C1 유전자 범위 탐침 결과가 있다: results/genome_probe.json에 tpl_gemv_u32_S, tpl_fir_u32_M,
     tpl_fir_u32_S, tpl_syrk_u32_S의 (1) O2-expanded 평면 목록, (2) 변환된 33패스 집합과 빠진 패스를
-    하나씩 더한 집합의 측정이 있고, 이 둘로 캐시와 유전자 최선의 차이가 설명되지 않은 커널에만 (3) ddmin 결과가 있으며, c3_sha256이
+    하나씩 더한 집합의 측정이 있고, 커널마다 explained(= (1)이나 (2)의 어떤 집합이 그 커널의 E3 -O2 점보다 면적과 latency가 모두 크지 않음)와 그 집합 id(witness)가 있고,
+    explained가 거짓인 커널에만 (3) ddmin 결과가 있으며, c3_sha256이
     현재 c3_feasible.json과 같고, `python3 gates/experiments/r3_c1_genome/verify.py`가 종료 코드 0으로 끝난다.'
   semantic_ac_key: ac_79388b171fe647c4
 - description: 'N2 순서 순열 대조 결과가 있다: results/perm_control.json에 Gate 2 전면 집합마다 시드 20260930으로
@@ -137,18 +145,20 @@ acceptance_criteria:
     pragma_ 파일과 round3_prework*.md5는 제외)와 results/round3_prework_cache.md5(logs/phaseorder 캐시)에 대해
     `cd /root/vitis/results && md5sum -c --quiet round3_prework.md5`와 `cd /root/vitis/logs/phaseorder && md5sum -c
     --quiet /root/vitis/results/round3_prework_cache.md5`가 출력 없이 종료 코드 0을 내고 기존 transfer_prework*.md5 검사도
-    통과한다. (2) `cd /root/vitis/gates && python3 experiments/r3_acceptance/check.py`가 이 Seed의 완료 조건을 하나씩
-    PASS로 출력하고 종료 코드 0을 낸다. (3) `VITIS_EXEC=queue python3 -m unittest discover -s tests`(gates)와 `python3
-    /root/vitis/reproduce.py`가 통과한다. (4) 모든 실험이 끝난 뒤 각 드라이버를 다시 실행하면 새 queue 작업이 0개이고,
+    통과한다. (2) `cd /root/vitis/gates && python3 experiments/r3_acceptance/check.py`가 이 완료 조건을 뺀 나머지
+    완료 조건을 하나씩 PASS로 출력하고 종료 코드 0을 낸다. (3) `VITIS_EXEC=queue python3 -m unittest discover -s tests`(gates)와 `python3
+    /root/vitis/reproduce.py`가 통과한다(병합 전 worktree에서는 PHASEORDER_ROOT=<worktree>/code/phaseorder를 주고 그 worktree의
+    gates와 reproduce.py를 쓴다). (4) 모든 실험이 끝난 뒤 각 드라이버를 다시 실행하면 새 queue 작업이 0개이고,
     /root/vitis/logs/vitis-queue/tmp에 r3 작업 파일과 impl 프로젝트가 남아 있지 않다.'
   semantic_ac_key: ac_9fbcf2998f621c14
 - description: '보고가 끝났다: results/ROUND3_REPORT.md(한국어)에 C3, C4, C2, C1, N2, pragma
     파일럿의 비교 수치가 합격선이나 Go/Stop 판정 없이 ''탐색적'' 표시와 함께 있고, README.md와 README.ko.md의 Q
-    표와 2절에 결과가 반영되며, reproduce.py가 새로 인용한 수치를 검사한다.'
+    표와 2절에 결과가 반영되며, reproduce.py가 새로 인용한 수치를 검사하며, ROUND3_REPORT.md에 전체 집합의 예상 벽시계 시간과
+    디스크를 담은 ''남은 결정'' 절이 있다.'
   semantic_ac_key: ac_49c0e9fbe731dcbb
 ontology_schema:
   name: Round3Experiments
-  description: 'round3 실험의 대상, 조건, 측정, 채점. 세션에서 정한 요구를 정리한 것이다.'
+  description: 'round3 실험의 대상, 조건, 측정, 채점. 세션에서 정한 요구를 정리한 것이다. Seed, 실험, 보고서는 엔티티가 아니라 산출물이다.'
   fields:
   - name: Kernel
     field_type: object
@@ -161,7 +171,7 @@ ontology_schema:
   - name: Condition
     field_type: object
     description: '패스 조건. 묶음별 어휘(HLSyn 130: baseline, nohook, O2-expanded, 단독, 섞은 순서, 순서쌍; 템플릿 68: BASE,
-      O1~O3, R01~R64), 조건 종류, 파일럿 포함 여부, 패스 목록'
+      O1~O3, R01~R64), Gate 2 전면 집합(C4와 N2가 쓰는 조건), 조건 종류, 파일럿 포함 여부, 패스 목록'
     required: true
   - name: Measurement
     field_type: object
