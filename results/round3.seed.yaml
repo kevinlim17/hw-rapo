@@ -42,9 +42,19 @@ constraints:
   projdir 삭제, gates/common/vitis_direct.py:209. phaseorder는 keep_project 없이 실행해 작업 디렉터리 삭제, code/phaseorder/phaseorder/core.py:352).
   동시에 도는 실험은 24 worker를 batch마다 (실험별 작업 수 × 이미 잰 작업당 평균 시간, 캐시가 아닌 실행만)에 비례해 나눈다(nsga2.seed.yaml
   v1.3.0 문구).
-- '중단과 재개: 각 실험 드라이버는 중단 뒤 다시 실행하면 끝난 측정을 캐시에서 재사용하고 남은 것만 큐에 낸다. queue 모드는 timeout,
-  csynth_fail, opt_fail, crash를 캐시하지 않으므로 다시 부르면 다시 돌며, env_fail, worker_lost, memory, disk는 패스 탓이
-  아닌 실패로 다시 측정한다.'
+- '중단과 재개: 각 실험 드라이버는 중단 뒤 다시 실행하면 끝난 측정을 캐시에서 재사용하고 남은 것만 큐에 낸다. queue 모드는 ok와
+  cosim_mismatch만 캐시하므로(gates/common/vitis_direct.py:254, code/phaseorder/phaseorder/core.py:45) 드라이버는 자기 결과
+  JSONL에 timeout, csynth_fail, opt_fail, crash로 이미 기록된 측정을 최종 결과로 보고 다시 내지 않는다. env_fail, worker_lost,
+  memory는 패스 탓이 아닌 실패로 결과에 남기지 않고 다시 측정한다. disk 상태(worker는 여유가 3 GB 미만이면 작업을 시작하지 않는다,
+  container/worker.py:390)를 받으면 드라이버는 새 작업을 내지 않고 그 측정을 결과에 남기지 않은 채 0이 아닌 종료 코드로 끝나며,
+  여유가 3 GB 이상이 된 뒤 다시 실행하면 이어서 돈다.'
+- '공통 검산 규칙: (a) C4, C2, C1, N2, 파일럿의 결과 JSON은 c3_sha256(results/c3_feasible.json의 sha256)을 담고 그 값이
+  현재 파일과 같다. (b) 각 gates/experiments/r3_*/verify.py는 합성 없이 결과 JSON, 캐시, 측정 JSONL만 읽고 600초 안에 종료
+  코드 0으로 끝나며 (a)를 검사한다. (c) 여지 커널 = baseline HVR ≤ 0.999(HEADROOM, gates/common/transfer.py:27, 219-220)인
+  24개로 results/nsga2_gate2.json의 kernels 키와 같으며, c3_feasible.json에 room 목록으로 적는다. (d) 장치에 들어가는 점이
+  없는 커널 = 그 커널의 모든 ok 측정에서 max(LUT/63400, FF/126800, DSP/240, BRAM/270) > 1인 여지 커널이며, c3_feasible.json에
+  excluded 목록으로 적고 r3_c3 검산기가 측정에서 다시 계산한다(현재 hlsyn-aes 하나). (e) excluded 커널은 파일럿 비용 표에만
+  들고 C3, C4, C2, C1, N2, 파일럿의 수치 표에서는 모두 빠진다. (f) 단위 테스트는 discover 실행마다 1,800초 안에 끝난다.'
 - '실행 순서: C3를 먼저 끝내 채점 규칙을 고정한 뒤, pragma 파일럿과 C4, C2, C1, N2를 함께 돌린다. C4, C2, C1, N2, 파일럿의 결과
   JSON은 c3_sha256(results/c3_feasible.json의 sha256)을 담는다. c3_feasible.json은 한 번만 쓴다. 바뀌면 c3_sha256이 다른 결과는
   검산기에서 실패하고, 합성 없이 캐시와 측정 JSONL로 다시 채점한다. C2의 새 실행은 고정된 C3 규칙으로 채점한다. 분모 전면은 round3
@@ -72,8 +82,7 @@ constraints:
 - 'pragma 적용: 실행마다 각 대상 루프의 파이프라인 여부와 달성 II를 로그에서 기록한다. 적용되지 않은 실행도 측정점으로 두고 그 비율을
   level·조건별로 보고한다. 반복 수 64인 루프에서 낮은 적용 비율은 예상된 것으로 다룬다.'
 - '파일럿 커널: 계열 안 kernel id 정렬 첫 커널(gates/common/hls_kernels.py FAMILIES 8개, gates/common/transfer.py
-  HLSYN_FAMILIES 13개). baseline이 실패해도 바꾸지 않고 보고한다. hlsyn-aes는 비용 측정에만 쓰고 표에서는 C3 규칙으로
-  뺀다. hlsyn-symm은 쓰지 않는다.'
+  HLSYN_FAMILIES 13개). baseline이 실패해도 바꾸지 않고 보고한다. hlsyn-aes는 공통 검산 규칙 (e)를 따른다. hlsyn-symm은 쓰지 않는다.'
 - '파일럿 조건(커널당 29개, L0 기존 측정과 같은 어휘): HLSyn은 baseline, 단독 패스 11개, -O2(O2-expanded), 섞은 순서 6개,
   순서쌍 110개 중 시드 20260930으로 고른 10개(nohook은 제외). 템플릿은 BASE, O1, O2, O3 고정 4개와 R01~R64 중
   시드 20260930으로 고른 25개를 더한 29개. 실행 수 = 21커널 × 3 level × 29 = 1,827. 전체 집합은 level당 HLSyn 130, 템플릿 68조건이다.'
@@ -81,8 +90,7 @@ constraints:
   시간 중앙값(초), 실행당 남는 디스크 중앙값, 실행 중 최대 작업 디스크, 실패율을 기록한다. 어떤 조건 집합 S의 예상 벽시계 =
   Σ_(종류, level) n_S(종류, level) × 중앙값 초 / 24, 예상 디스크 = Σ n_S × 남는 디스크 중앙값 + 24 × 최대 작업 디스크. 이름
   붙인 축소 집합은 미리 정하지 않는다.'
-- 'C3: 자원별(LUT, FF, DSP, BRAM 각각) 사용률 ≤ 1인 점만 장치에 들어간다. 제약 표에서 들어가는 점이 없는 커널(24 여지
-  커널 중 hlsyn-aes)은 빼고 보조 표에 제약 없는 값을 둔다. ε-지배는 곱셈형 1%로, 보고 값은 ε-지배된 분모 전면 점의 비율과 커널별
+- 'C3: 자원별(LUT, FF, DSP, BRAM 각각) 사용률 ≤ 1인 점만 장치에 들어간다. 제약 표에서 공통 검산 규칙 (d)의 excluded 커널은 빼고 보조 표에 제약 없는 값을 둔다. ε-지배는 곱셈형 1%로, 보고 값은 ε-지배된 분모 전면 점의 비율과 커널별
   최선 절대 개선폭.'
 - C4/C2/C1/N2는 아래 감사 정의 원문을 따른다. C1의 유전자 확장 재탐색은 C4가 작은 면적 차이가 impl 뒤에도 남는다고 보일 때만 한다(이
   Seed 범위 밖). C6은 유전자를 넓힐 때만, C5 G1과 C7 G-motif는 하지 않으며, Gate B는 C2가 대신하고 GC/GD는 새
@@ -111,22 +119,19 @@ acceptance_criteria:
     면적 최소, latency 최소, 무릎점 = baseline 정규화 (면적, latency)에서 원점 유클리드 거리 최소)의 각 점을 Vivado
     impl로 2회 잰 값이 있고, csynth 면적 차이가 0이 아닌 점 쌍마다 impl 면적(2회 평균) 차이를 유지,
     뒤집힘, 동점(impl 차이의 크기가 두 점의 2회 측정 차 중 큰 값 이하)으로 나눈 세 수와 유지 비율과 impl 면적으로 다시 계산한 HVR이 보고되며,
-    c3_sha256이 현재 c3_feasible.json과 같고, `python3 gates/experiments/r3_c4_impl/verify.py`가 종료 코드 0으로 끝난다.'
+    공통 검산 규칙을 r3_c4_impl/verify.py로 통과한다.'
   semantic_ac_key: ac_6c69a8838519305a
 - description: 'C2 다중 시드 결과가 있다: results/seeds_stencil.json에 hlsyn-stencil-2d, hlsyn-stencil-3d의
     cold NSGA-II와 무작위 대조를 기존 시드 20260930과 새 시드 20260931~20260934(모두 5개)로 돌린 평가 20/50/100/200의
-    커널별 HVR, 시드별 (NSGA−무작위) 분포, 부호가 유지된 시드 수가 있고, c3_sha256이 현재 c3_feasible.json과 같으며,
-    `python3 gates/experiments/r3_c2_seeds/verify.py`가 종료 코드 0으로 끝난다.'
+    커널별 HVR, 시드별 (NSGA−무작위) 분포, 부호가 유지된 시드 수가 있고, 공통 검산 규칙을 r3_c2_seeds/verify.py로 통과한다.'
   semantic_ac_key: ac_c860208b0a726caf
 - description: 'C1 유전자 범위 탐침 결과가 있다: results/genome_probe.json에 tpl_gemv_u32_S, tpl_fir_u32_M,
     tpl_fir_u32_S, tpl_syrk_u32_S의 (1) O2-expanded 평면 목록, (2) 변환된 33패스 집합과 빠진 패스를
     하나씩 더한 집합의 측정이 있고, 커널마다 explained(= (1)이나 (2)의 어떤 집합이 그 커널의 E3 -O2 점보다 면적과 latency가 모두 크지 않음)와 그 집합 id(witness)가 있고,
-    explained가 거짓인 커널에만 (3) ddmin 결과가 있으며, c3_sha256이
-    현재 c3_feasible.json과 같고, `python3 gates/experiments/r3_c1_genome/verify.py`가 종료 코드 0으로 끝난다.'
+    explained가 거짓인 커널에만 (3) ddmin 결과가 있으며, 공통 검산 규칙을 r3_c1_genome/verify.py로 통과한다.'
   semantic_ac_key: ac_79388b171fe647c4
 - description: 'N2 순서 순열 대조 결과가 있다: results/perm_control.json에 Gate 2 전면 집합마다 시드 20260930으로
-    만든 무작위 순열 5개의 측정이 있고, 결과가 바뀐 집합의 비율과 (순열 HVR − -O2 순서 HVR)이 보고되며, c3_sha256이 현재
-    c3_feasible.json과 같고, `python3 gates/experiments/r3_n2_perm/verify.py`가 종료 코드 0으로 끝난다.'
+    만든 무작위 순열 5개의 측정이 있고, 결과가 바뀐 집합의 비율과 (순열 HVR − -O2 순서 HVR)이 보고되며, 공통 검산 규칙을 r3_n2_perm/verify.py로 통과한다.'
   semantic_ac_key: ac_0ff8120e5b20c95e
 - description: 'pragma 변형이 규칙대로 있다: 템플릿 32개와 HLSyn 32개 각각의 L1, L2 변형과 배치표(results/pragma_placement.json:
     루프, 적용한 규칙 갈래, 펼친 횟수, 분할 factor)가 있고, 어떤 변형에도 중첩된 PIPELINE이 없으며, P0 생성 결과의 해시가
@@ -137,8 +142,7 @@ acceptance_criteria:
     21개 × level L−1/L1/L2 × 파일럿 조건 29개(= 1,827 실행)의 측정과 실행별 pragma 적용 여부·달성 II가 있고, level별
     합성 시간 분포, 실패 종류별 건수, 서로 다른 결과 수, pragma 적용 비율, 조건 종류 × level별 비용 표(실행 수, 합성 시간 중앙값,
     남는 디스크 중앙값, 최대 작업 디스크, 실패율)와 그 표로 계산한 전체 집합(템플릿 68, HLSyn 130 조건/level)의 24 worker 예상
-    벽시계 시간과 디스크가 보고되며, c3_sha256이 현재 c3_feasible.json과 같고, `python3 gates/experiments/r3_pragma_pilot/verify.py`가
-    종료 코드 0으로 끝난다.'
+    벽시계 시간과 디스크가 보고되며, 공통 검산 규칙을 r3_pragma_pilot/verify.py로 통과한다.'
   semantic_ac_key: ac_4f1ba77113eef7fe
 - description: '기존 결과가 그대로이고 검사가 모두 통과한다: (1) 작업 시작 전에 만든 results/round3_prework.md5(results/의
     기존 *.json, *.jsonl, *.md, *.seed.yaml; round3.seed.yaml과 round3 결과 접두사 c3_, impl_, seeds_, genome_, perm_,
@@ -148,13 +152,15 @@ acceptance_criteria:
     통과한다. (2) `cd /root/vitis/gates && python3 experiments/r3_acceptance/check.py`가 이 완료 조건을 뺀 나머지
     완료 조건을 하나씩 PASS로 출력하고 종료 코드 0을 낸다. (3) `VITIS_EXEC=queue python3 -m unittest discover -s tests`(gates)와 `python3
     /root/vitis/reproduce.py`가 통과한다(병합 전 worktree에서는 PHASEORDER_ROOT=<worktree>/code/phaseorder를 주고 그 worktree의
-    gates와 reproduce.py를 쓴다). (4) 모든 실험이 끝난 뒤 각 드라이버를 다시 실행하면 새 queue 작업이 0개이고,
+    gates와 reproduce.py를 쓴다). (4) 모든 실험이 끝난 뒤 각 드라이버를 다시 실행하면 새 queue 작업이 0개이고(기록된 timeout, csynth_fail, opt_fail, crash는 다시 내지 않으며 결과에
+    env_fail, worker_lost, memory, disk 상태가 없다),
     /root/vitis/logs/vitis-queue/tmp에 r3 작업 파일과 impl 프로젝트가 남아 있지 않다.'
   semantic_ac_key: ac_9fbcf2998f621c14
-- description: '보고가 끝났다: results/ROUND3_REPORT.md(한국어)에 C3, C4, C2, C1, N2, pragma
-    파일럿의 비교 수치가 합격선이나 Go/Stop 판정 없이 ''탐색적'' 표시와 함께 있고, README.md와 README.ko.md의 Q
-    표와 2절에 결과가 반영되며, reproduce.py가 새로 인용한 수치를 검사하며, ROUND3_REPORT.md에 전체 집합의 예상 벽시계 시간과
-    디스크를 담은 ''남은 결정'' 절이 있다.'
+- description: '보고가 끝났다: results/ROUND3_REPORT.md(한국어)에 ## C3, ## C4, ## C2, ## C1, ## N2, ## pragma 파일럿,
+    ## 남은 결정 절이 있고, 각 절은 합격선이나 Go/Stop 판정 없이 ''탐색적'' 표시와 함께 결과 JSON의 비교 수치를 담은 표를
+    하나 이상 가지며, ## 남은 결정 절에는 전체 집합의 예상 벽시계 시간과 디스크가 있다. README.md와 README.ko.md의 Q 표는
+    기존 행을 바꾸지 않고 round3 주석 행을 더하며 2절에 결과를 반영한다. reproduce.py는 새로 인용한 수치를 기존 check(what,
+    got, want) 방식으로 결과 JSON과 대조한다. r3_acceptance/check.py가 절 제목, 표, README 주석 행을 확인한다.'
   semantic_ac_key: ac_49c0e9fbe731dcbb
 ontology_schema:
   name: Round3Experiments
