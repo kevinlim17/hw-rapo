@@ -1,6 +1,9 @@
 # vitis-gates — HW-RAPO decision gate를 독립 실험으로 나눈 서버 실행 패키지
 
-> **2026-12-18 이후:** 전이 실험의 진행 상황과 실행 방법은 `HANDOFF.md`, 확인한 가정은 `probe/ASSUMPTIONS_RESOLVED.md`에 있다. 아래의 가정 목록과 경로 `/root/vitis/vitis-gates`는 수정 전 기준이다.
+> **2026-12-22 기준:** G0, G-noise, G-proxy, Gate A, E3는 실제 Vitis로 돌렸고(진행과 실행 방법은 `HANDOFF.md`, 확인한 가정은 `probe/ASSUMPTIONS_RESOLVED.md`),
+> 그 뒤의 전이 채점(`t1`~`t3`)과 NSGA-II gate(`n1`~`n4`, `results/NSGA2_REPORT.md`)도 끝났다. G1, G-motif, G-crash, G-impl, Gate B는 돌리지 않았고, GC, GD, H2는 stub이다.
+> Vitis는 별도 worker 컨테이너에서 실행하므로 합성하는 셸에서 `VITIS_EXEC=queue`가 필요하다(`../container/README.md`).
+> 아래의 가정 목록, 경로 `/root/vitis/vitis-gates`, §4의 배포 절차는 수정 전 기준이다.
 
 2026-12-17 · Vitis HLS 2024.2 · `xc7a100tcsg324-1` @ 10 ns · Vitis 번들 LLVM 7 `opt`(legacy, `-name` 표기)
 
@@ -9,7 +12,7 @@
 각 디렉터리는 혼자 돌릴 수 있고, 실험끼리는 코드를 import하지 않는다. 공통 코드는 `common/`에만 있다.
 실험 사이의 의존은 결과 파일(예: `alphabet.json`, `noise.json`)로만 이어진다.
 
-> 이 패키지는 서버에서 아직 한 번도 돌리지 않았다. 로컬에서는 mock backend로 전 과정을 시험했다(`tests/`).
+> (작성 당시) 이 패키지는 서버에서 아직 한 번도 돌리지 않았다. 로컬에서는 mock backend로 전 과정을 시험했다(`tests/`).
 > phaseorder의 `jobs.jsonl` 스키마와 출력 형식은 REPORT.md에 없어서 **가정**했다. 서버에서 먼저 `probe`를 돌려 고친다(§4).
 
 ## 1. Gate ↔ 실험 ↔ 상태
