@@ -1,0 +1,133 @@
+goal: hw-rapo의 다음 단계(results/round3.seed.yaml)로, (1) 장치 용량 제약(자원별 사용률 ≤ 1)과 ε-지배(1%)로
+  기존 결과를 합성 없이 다시 채점해 채점 규칙을 고정하고(C3), (2) 그 규칙 위에서 Vivado impl 점검(C4), stencil 다중
+  시드(C2), 유전자 밖 패스 탐침(C1), 패스 순서 순열 대조(N2)를 24 worker에 나눠 함께 돌리며, (3) 동시에 pragma 파일럿(템플릿과
+  HLSyn의 계열당 1커널, level L−1/L1/L2, 커널당 약 30조건)으로 level별 패스 효과의 견고성과 전체 측정의 예상 비용을
+  잰 뒤, (4) 파일럿 수치를 본 사용자가 pragma 아래의 견고성(H2)과 특징 기반 캐시 전이(Q5)를 전체 조건 집합으로 잴지 축소 집합으로
+  잴지 정해 Seed 판 올림에 기록한다. 모든 결과는 판정 없이 수치만, 탐색적으로 보고하고 기존 결과와 캐시는 바이트 단위로 보존한다.
+task_type: code
+brownfield_context:
+  project_type: brownfield
+  context_references: []
+  existing_patterns: []
+  existing_dependencies: []
+constraints:
+- '환경과 측정 규칙은 transfer.seed.yaml v1.4.0과 nsga2.seed.yaml v1.5.0을 따른다: Vitis HLS 2024.2,
+  xc7a100tcsg324-1, 10 ns, Vitis 번들 LLVM 7 opt, 조건당 3,600초, 면적 = LUT/63400+FF/126800+DSP/240+BRAM/270,
+  주 참조점 (1.1, 1.1) x baseline, 측정 재사용 규칙, 실패 분류.'
+- Vitis 도구는 container/vitis_exec.py(gates에서는 config.run_tool)로만, VITIS_EXEC=queue로
+  실행한다. container/tool_identity.json과 container/worker.json은 바꾸지 않는다. 임시 파일은 /root/vitis/logs/vitis-queue/tmp에
+  두고 직접 지운다.
+- 작업은 /root/vitis-worktrees/<작업 이름> worktree에서 하고 logs는 /root/vitis/logs/worktrees/<이름>으로
+  연결한다. 커밋 메시지에 Claude Co-Authored-By 줄을 넣지 않고, 브랜치마다 push 전에 사용자에게 묻는다.
+- 디스크 여유가 3 GB 미만이면 새 실행을 시작하지 않는다. run마다 지금처럼 정리하고 impl 프로젝트는 끝나면 지운다. 동시에 도는 실험은
+  24 worker를 작업당 실측 시간에 비례해 나눈다(nsga2 v1.3.0 규칙).
+- '실행 순서: C3를 먼저 끝내 채점 규칙을 고정한 뒤, pragma 파일럿과 C4, C2, C1, N2를 함께 돌린다. pragma의 전체/축소
+  측정은 이 Seed 범위 밖이며 사용자가 파일럿 수치를 본 뒤 판 올림으로 정한다.'
+- 보고는 비교 수치만 낸다. 합격선, Go/Pivot/Stop 판정을 보고서에 쓰지 않는다. 모든 분석은 결과를 본 뒤 설계했으므로 탐색적으로 표시한다.
+  기존 보고서(NSGA2_REPORT.md, TRANSFER_REPORT.md 등)는 바꾸지 않고 ROUND3_REPORT.md를 새로 만든다.
+- pragma × 패스 공동 탐색은 범위 밖이다. pragma는 고정 조건이다.
+- 'pragma level(템플릿과 HLSyn 같은 규칙): L−1 = config_compile -pipeline_loops 0(자동 파이프라인
+  끔), L0 = 지금 설정(기존 측정 재사용), L1 = 가장 안쪽 루프의 부모 P의 바로 아래 자식이 모두 상수 반복 수의 가장 안쪽 루프일
+  때만 P에 PIPELINE II=1(자식은 모두 펼쳐짐, 한 단계만), 아니면 각 가장 안쪽 루프에 PIPELINE II=1; 형제 자식이 있으면
+  P에 하나. L2 = L1 + 펼친 루프가 접근하는 배열 차원(평탄화된 1차원 배열은 그 배열)에 ARRAY_PARTITION cyclic factor=min(펼친
+  횟수, 16), 최상위 인자 배열도 허용. HLSyn의 Merlin 자리표시자는 쓰지 않는다.'
+- '캐시 식별: L1/L2 pragma는 커널 소스에 쓴다. L−1은 L0이 아닐 때만 phaseorder front 키(base, by_ir,
+  frontend .bc가 상속)와 vitis_direct cache_key의 작업 목록에 태그를 더한다. SCHEMA=2와 기존 키 13,873개는
+  바뀌지 않는다.'
+- '변형 위치: 템플릿 변형은 gates/common/hls_kernels.py의 새 preset으로 vitis_direct 경로(results/vitis-gates/kernels)에서
+  만든다. HLSyn 변형은 작업 worktree의 code/phaseorder/benchmarks_pragma에 두고 BENCH_SRC_DIRS(또는
+  VG_BENCH_SRC/PHASEORDER_ROOT)에 넣는다. parse_id와 family_of는 @L1/@L2 접미사를 받는다.'
+- '측정 방식: 커널마다 L0의 방식(cosim 또는 csynth 추정)을 모든 level에 쓴다. latency 추정치가 없으면 ''값 없음''
+  실패. level 변형은 그 level의 baseline이 cosim을 통과할 때만 센다(cosim 커널).'
+- 'pragma 적용: 실행마다 각 대상 루프의 파이프라인 여부와 달성 II를 로그에서 기록한다. 적용되지 않은 실행도 측정점으로 두고 그 비율을
+  level·조건별로 보고한다. 64회 루프에서 낮은 적용 비율은 예상된 것으로 다룬다.'
+- '파일럿 커널: 계열 안 kernel id 정렬 첫 커널(gates/common/hls_kernels.py FAMILIES 8개, gates/common/transfer.py
+  HLSYN_FAMILIES 13개). baseline이 실패해도 바꾸지 않고 보고한다. hlsyn-aes는 비용 측정에만 쓰고 표에서는 C3 규칙으로
+  뺀다. hlsyn-symm은 쓰지 않는다.'
+- 'C3: 자원별(LUT, FF, DSP, BRAM 각각) 사용률 ≤ 1인 점만 장치에 들어간다. 제약 표에서 들어가는 점이 없는 커널(24 여지
+  커널 중 hlsyn-aes)은 빼고 보조 표에 제약 없는 값을 둔다. ε-지배는 곱셈형 1%로, 보고 값은 ε-지배된 분모 전면 점의 비율과 커널별
+  최선 절대 개선폭.'
+- C4/C2/C1/N2는 감사 정의를 따른다. C1의 유전자 확장 재탐색은 C4가 작은 면적 차이가 impl 뒤에도 남는다고 보일 때만 한다(이
+  Seed 범위 밖). C6은 유전자를 넓힐 때만, C5 G1과 C7 G-motif는 하지 않으며, Gate B는 C2가 대신하고 GC/GD는 새
+  확증 corpus가 필요해 범위 밖이다.
+- '결과 이름: Seed results/round3.seed.yaml v1.0.0, 결과 접두사 c3_, impl_, seeds_, genome_,
+  perm_, pragma_pilot_, pragma_placement, 실험 디렉터리 gates/experiments/r3_*, 보고서 results/ROUND3_REPORT.md.
+  결정의 전체 기록은 /root/vitis/logs/interviews/round3-interview-ledger.md.'
+acceptance_criteria:
+- description: '기존 결과와 캐시가 그대로다: 작업 시작 전에 만든 results/round3_prework.md5(results/의
+    기존 *.json, *.jsonl, *.md, *.seed.yaml)와 results/round3_prework_cache.md5(logs/phaseorder
+    캐시)에 대해 `cd /root/vitis/results && md5sum -c --quiet round3_prework.md5`와 `cd
+    /root/vitis/logs/phaseorder && md5sum -c --quiet /root/vitis/results/round3_prework_cache.md5`가
+    출력 없이 종료 코드 0을 낸다. 기존 transfer_prework*.md5 검사도 계속 통과한다.'
+  semantic_ac_key: ac_d9e1ff2488222d1d
+- description: 'C3 재채점이 있다: results/c3_feasible.json에 HLSyn 내부 전이, E3, 교차 전이, NSGA-II
+    Gate 2·3의 모든 방법에 대해 (a) 장치 제약 본 표(자원별 사용률 > 1인 점을 분모와 제안에서 모두 뺀 뒤의 HVR, 들어가는 점이
+    없는 커널은 빼고 그 수와 이름을 적고 빈 계열은 빠짐), (b) 제약 없는 보조 표(기존 값과 소수 셋째 자리까지 같음), (c) 커널별
+    최선 절대 개선폭(%), (d) ε(1%, 곱셈형: 두 목적 모두 p ≤ 1.01 q) 지배된 분모 전면 점의 비율이 들어 있고, 독립 검산기
+    `python3 gates/experiments/r3_c3_feasible/verify.py`가 종료 코드 0으로 끝난다.'
+  semantic_ac_key: ac_bf0bcd1534d18753
+- description: 'C4 impl 점검 결과가 있다: results/impl_check.json에 gemv(O2, 유전자 최선, baseline),
+    fir_M/S(724/732 LUT 점), syrk_u32_S(764/772), stencil-2d/3d·2mm·nw·mvt(baseline,
+    면적 최소, latency 최소, 무릎점 = baseline 정규화 (면적, latency)에서 원점 유클리드 거리 최소)의 각 점을 Vivado
+    impl로 2회 잰 값이 있고, csynth 면적 차이의 부호가 impl에서 유지된 비율과 impl 면적으로 다시 계산한 HVR이 보고되며,
+    `python3 gates/experiments/r3_c4_impl/verify.py`가 종료 코드 0으로 끝난다.'
+  semantic_ac_key: ac_6c69a8838519305a
+- description: 'C2 다중 시드 결과가 있다: results/seeds_stencil.json에 hlsyn-stencil-2d, hlsyn-stencil-3d의
+    cold NSGA-II와 무작위 대조를 기존 시드 20260930과 새 시드 20260931~20260934(모두 5개)로 돌린 평가 20/50/100/200의
+    커널별 HVR, 시드별 (NSGA−무작위) 분포, 부호가 유지된 시드 수가 있고, `python3 gates/experiments/r3_c2_seeds/verify.py`가
+    종료 코드 0으로 끝난다.'
+  semantic_ac_key: ac_c860208b0a726caf
+- description: 'C1 유전자 범위 탐침 결과가 있다: results/genome_probe.json에 tpl_gemv_u32_S, tpl_fir_u32_M,
+    tpl_fir_u32_S, tpl_syrk_u32_S의 (1) O2-expanded 평면 목록, (2) 변환된 33패스 집합과 빠진 패스를
+    하나씩 더한 집합의 측정이 있고, 이 둘로 캐시와 유전자 최선의 차이가 설명되지 않은 커널에만 (3) ddmin 결과가 있으며, `python3
+    gates/experiments/r3_c1_genome/verify.py`가 종료 코드 0으로 끝난다.'
+  semantic_ac_key: ac_79388b171fe647c4
+- description: 'N2 순서 순열 대조 결과가 있다: results/perm_control.json에 Gate 2 전면 집합마다 시드 20260930으로
+    만든 무작위 순열 5개의 측정이 있고, 결과가 바뀐 집합의 비율과 (순열 HVR − -O2 순서 HVR)이 보고되며, `python3 gates/experiments/r3_n2_perm/verify.py`가
+    종료 코드 0으로 끝난다.'
+  semantic_ac_key: ac_0ff8120e5b20c95e
+- description: 'pragma 변형이 규칙대로 있다: 템플릿 32개와 HLSyn 32개 각각의 L1, L2 변형과 배치표(results/pragma_placement.json:
+    루프, 적용한 규칙 갈래, 펼친 횟수, 분할 factor)가 있고, 어떤 변형에도 중첩된 PIPELINE이 없으며, P0 생성 결과의 해시가
+    바뀌지 않았고, 이미 L0으로 캐시된 커널의 L−1 실행이 L0 캐시, by_ir 중복 제거, frontend .bc 캐시 어디에서도 돌아오지
+    않음을 단위 테스트가 보인다.'
+  semantic_ac_key: ac_de7f4dac4b300554
+- description: 'pragma 파일럿 결과가 있다: results/pragma_pilot.json에 계열당 kernel id 정렬 첫 커널
+    21개 × level L−1/L1/L2 × 조건(baseline, 단독 패스 11개, -O2, 섞은 순서 6개, 시드 20260930으로 고른
+    순서쌍 10개)의 측정과 실행별 pragma 적용 여부·달성 II가 있고, level별 합성 시간 분포, 실패 종류별 건수, 서로 다른 결과
+    수, pragma 적용 비율, 그리고 전체 집합(템플릿 68, HLSyn 130 조건/level)과 이름 붙인 축소 집합들의 24 worker
+    예상 벽시계 시간과 디스크가 보고되며, `python3 gates/experiments/r3_pragma_pilot/verify.py`가 종료
+    코드 0으로 끝난다.'
+  semantic_ac_key: ac_4f1ba77113eef7fe
+- description: '검사가 모두 통과한다: `cd /root/vitis/gates && python3 experiments/r3_acceptance/check.py`가
+    이 Seed의 완료 조건을 하나씩 PASS로 출력하고 종료 코드 0을 내며, `VITIS_EXEC=queue python3 -m unittest
+    discover -s tests`(gates)와 `python3 /root/vitis/reproduce.py`가 통과한다.'
+  semantic_ac_key: ac_9fbcf2998f621c14
+- description: '보고가 끝났다: results/ROUND3_REPORT.md(한국어)에 C3, C4, C2, C1, N2, pragma
+    파일럿의 비교 수치가 합격선이나 Go/Stop 판정 없이 ''탐색적'' 표시와 함께 있고, README.md와 README.ko.md의 Q
+    표와 2절에 결과가 반영되며, reproduce.py가 새로 인용한 수치를 검사한다.'
+  semantic_ac_key: ac_49c0e9fbe731dcbb
+ontology_schema:
+  name: SessionSettledContract
+  description: Requirements the session already settled, crystallized without an interview.
+    Every entry is verbatim host-supplied material — no LLM composed any part of this
+    Seed.
+  fields: []
+evaluation_principles:
+- name: settled_requirements
+  description: Evaluate only the session-settled requirements.
+  weight: 1.0
+exit_conditions:
+- name: settled_requirements_met
+  description: All session-settled requirements are satisfied.
+  criteria: Every listed acceptance criterion passes.
+metadata:
+  seed_id: seed_9a2fb50d5a51
+  version: 1.0.0
+  created_at: '2026-12-22T06:02:05.226536Z'
+  ambiguity_score: 0.2
+  interview_id: session-context
+  parent_seed_id: null
+  generation_mode: normal
+  degraded: false
+  unresolved_slots: []
+  recovery_reason: null
