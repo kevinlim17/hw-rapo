@@ -7,8 +7,8 @@
 
 Python 3 standard library only. Fails closed: any problem with the manifest, a result file, a JSON
 path or git prints one line naming its rule and exits 1. Numbers come only from the JSON fields named
-in nodes.yaml; dates and PR numbers come only from committed git history (each git call has a 30 s
-timeout). The output depends on nothing else, so two builds give identical bytes.
+in nodes.yaml; PR numbers are written in nodes.yaml; dates come only from commits on HEAD (each git call
+has a 30 s timeout; no remote ref is read). The output depends on nothing else, so two builds give identical bytes.
 """
 import html
 import json
@@ -181,7 +181,7 @@ def parse_yaml(text):
 # --------------------------------------------------------------------------- manifest schema
 
 TOP_KEYS = {"version", "round3_order", "nodes", "edges"}
-NODE_KEYS = {"id", "parent", "row", "col", "status", "dir", "mermaid", "label", "question", "note",
+NODE_KEYS = {"id", "parent", "row", "col", "status", "pr", "dir", "mermaid", "label", "question", "note",
              "results", "files", "numbers", "links"}
 NODE_REQUIRED = {"id", "status", "label", "question", "files", "links"}
 NUMBER_KEYS = {"file", "path", "op", "format", "label"}
@@ -255,6 +255,11 @@ def load_manifest(text=None):
                 n[k] = str(m[k])
         if n["dir"]:
             _relpath(n["dir"], m.lines["dir"])
+        n["pr"] = None
+        if "pr" in m:
+            if not re.match(r"^[1-9][0-9]*$", str(m["pr"])):
+                raise BuildError("PR", f"nodes.yaml:{m.lines['pr']}: pr must be a PR number, got {m['pr']!r}")
+            n["pr"] = int(m["pr"])
         for k in ("row", "col"):
             if k in m:
                 if not str(m[k]).isdigit():
@@ -367,16 +372,9 @@ def git_preflight():
     try:
         shallow = git("rev-parse", "--is-shallow-repository").strip()
     except BuildError:
-        raise BuildError("NODE", "not a git checkout: dates and PRs need a full clone with origin/main") from None
+        raise BuildError("NODE", "not a git checkout: node dates need a full clone") from None
     if shallow != "false":
-        raise BuildError("NODE", "shallow clone: dates and PRs need full history (git fetch --unshallow)")
-    try:
-        git("rev-parse", "--verify", "--quiet", "origin/main^{commit}")
-    except BuildError:
-        raise BuildError("NODE", "origin/main is missing: run git fetch origin main") from None
-
-
-PR_RE = re.compile(r"^Merge pull request #(\d+) ")
+        raise BuildError("NODE", "shallow clone: node dates need full history (git fetch --unshallow)")
 
 
 def node_date(files):
@@ -384,12 +382,6 @@ def node_date(files):
     if out and not re.match(r"^\d{4}-\d{2}-\d{2}$", out):
         raise BuildError("NODE", f"git log gave an unexpected date {out[:40]!r}")
     return out or None
-
-
-def node_pr(files):
-    out = git("log", "--first-parent", "--diff-filter=A", "--format=%s", "origin/main", "--", *files)
-    prs = [int(m.group(1)) for m in (PR_RE.match(s) for s in out.splitlines()) if m]
-    return prs[-1] if prs else None
 
 
 # --------------------------------------------------------------------------- numbers
@@ -768,7 +760,7 @@ def collect(man):
         for q in n["numbers"]:
             v = number_value(q, cache, n["id"])
             nums.append({**q, "value": v, "text": fmt_number(v, q["format"], n["id"], q["path"])})
-        info[n["id"]] = {"date": node_date(n["files"]), "pr": node_pr(n["files"]), "numbers": nums}
+        info[n["id"]] = {"date": node_date(n["files"]), "pr": n["pr"], "numbers": nums}
     return info
 
 

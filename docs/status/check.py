@@ -4,7 +4,7 @@
     python3 docs/status/check.py
 
 Python 3 standard library only. Prints one line per failure, each starting with its rule
-(NUM, LINK, NODE, EDGE, STATUS, TEXT, PANEL, STYLE, README, STALE), and exits 1 if there is any.
+(NUM, LINK, NODE, EDGE, STATUS, TEXT, PANEL, STYLE, README, STALE, PR), and exits 1 if there is any.
 
 It builds the page twice in memory and requires both builds and the working-tree and committed
 docs/status.html to be byte-identical, then parses docs/status.html, README.md and README.ko.md and
@@ -34,7 +34,7 @@ PANEL_KEYS = ["status", "date", "pr", "numbers", "question", "links"]
 STATUSES = {"done", "stub", "not run", "planned", "in progress"}
 VERDICT_RE = re.compile(r"\b(Go|GO|Stop|STOP|Pivot|PIVOT|No-Go)\b")
 STALE_HINT = ("rebuild with `python3 docs/status/build.py` and commit docs/status.html. Every round 3 PR must "
-              "update docs/status/nodes.yaml (status planned -> done, numbers) and rebuild the page")
+              "update docs/status/nodes.yaml (status planned -> done, its PR number, numbers) and rebuild the page")
 FAIL = []
 
 
@@ -271,13 +271,13 @@ def check_nodes(man, page_nodes, B):
     if B.node_table(man) not in readme:
         fail("NODE", "docs/status/README.md node table differs from nodes.yaml "
                      "(print it with python3 docs/status/build.py --node-table)")
-    # directories vs git ls-tree origin/main gates/experiments/ (and HEAD, for a branch that adds one)
+    # directories vs git ls-tree HEAD gates/experiments/
     exp_nodes = {n["dir"].split("/")[-1]: n for n in man["nodes"] if n["dir"] and n["dir"].startswith("gates/experiments/")}
-    for ref in ("origin/main", "HEAD"):
+    for ref in ("HEAD",):
         listing = git("ls-tree", ref, "gates/experiments/")
         dirs = [l.split("\t", 1)[1].split("/")[-1] for l in listing.splitlines() if l.split()[1] == "tree"]
         plain_dirs = [d for d in dirs if not d.startswith("r3_")]
-        if ref == "origin/main" and len(plain_dirs) != 21:
+        if len(plain_dirs) != 21:
             fail("NODE", f"{ref} has {len(plain_dirs)} gates/experiments directories other than r3_*, the page expects 21")
         for d in dirs:
             if d in exp_nodes:
@@ -289,9 +289,9 @@ def check_nodes(man, page_nodes, B):
                 continue  # maps to that round 3 item
             fail("NODE", f"gates/experiments/{d} ({ref}) has no node in nodes.yaml or docs/status/README.md")
         for d, n in exp_nodes.items():
-            if ref == "HEAD" and d not in dirs:
+            if d not in dirs:
                 fail("NODE", f"{n['id']}: {n['dir']} is not in {ref}")
-        if ref == "origin/main":
+        if True:
             missing = [d for d in plain_dirs if d not in exp_nodes]
             if missing:
                 fail("NODE", f"directories without a node: {missing}")
@@ -364,6 +364,32 @@ def check_status(man, page_nodes, sections):
         fail("STATUS", "r3_c3: results/c3_feasible.json exists, so C3 is done")
 
 
+MERGE_RE = re.compile(r"^Merge pull request #(\d+) ")
+
+
+def check_prs(man, sections):
+    """A written PR is checked only once its merge is in HEAD's first-parent history."""
+    merged = {int(m.group(1)) for m in (MERGE_RE.match(x) for x in
+                                         git("log", "--first-parent", "--format=%s", "HEAD").splitlines()) if m}
+    for n in man["nodes"]:
+        out = git("log", "--first-parent", "--diff-filter=A", "--format=%s", "HEAD", "--", *n["files"])
+        adds = [int(m.group(1)) for m in (MERGE_RE.match(x) for x in out.splitlines()) if m]
+        earliest = adds[-1] if adds else None
+        if n["pr"] is not None and n["pr"] in merged and n["pr"] != earliest:
+            fail("PR", f"{n['id']}: nodes.yaml says PR #{n['pr']}, but the earliest merge on HEAD adding its files is "
+                       f"{'#' + str(earliest) if earliest else 'none (leave pr out)'}")
+        if n["pr"] is None and earliest is not None:
+            fail("PR", f"{n['id']}: nodes.yaml has no pr, but merge PR #{earliest} on HEAD adds its files")
+        s = sections.get(n["id"])
+        if s is not None:
+            kv = [k for k in s.find(lambda x: x.tag == "div" and x.attrs.get("data-key") == "pr")]
+            dd = [x for x in kv[0].elems() if x.tag == "dd"] if kv else []
+            shown = dd[0].text().strip() if dd else None
+            want = f"#{n['pr']}" if n["pr"] else "—"
+            if shown != want:
+                fail("PR", f"{n['id']}: the panel shows PR {shown!r}, nodes.yaml says {want!r}")
+
+
 def check_panels(man, sections, info_dates):
     for n in man["nodes"]:
         s = sections.get(n["id"])
@@ -422,8 +448,7 @@ def check_numbers(man, sections):
 
 
 def check_links(root, man, files, dirs):
-    prs = {int(m.group(1)) for m in re.finditer(r"^Merge pull request #(\d+) ",
-                                                 git("log", "--first-parent", "--format=%s", "origin/main"), re.M)}
+    prs = {n["pr"] for n in man["nodes"] if n["pr"]}
     allowed_ext = {"https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css",
                    "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap",
                    "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
@@ -443,7 +468,7 @@ def check_links(root, man, files, dirs):
                 fail("LINK", f"{href}: {path} is not a directory in the committed tree")
         elif p:
             if int(p.group(1)) not in prs:
-                fail("LINK", f"{href}: no 'Merge pull request #{p.group(1)}' on origin/main")
+                fail("LINK", f"{href}: no node in nodes.yaml has pr {p.group(1)}")
         elif e.tag == "link" and href in allowed_ext:
             pass
         else:
@@ -728,6 +753,7 @@ def main():
     dates = {}
     check_panels(man, sections, dates)
     check_numbers(man, sections)
+    check_prs(man, sections)
     check_links(root, man, files, dirs)
     check_edges(man, root, B)
     check_text(root, man, page_nodes, sections)

@@ -24,13 +24,13 @@ python3 docs/status/check.py           # exit 0, or one line per failure naming 
 python3 docs/status/build.py --node-table   # the table below, for pasting after a manifest change
 ```
 
-The build needs a full clone with `origin/main` (dates and PRs come from git; each git call has a 30 s
-timeout). It reads nothing else, so the same commit always gives the same bytes.
+The build needs a full clone (node dates come from the commits on HEAD; each git call has a 30 s timeout).
+It never reads `origin/main` or any other remote ref, so the same checked-out commit always gives the same bytes.
 
 ## Rule for every later round 3 PR
 
 **Each PR that adds a round 3 result updates `docs/status/nodes.yaml` and rebuilds the page in the same PR**:
-set the item's status from `planned` to `done`, add the JSON fields it should show under `numbers`, add its
+set the item's status from `planned` to `done`, write the PR's own number as `pr`, add the JSON fields it should show under `numbers`, add its
 directory (`dir`, `files`) and links, then run `python3 docs/status/build.py`, commit `docs/status.html` and run
 `python3 docs/status/check.py`. The page test runs with the gates suite (`cd gates && python3 -m unittest
 discover -s tests`), so a result without a page update fails it with the message to rebuild. The round 3 parent
@@ -51,9 +51,13 @@ A new `gates/experiments/r3_<item>_*` directory belongs to that item's node (`c3
   whose fields match; `op: len` takes a length. A file that does not parse, a missing path or a value that is not
   a finite number fails the build with rule NUM. A node without JSON links its `summary.md` (or its report).
   No verdict words, numbers only.
-- **Date** = the latest commit touching the node's own files (results, Seed, experiment directory; never `docs/`
-  or the top READMEs). **PR** = the earliest `Merge pull request #N` in `git log --first-parent origin/main` that
-  adds any of those files, `—` if none (files that predate PR #1 have none).
+- **Date** = the latest commit on HEAD touching the node's own files (results, Seed, experiment directory; never
+  `docs/` or the top READMEs).
+- **PR** is written by hand as `pr` in `nodes.yaml`: the earliest merged PR that added any of the node's files,
+  left out (`—`) for planned items and for nodes whose files all predate PR #1. A round 3 PR writes its own
+  number before it is merged. `check.py` verifies a written number only once its `Merge pull request #N` commit
+  is in `git log --first-parent HEAD`: it must then be the earliest such merge adding any of the node's files.
+  On the PR's own branch the number is not checked yet.
 - **Edges**: the `gates/README.md` §2 DAG (dashed where the DAG marks an optional input), the round 3 order
   C3 → C4 → C2 → C1 → N2 → pilot, and the extra edges listed in `nodes.yaml`, each with the result that feeds the
   next node. `check.py` rejects an extra edge that duplicates or reverses a DAG edge or closes a cycle. A stage
@@ -66,14 +70,15 @@ Each failure line of `check.py` starts with its rule.
 | Rule | Checks |
 |---|---|
 | NUM | Every number on the page equals the named JSON field (re-read by `check.py`), from an allowed file |
-| LINK | Every GitHub link points to a file or directory in the committed tree, or to a merged PR; no other assets |
-| NODE | Exactly 37 nodes; the table below matches `nodes.yaml` and `git ls-tree origin/main gates/experiments/` |
+| LINK | Every GitHub link points to a file or directory in the committed tree, or to a PR written in `nodes.yaml`; no other assets |
+| NODE | Exactly 37 nodes; the table below matches `nodes.yaml` and `git ls-tree HEAD gates/experiments/` |
 | EDGE | The drawn edges are exactly the DAG, the round 3 order and the listed extra edges; no cycle |
 | STATUS | Each status follows its rule above |
 | TEXT | Every label and note has Korean and English text; nothing outside a ko/en pair except numbers, ids, dates and paths; no verdict words |
 | PANEL | Every node has a panel with the six keys status, date, PR, numbers, question, links (`—` when blank) |
 | STYLE | Soople Design tokens in the page CSS: ink `#020024` on cream `#FAF9F6`, borders only top and left, 0-blur shadows, radii ≤ 5px, NanumSquare Neo and IBM Plex Mono from a CDN with system fallbacks, body line-height 2.1 |
 | README | `README.md` and `README.ko.md` Status sections have the round 3 row and link this page and the round 3 Seed |
+| PR | A written PR whose merge is on HEAD is the earliest merge adding the node's files; a blank one has no such merge; the panel shows it |
 | STALE | Two builds are identical and equal the working-tree and committed `docs/status.html` |
 
 ## Design

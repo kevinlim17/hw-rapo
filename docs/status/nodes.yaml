@@ -3,11 +3,13 @@
 # line, scalars plain, "double quoted" or [inline, lists]. Unknown keys, a missing ko or en string, a bad
 # status or a duplicate id are rejected with the line number.
 #
-# Every round 3 PR that adds a result must update its node here (status planned -> done, numbers,
-# links) and rebuild the page with `python3 docs/status/build.py`. See docs/status/README.md.
+# Every round 3 PR that adds a result must update its node here (status planned -> done, its own PR
+# number, numbers, links) and rebuild the page with `python3 docs/status/build.py`. See docs/status/README.md.
 #
 # Top-level nodes (no parent) are drawn as bands in file order. A child sits in its parent's band at
 # row/col (0-based, at most 6 columns). Statuses: done | stub | not run | planned | in progress.
+# `pr` is written by hand: the earliest merged PR that added any of the node's files; leave it out for
+# planned items and for nodes whose files all predate PR #1. A round 3 PR enters its own number.
 # A number reads one field: `path` is split on "/", a "[key=value,...]" segment selects the one list
 # element whose fields match, digits index a list, and `op: len` takes the length of the value.
 
@@ -140,6 +142,7 @@ nodes:
 
   - id: s2
     status: done
+    pr: 1
     label:
       ko: "2 · 패스 수용·재현성·잡음·대리 일치"
       en: "2 · Passes, repeatability, noise, proxy"
@@ -165,6 +168,7 @@ nodes:
     row: 0
     col: 0
     status: done
+    pr: 1
     dir: gates/experiments/g0_e0a_injection
     mermaid: G0
     label:
@@ -208,6 +212,7 @@ nodes:
     row: 0
     col: 1
     status: done
+    pr: 1
     dir: gates/experiments/g3_noise_floor
     mermaid: N
     label:
@@ -284,6 +289,7 @@ nodes:
     row: 0
     col: 4
     status: done
+    pr: 1
     dir: gates/experiments/g2_proxy_validity
     mermaid: X
     label:
@@ -384,6 +390,7 @@ nodes:
 
   - id: s3
     status: done
+    pr: 1
     label:
       ko: "3 · 템플릿 32커널 전이"
       en: "3 · Transfer between 32 templates"
@@ -410,6 +417,7 @@ nodes:
     row: 0
     col: 3
     status: done
+    pr: 1
     dir: gates/experiments/ga_gate_a_baselines
     mermaid: A
     label:
@@ -445,6 +453,7 @@ nodes:
     row: 0
     col: 4
     status: done
+    pr: 1
     dir: gates/experiments/e3_transfer
     mermaid: E3
     label:
@@ -481,6 +490,7 @@ nodes:
     row: 0
     col: 5
     status: done
+    pr: 1
     dir: gates/experiments/t2_e3
     label:
       ko: "t2 · E3 채점"
@@ -533,6 +543,7 @@ nodes:
 
   - id: s4
     status: done
+    pr: 1
     label:
       ko: "4 · 템플릿 → HLSyn 전이"
       en: "4 · Templates → HLSyn"
@@ -560,6 +571,7 @@ nodes:
     row: 0
     col: 5
     status: done
+    pr: 1
     dir: gates/experiments/t3_cross
     label:
       ko: "t3 · 교차 전이"
@@ -634,6 +646,7 @@ nodes:
     row: 0
     col: 5
     status: done
+    pr: 1
     dir: gates/experiments/acceptance
     label:
       ko: "acceptance · 완료 조건 검사"
@@ -661,6 +674,7 @@ nodes:
 
   - id: s6
     status: done
+    pr: 2
     label:
       ko: "6 · NSGA-II Gate 1~4"
       en: "6 · NSGA-II Gates 1–4"
@@ -687,6 +701,7 @@ nodes:
     row: 0
     col: 1
     status: done
+    pr: 2
     dir: gates/experiments/n1_cache_select
     label:
       ko: "n1 · Gate 1 캐시 후보 정렬"
@@ -735,6 +750,7 @@ nodes:
     row: 0
     col: 2
     status: done
+    pr: 2
     dir: gates/experiments/n2_set_search
     label:
       ko: "n2 · Gate 2 커널별 탐색"
@@ -786,6 +802,7 @@ nodes:
     row: 0
     col: 3
     status: done
+    pr: 2
     dir: gates/experiments/n3_warm_start
     label:
       ko: "n3 · Gate 3 warm start"
@@ -831,6 +848,7 @@ nodes:
     row: 0
     col: 4
     status: done
+    pr: 2
     dir: gates/experiments/n4_objectives
     label:
       ko: "n4 · Gate 4 5목적"
@@ -975,6 +993,7 @@ nodes:
 
   - id: s7
     status: done
+    pr: 3
     label:
       ko: "7 · 별도 worker 컨테이너"
       en: "7 · Vitis in a worker container"
@@ -1021,6 +1040,7 @@ nodes:
 
   - id: r3
     status: in progress
+    pr: 5
     label:
       ko: "3차 · 장치 제약과 pragma"
       en: "Round 3 · Capacity and pragmas"
@@ -1048,6 +1068,7 @@ nodes:
     row: 0
     col: 0
     status: done
+    pr: 7
     dir: gates/experiments/r3_c3_feasible
     label:
       ko: "C3 · 장치 용량 재채점"
