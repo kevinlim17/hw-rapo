@@ -29,15 +29,15 @@ C3에서 고정된 것:
 Seed 제약 7의 순서를 따른다. C3가 끝났으므로 파일럿과 C4, C2, C1, N2를 함께 돌린다.
 24 worker는 batch마다 (실험별 작업 수 × 이미 잰 작업당 평균 시간)에 비례해 나눈다(제약 3).
 
-1. **worktree.** 실험마다 또는 묶음마다 하나씩 만든다.
+1. **worktree와 브랜치.** 남은 실험은 모두 브랜치 `round3-exps`(worktree `/root/vitis-worktrees/round3-exps`, logs 연결됨)에서
+   진행하고, 끝나면 PR #9 하나로 main에 병합한다(사용자 결정, 2026-12-23). PR #9는 실험이 끝날 때까지 draft로 둔다.
    ```bash
-   git -C /root/vitis worktree add -b <이름> /root/vitis-worktrees/<이름> main
-   mkdir -p /root/vitis/logs/worktrees/<이름>
-   ln -s /root/vitis/logs/worktrees/<이름> /root/vitis-worktrees/<이름>/logs
-   export VITIS_EXEC=queue PHASEORDER_ROOT=/root/vitis-worktrees/<이름>/code/phaseorder
+   cd /root/vitis-worktrees/round3-exps
+   export VITIS_EXEC=queue PHASEORDER_ROOT=/root/vitis-worktrees/round3-exps/code/phaseorder
    export TMPDIR=/root/vitis/logs/vitis-queue/tmp
    python3 /root/vitis/container/vitis_exec.py status      # "no worker"이면 CLAUDE.md의 "worker가 없을 때"
    ```
+   실험 하나가 끝날 때마다 이 브랜치에 커밋한다. push는 매번 사용자에게 묻는다.
 2. **드라이버 공통 코드부터.** 다섯 드라이버가 같이 쓸 부분을 먼저 만들면 중복이 준다.
    - 재개(제약 4): 기록된 timeout, csynth_fail, opt_fail, crash는 다시 내지 않는다. env_fail, worker_lost, memory는 결과에 남기지 않고 다시 잰다.
      disk를 받으면 새 작업을 내지 않고 0이 아닌 코드로 끝난다. 시작할 때 자기 r3 작업 id로 남은 디렉터리를 지운다.
@@ -50,8 +50,9 @@ Seed 제약 7의 순서를 따른다. C3가 끝났으므로 파일럿과 C4, C2,
    - N2: Gate 2 전면 집합 42개 × 무작위 순열 5개 = 210 실행.
    - 파일럿: 21커널 × L−1/L1/L2 × 29조건 = 1,827 실행. 변형과 배치표는 64커널 전체를 합성 없이 만든다(제약 10~17).
      L−1은 캐시 키에 태그를 더하되 기존 키 13,873개와 SCHEMA=2는 바꾸지 않는다(제약 11).
-4. **PR마다 상태 페이지 갱신.** 실험 하나를 PR로 올릴 때 `docs/status/nodes.yaml`에서 그 노드의 status(planned→done),
-   numbers(결과 JSON 필드), `pr`(그 PR 번호)을 고치고 `python3 docs/status/build.py`로 페이지를 다시 만들어 함께 커밋한다.
+4. **실험마다 상태 페이지 갱신.** 실험 하나를 커밋할 때 `docs/status/nodes.yaml`에서 그 노드의 status(planned→done),
+   numbers(결과 JSON 필드), `pr`(모두 9)을 고치고 `python3 docs/status/build.py`로 페이지를 다시 만들어 함께 커밋한다.
+   PR #9가 main에 병합되기 전에는 check.py가 `pr: 9`를 검사하지 않고 건너뛴다.
    안 하면 gates 테스트(`test_status_page.py`)가 실패하고 무엇을 고칠지 알려 준다.
    새 `r3_<항목>_*` 디렉터리는 그 항목의 노드에 이미 묶여 있다. 규칙은 `docs/status/README.md`에 있다.
 5. **보고.** `results/ROUND3_REPORT.md`에 절을 더한다. 절을 갈아 끼우는 도구는 `gates/common/round3_report.py`이고,
