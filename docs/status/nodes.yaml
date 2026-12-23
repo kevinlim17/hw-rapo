@@ -1279,7 +1279,9 @@ nodes:
     parent: r3
     row: 0
     col: 4
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_n2_perm
     label:
       ko: "N2 · 순서 순열 대조"
       en: "N2 · Order permutations"
@@ -1291,7 +1293,40 @@ nodes:
     files:
       - results/perm_control.json
       - gates/experiments/r3_n2_perm
+    numbers:
+      - file: results/perm_control.json
+        path: summary/n_sets
+        format: int
+        label:
+          ko: "Gate 2 전면 집합"
+          en: "Gate 2 front sets"
+      - file: results/perm_control.json
+        path: summary/n_sets_changed
+        format: int
+        label:
+          ko: "순서를 섞으면 결과가 바뀐 집합"
+          en: "Sets whose result changes under a shuffle"
+      - file: results/perm_control.json
+        path: summary/share_permutations_changed
+        format: f3
+        label:
+          ko: "바뀐 순열 측정 비율"
+          en: "Share of permutation runs that changed"
+      - file: results/perm_control.json
+        path: summary/hvr_diff_family_mean
+        format: f4
+        label:
+          ko: "HVR 차이(계열 평균)"
+          en: "HVR change (family mean)"
     links:
+      - path: gates/experiments/r3_n2_perm/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"

@@ -144,5 +144,5 @@ files the round 3 Seed names and the directory it will add.
 | `r3_c4` | `r3` | `gates/experiments/r3_c4_impl` |
 | `r3_c2` | `r3` | `results/seeds_stencil.json`, `gates/experiments/r3_c2_seeds` |
 | `r3_c1` | `r3` | `gates/experiments/r3_c1_genome` |
-| `r3_n2` | `r3` | `results/perm_control.json`, `gates/experiments/r3_n2_perm` |
+| `r3_n2` | `r3` | `gates/experiments/r3_n2_perm` |
 | `r3_pilot` | `r3` | `results/pragma_pilot.json`, `results/pragma_placement.json`, `gates/experiments/r3_pragma_pilot` |
