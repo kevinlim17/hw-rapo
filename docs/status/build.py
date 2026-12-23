@@ -612,6 +612,8 @@ CSS = """
   --edge-dag: #020024;
   --edge-round3: #db2777;
   --edge-extra: #0891b2;
+  --hl-up: #ea580c;
+  --hl-down: #0d9488;
   --shadow-lg: 8px 16px 0 0 rgba(2,0,36,.30);
   --shadow-md: 6px 6px 0 0 rgba(2,0,36,.30);
   --shadow-sm: 4px 4px 0 0 rgba(2,0,36,.30);
@@ -655,8 +657,25 @@ svg.edges path.k-dag { stroke: var(--edge-dag); }
 svg.edges path.k-dag.opt { stroke-dasharray: 6 4; }
 svg.edges path.k-round3 { stroke: var(--edge-round3); stroke-width: 2.4; }
 svg.edges path.k-extra { stroke: var(--edge-extra); stroke-dasharray: 2 3; }
-svg.edges.focus path { opacity: .16; }
-svg.edges.focus path.hl { opacity: 1; stroke-width: 2.6; }
+svg.edges path { transition: opacity .12s; }
+.diagram.hl svg.edges path { opacity: .25; }
+.diagram.hl svg.edges path.e-up, .diagram.hl svg.edges path.e-down, .diagram.hl svg.edges path.e-self { opacity: 1; stroke-width: 3.2; stroke-dasharray: none; }
+svg.edges path.e-up { stroke: var(--hl-up); marker-end: url(#ah-up); }
+svg.edges path.e-down { stroke: var(--hl-down); marker-end: url(#ah-down); }
+svg.edges path.e-self { stroke: var(--ink); marker-end: url(#ah-dag); }
+.diagram.hl .node { opacity: .25; transition: opacity .12s; }
+.diagram.hl .node.n-up, .diagram.hl .node.n-down, .diagram.hl .node.n-self, .diagram.hl .node.n-focus { opacity: 1; }
+.diagram.hl .node.n-up { border-top: 3px solid var(--hl-up); border-left: 3px solid var(--hl-up); box-shadow: 4px 4px 0 0 rgba(234,88,12,.45); }
+.diagram.hl .node.n-down { border-top: 3px solid var(--hl-down); border-left: 3px solid var(--hl-down); box-shadow: 4px 4px 0 0 rgba(13,148,136,.45); }
+.diagram.hl .node.n-self { border-top: 4px solid var(--ink); border-left: 4px solid var(--ink); box-shadow: var(--shadow-md); }
+.diagram.hl .node.n-focus { border-top: 6px solid var(--ink); border-left: 6px solid var(--ink); box-shadow: var(--shadow-lg); }
+.diagram.hl .node.stage.n-focus { border-top-color: var(--hl-up); border-left-color: var(--hl-down); }
+.swatch.up { border-top: 3px solid var(--hl-up); }
+.swatch.down { border-top: 3px solid var(--hl-down); }
+.legend .hint { color: rgba(2,0,36,.62); }
+.panel .reach { margin: 6px 0 0 0; font-size: 13px; }
+.panel .reach .up { color: var(--hl-up); }
+.panel .reach .down { color: var(--hl-down); }
 .node { position: absolute; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 6px 9px; background: var(--paper); color: var(--ink); cursor: pointer; font-family: var(--font-sans); font-size: 13px; line-height: 1.45; border: 0; border-top: 3px solid var(--ink); border-left: 3px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); }
 .node .nm { font-family: var(--font-sans); font-weight: 400; }
 .node .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
@@ -669,8 +688,7 @@ svg.edges.focus path.hl { opacity: 1; stroke-width: 2.6; }
 .node.st-planned { border-top-color: var(--st-planned); }
 .node.st-stub { border-top-color: var(--st-stub); }
 .node.st-notrun { border-top-color: var(--st-notrun); }
-.node:hover, .node:focus-visible, .node.sel { outline: none; box-shadow: var(--shadow-md); transform: translate(-2px, -2px); }
-.node.sel { border-left-color: var(--edge-round3); }
+.node:hover, .node:focus-visible { outline: none; transform: translate(-2px, -2px); }
 .panel { position: fixed; top: 0; right: 0; width: min(460px, 100vw); height: 100vh; overflow-y: auto; background: var(--paper); padding: 22px 26px 40px 26px; border-left: 3px solid var(--ink); box-shadow: -8px 16px 0 0 rgba(2,0,36,.30); transform: translateX(110%); transition: transform .18s ease-out; z-index: 10; }
 .panel.open { transform: none; }
 .panel .close { position: absolute; top: 14px; right: 18px; font-family: var(--font-mono); font-size: 18px; background: var(--cream); color: var(--ink); cursor: pointer; padding: 0 10px; border: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); }
@@ -690,14 +708,39 @@ svg.edges.focus path.hl { opacity: 1; stroke-width: 2.6; }
 .panel .reason { font-size: 13px; line-height: 1.7; }
 footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(--gray); font-size: 13px; }
 #panel-data { display: none; }
-@media (prefers-reduced-motion: reduce) { .panel { transition: none; } .node:hover, .node.sel { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .panel { transition: none; } .node:hover, .node:focus-visible { transform: none; } }
 """
 
 JS = """
+/*related:begin*/
+function hwRelated(out, kids, id) {
+  var inn = {}, k, i;
+  for (k in out) for (i = 0; i < out[k].length; i++) (inn[out[k][i]] = inn[out[k][i]] || []).push(k);
+  var self = {}, members = (kids[id] && kids[id].length) ? kids[id] : [id];
+  for (i = 0; i < members.length; i++) self[members[i]] = 1;
+  function reach(adj) {
+    var seen = {}, st = members.slice();
+    while (st.length) {
+      var u = st.pop(), vs = adj[u] || [];
+      for (var j = 0; j < vs.length; j++) if (!seen[vs[j]]) { seen[vs[j]] = 1; st.push(vs[j]); }
+    }
+    for (var m in self) delete seen[m];
+    return seen;
+  }
+  return { self: self, up: reach(inn), down: reach(out) };
+}
+/*related:end*/
 (function () {
   var body = document.body, root = document.documentElement;
   var panel = document.getElementById('panel'), slot = document.getElementById('panel-body');
-  var svg = document.querySelector('svg.edges');
+  var diagram = document.querySelector('.diagram'), svg = document.querySelector('svg.edges');
+  var G = JSON.parse(document.getElementById('graph').textContent);
+  var kids = {}, pinned = null;
+  var nodes = document.querySelectorAll('.node[data-node]');
+  for (var i = 0; i < nodes.length; i++) {
+    var par = nodes[i].getAttribute('data-parent');
+    if (par) (kids[par] = kids[par] || []).push(nodes[i].getAttribute('data-node'));
+  }
   function setLang(l) {
     body.classList.remove('lang-ko', 'lang-en');
     body.classList.add('lang-' + l);
@@ -706,35 +749,62 @@ JS = """
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-lang-btn') === l ? 'true' : 'false');
     try { localStorage.setItem('hw-rapo-status-lang', l); } catch (e) {}
   }
-  function clearSel() {
-    var s = document.querySelectorAll('.node.sel');
-    for (var i = 0; i < s.length; i++) s[i].classList.remove('sel');
-    var p = svg.querySelectorAll('path.hl');
-    for (var j = 0; j < p.length; j++) p[j].classList.remove('hl');
-    svg.classList.remove('focus');
+  var NC = ['n-up', 'n-down', 'n-self', 'n-focus'], EC = ['e-up', 'e-down', 'e-self'];
+  function clearHl() {
+    diagram.classList.remove('hl');
+    for (var i = 0; i < nodes.length; i++) for (var c = 0; c < NC.length; c++) nodes[i].classList.remove(NC[c]);
+    var ps = svg.querySelectorAll('path[data-kind]');
+    for (var j = 0; j < ps.length; j++) for (var d = 0; d < EC.length; d++) ps[j].classList.remove(EC[d]);
+  }
+  function highlight(id) {
+    clearHl();
+    if (!id) return;
+    var r = hwRelated(G.out, kids, id), top = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i], nid = n.getAttribute('data-node');
+      if (nid === id) n.classList.add('n-focus');
+      if (r.self[nid] && nid !== id) n.classList.add('n-self');
+      if (r.up[nid]) n.classList.add('n-up');
+      if (r.down[nid]) n.classList.add('n-down');
+    }
+    var ps = svg.querySelectorAll('path[data-kind]');
+    for (var j = 0; j < ps.length; j++) {
+      var a = ps[j].getAttribute('data-from'), b = ps[j].getAttribute('data-to'), c = null;
+      if (r.self[a] && r.self[b]) c = 'e-self';
+      else if (r.up[a] && (r.up[b] || r.self[b])) c = 'e-up';
+      else if ((r.self[a] || r.down[a]) && r.down[b]) c = 'e-down';
+      if (c) { ps[j].classList.add(c); top.push(ps[j]); }
+    }
+    for (var t = 0; t < top.length; t++) svg.appendChild(top[t]);
+    diagram.classList.add('hl');
   }
   function open(id) {
     var src = document.querySelector('#panel-data [data-panel="' + id + '"]');
     if (!src) return;
-    clearSel();
     slot.innerHTML = '';
     slot.appendChild(src.cloneNode(true));
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
-    var n = document.querySelector('.node[data-node="' + id + '"]');
-    if (n) n.classList.add('sel');
-    var es = svg.querySelectorAll('path[data-from="' + id + '"], path[data-to="' + id + '"]');
-    if (es.length) { svg.classList.add('focus'); for (var i = 0; i < es.length; i++) es[i].classList.add('hl'); }
+    pinned = id;
+    highlight(id);
     if (history.replaceState) history.replaceState(null, '', '#' + id);
   }
   function close() {
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
-    clearSel();
+    pinned = null;
+    clearHl();
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
-  var nodes = document.querySelectorAll('.node[data-node]');
-  for (var i = 0; i < nodes.length; i++) nodes[i].addEventListener('click', function () { open(this.getAttribute('data-node')); });
+  function enter() { highlight(this.getAttribute('data-node')); }
+  function leave() { highlight(pinned); }
+  for (var q = 0; q < nodes.length; q++) {
+    nodes[q].addEventListener('click', function () { open(this.getAttribute('data-node')); });
+    nodes[q].addEventListener('mouseenter', enter);
+    nodes[q].addEventListener('focus', enter);
+    nodes[q].addEventListener('mouseleave', leave);
+    nodes[q].addEventListener('blur', leave);
+  }
   document.getElementById('panel-close').addEventListener('click', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   var bs = document.querySelectorAll('[data-lang-btn]');
@@ -746,6 +816,37 @@ JS = """
   if (h) open(h);
 })();
 """
+
+def adjacency(man, edges):
+    """{"out": {id: sorted successor ids}} over every edge kind, every node a key."""
+    out = {n["id"]: set() for n in man["nodes"]}
+    for a, b, *_ in edges:
+        out[a].add(b)
+    return {"out": {k: sorted(v) for k, v in sorted(out.items())}}
+
+
+def reach_counts(man, adj):
+    """id -> (upstream count, downstream count); a stage counts the union over its children."""
+    out = adj["out"]
+    inn = {k: [] for k in out}
+    for a, vs in out.items():
+        for b in vs:
+            inn[b].append(a)
+    res = {}
+    for n in man["nodes"]:
+        kids = [k["id"] for k in man["nodes"] if k["parent"] == n["id"]] or [n["id"]]
+
+        def reach(g):
+            seen, st = set(), list(kids)
+            while st:
+                for v in g[st.pop()]:
+                    if v not in seen:
+                        seen.add(v)
+                        st.append(v)
+            return seen - set(kids)
+        res[n["id"]] = (len(reach(inn)), len(reach(out)))
+    return res
+
 
 PANEL_KEYS = [("status", "상태", "Status"), ("date", "날짜", "Date"), ("pr", "PR", "PR"),
               ("numbers", "수치", "Numbers"), ("question", "질문", "Question"), ("links", "링크", "Links")]
@@ -764,7 +865,7 @@ def collect(man):
     return info
 
 
-def panel_html(n, inf, edges, ids):
+def panel_html(n, inf, edges, ids, counts):
     rows = []
     for key, ko, en in PANEL_KEYS:
         if key == "status":
@@ -800,6 +901,9 @@ def panel_html(n, inf, edges, ids):
     extra = (f'<div class="kv" data-key="edges-extra"><dt>{bi_raw("추가 연결", "Extra edges")}</dt>'
              f'<dd><ul>{"".join(rel)}</ul></dd></div>') if rel else ""
     note = f'<p class="note">{bi(n["note"])}</p>' if n["note"] else ""
+    up, down = counts[n["id"]]
+    note += (f'<p class="reach" data-up="{up}" data-down="{down}"><span class="up">{bi_raw("상류 ", "upstream ")}'
+             f'{plain(str(up))}</span>{SEP}<span class="down">{bi_raw("하류 ", "downstream ")}{plain(str(down))}</span></p>')
     parent = ids[n["parent"]]["label"] if n["parent"] else None
     ptxt = f' <span class="pid"><span data-plain>·</span> {bi(parent)}</span>' if parent else ""
     return (f'<section data-panel="{esc(n["id"])}" data-status="{esc(n["status"])}">'
@@ -811,6 +915,8 @@ def render(man, info, dag=None):
     edges = all_edges(man, dag)
     boxes, bands, height = layout(man)
     paths = route(edges, boxes)
+    adj = adjacency(man, edges)
+    reach = reach_counts(man, adj)
     dates = [i["date"] for i in info.values() if i["date"]]
     page_date = max(dates) if dates else DASH
     out = ["<!DOCTYPE html>", '<html lang="ko">', "<head>", '<meta charset="utf-8">',
@@ -848,6 +954,13 @@ def render(man, info, dag=None):
                + bi_raw("3차 실행 순서", "Round 3 order") + "</span>")
     leg.append('<span class="item" data-legend-edge="extra"><span class="swatch extra"></span>'
                + bi_raw("추가: 결과 파일이 다음 노드로 감", "Extra: a result feeds the next node") + "</span>")
+    leg.append('</div><div class="group"><span class="ttl">' + bi_raw("강조", "Highlight") + "</span>")
+    leg.append('<span class="item" data-legend-hl="up"><span class="swatch up"></span>'
+               + bi_raw("상류: 이 노드에 결과를 주는 노드", "Upstream: feeds this node") + "</span>")
+    leg.append('<span class="item" data-legend-hl="down"><span class="swatch down"></span>'
+               + bi_raw("하류: 이 노드에 의존하는 노드", "Downstream: depends on this node") + "</span>")
+    leg.append('<span class="item hint">' + bi_raw("노드에 마우스를 올리면 의존 관계가 강조됩니다",
+                                                  "Hover a node to highlight its dependencies") + "</span>")
     leg.append("</div></div>")
     out.append("".join(leg))
     out.append(f'<main class="wrap"><div class="diagram" style="width:{WIDTH}px;height:{height}px">')
@@ -855,9 +968,10 @@ def render(man, info, dag=None):
         out.append(f'<div class="band" data-band="{esc(b["id"])}" style="top:{b["y"]}px;height:{b["h"]}px;width:{WIDTH}px"></div>')
     svg = [f'<svg class="edges" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" aria-hidden="true">',
            "<defs>"]
-    for k in EDGE_KINDS:
+    for k in EDGE_KINDS + ["up", "down"]:
+        col = f"var(--hl-{k})" if k in ("up", "down") else f"var(--edge-{k})"
         svg.append(f'<marker id="ah-{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-                   f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-{k}" fill="var(--edge-{k})"/></marker>')
+                   f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-{k}" fill="{col}"/></marker>')
     svg.append("</defs>")
     for a, b, kind, opt, _ in edges:
         cls = f"k-{kind}" + (" opt" if opt else "")
@@ -879,7 +993,7 @@ def render(man, info, dag=None):
                'aria-label="close"><span data-plain>×</span></button><div id="panel-body"></div></aside>')
     out.append('<div id="panel-data" hidden>')
     for n in man["nodes"]:
-        out.append(panel_html(n, info[n["id"]], edges, man["ids"]))
+        out.append(panel_html(n, info[n["id"]], edges, man["ids"], reach))
     out.append("</div>")
     out.append('<footer>' + bi_raw("이 파일은 생성물입니다. ", "This file is generated. ")
                + f'<a href="{REPO_URL}/blob/main/docs/status/build.py">{plain("docs/status/build.py")}</a> '
@@ -890,6 +1004,8 @@ def render(man, info, dag=None):
                + bi_raw("가 확인합니다. 3차 실험의 PR마다 nodes.yaml을 고치고 다시 빌드합니다. ",
                         " checks it. Every round 3 PR updates nodes.yaml and rebuilds. ")
                + f'<a href="{REPO_URL}/blob/main/docs/status/README.md">{bi_raw("규칙", "Rules")}</a></footer>')
+    out.append('<script type="application/json" id="graph">'
+               + json.dumps(adj, sort_keys=True, separators=(",", ":")) + "</script>")
     out.append("<script>" + JS + "</script>")
     out.append("</body>")
     out.append("</html>")

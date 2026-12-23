@@ -527,6 +527,34 @@ def check_edges(man, root, B):
         fail("EDGE", f"the page does not draw {e[0]} -> {e[1]} ({e[2]})")
     for e in sorted(got - want):
         fail("EDGE", f"the page draws {e[0]} -> {e[1]} ({e[2]}), which is not a DAG, round 3 or listed extra edge")
+    # the adjacency embedded for hover highlighting equals the manifest edges
+    ids = [n["id"] for n in man["nodes"]]
+    want_out = {k: sorted({b for a, b, _, _ in want if a == k}) for k in sorted(ids)}
+    gj = [e for e in root.iter() if e.tag == "script" and e.attrs.get("id") == "graph"]
+    try:
+        emb = json.loads(gj[0].text()) if gj else None
+    except ValueError:
+        emb = None
+    if emb != {"out": want_out}:
+        fail("EDGE", "the embedded adjacency (script#graph) does not equal the DAG, round 3 and listed extra edges")
+    elif gj[0].text() != json.dumps(emb, sort_keys=True, separators=(",", ":")):
+        fail("EDGE", "the embedded adjacency is not in sorted canonical JSON")
+    inn = {k: [a for a in ids if k in want_out[a]] for k in ids}
+    for n in man["nodes"]:
+        members = [k["id"] for k in man["nodes"] if k["parent"] == n["id"]] or [n["id"]]
+
+        def reach(g):
+            seen, st = set(), list(members)
+            while st:
+                for v in g[st.pop()]:
+                    if v not in seen:
+                        seen.add(v)
+                        st.append(v)
+            return len(seen - set(members))
+        sec = [x for x in root.iter() if x.tag == "section" and x.attrs.get("data-panel") == n["id"]]
+        rp = sec[0].find(lambda x: "reach" in x.cls()) if sec else []
+        if not rp or (rp[0].attrs.get("data-up"), rp[0].attrs.get("data-down")) != (str(reach(inn)), str(reach(want_out))):
+            fail("EDGE", f"{n['id']}: panel upstream/downstream counts do not match the edges")
     # cycle check over every edge
     adj = {}
     for a, b, _, _ in want:
@@ -629,7 +657,7 @@ def check_style(root, page_text):
     if len(styles) != 1:
         fail("STYLE", f"expected one inline <style>, found {len(styles)}")
         return
-    if "@import" in styles[0] or "@font-face" in styles[0] or "url(" in styles[0]:
+    if "@import" in styles[0] or "@font-face" in styles[0] or re.search(r"url\((?!#[\w-]+\))", styles[0]):
         fail("STYLE", "the stylesheet loads assets itself (@import, @font-face or url()); fonts come from the CDN links")
     decls = css_decls(styles[0])
     inline = []
@@ -690,9 +718,18 @@ def check_style(root, page_text):
         fail("STYLE", f"font stylesheets must be the NanumSquare Neo CDN and Google Fonts IBM Plex Mono, got {links}")
     if re.search(r"data:|base64,", page_text):
         fail("STYLE", "embedded data: URI on the page")
-    if len([e for e in root.iter() if e.tag == "script"]) != 1:
+    scripts = [e for e in root.iter() if e.tag == "script"]
+    if len([e for e in scripts if "type" not in e.attrs]) != 1 or \
+            [e.attrs.get("id") for e in scripts if e.attrs.get("type") == "application/json"] != ["graph"] or \
+            any(e.attrs.get("type") not in (None, "application/json") for e in scripts):
         fail("STYLE", "expected one inline <script>")
     # legend shows every status style
+    hl = {e.attrs.get("data-legend-hl") for e in root.iter() if "data-legend-hl" in e.attrs}
+    if hl != {"up", "down"}:
+        fail("STYLE", "the legend lacks the upstream/downstream highlight colours")
+    for v in ("--hl-up", "--hl-down"):
+        if v not in var:
+            fail("STYLE", f"no {v} highlight colour")
     leg = {e.attrs.get("data-legend-status") for e in root.iter() if "data-legend-status" in e.attrs}
     if leg != STATUSES:
         fail("STYLE", f"the legend shows {sorted(x for x in leg if x)}, not every status")
