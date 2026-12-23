@@ -624,19 +624,22 @@ CSS = """
 }
 * { box-sizing: border-box; }
 html { background: var(--cream); }
-body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--font-sans); font-size: 15px; line-height: 2.1; }
+body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--font-sans); font-size: 15px; line-height: 2.1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.lang-ko .en, body.lang-en .ko { display: none; }
 a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .mono { font-family: var(--font-mono); }
-header.top { padding: 28px 32px 8px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; }
+header.top { flex: 0 0 auto; padding: 22px 32px 6px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; }
 header.top h1 { margin: 0; font-family: var(--font-heavy); font-weight: 900; font-size: 30px; line-height: 1.4; letter-spacing: -0.01em; }
 header.top .sub { margin: 4px 0 0 0; max-width: 760px; }
 .meta { font-size: 13px; }
 .toggle { display: flex; gap: 0; margin-left: auto; }
 .toggle button { font-family: var(--font-mono); font-size: 13px; font-weight: 500; padding: 4px 14px; background: var(--paper); color: var(--ink); cursor: pointer; border: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); line-height: 1.8; }
 .toggle button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
-.legend { margin: 8px 32px 0 32px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; font-size: 13px; }
-.legend .group { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.legend-box { flex: 0 0 auto; margin: 6px 32px 18px 32px; padding: 14px 18px; background: var(--paper); border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); box-shadow: 4px 4px 0 0 rgba(2,0,36,.30); }
+.legend-box h2 { margin: 0 0 6px 0; font-family: var(--font-bold); font-weight: 700; font-size: 14px; line-height: 1.6; }
+.legend { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.8; }
+.legend .group { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.legend .group > .ttl { flex: 0 0 96px; }
 .legend .ttl { font-family: var(--font-sans); font-weight: 400; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: rgba(2,0,36,.62); }
 .swatch { display: inline-block; width: 30px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--edge-dag); }
 .swatch.opt { border-top-style: dashed; }
@@ -648,7 +651,8 @@ header.top .sub { margin: 4px 0 0 0; max-width: 760px; }
 .pill.st-planned { background: var(--paper); color: var(--st-planned); border-top: 2px solid var(--st-planned); border-left: 2px solid var(--st-planned); }
 .pill.st-stub { background: var(--st-stub); }
 .pill.st-notrun { background: var(--paper); color: var(--st-notrun); border-top: 2px solid var(--st-notrun); border-left: 2px solid var(--st-notrun); }
-.wrap { overflow-x: auto; padding: 8px 0 24px 0; }
+.layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; border-top: 1px solid var(--gray); }
+.wrap { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; padding: 8px 0 0 0; }
 .diagram { position: relative; margin: 8px 32px; }
 .band { position: absolute; left: 0; background: rgba(196,196,196,.10); border-top: 2px solid var(--ink); border-left: 1px solid var(--gray); }
 svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -689,8 +693,10 @@ svg.edges path.e-self { stroke: var(--ink); marker-end: url(#ah-dag); }
 .node.st-stub { border-top-color: var(--st-stub); }
 .node.st-notrun { border-top-color: var(--st-notrun); }
 .node:hover, .node:focus-visible { outline: none; transform: translate(-2px, -2px); }
-.panel { position: fixed; top: 0; right: 0; width: min(460px, 100vw); height: 100vh; overflow-y: auto; background: var(--paper); padding: 22px 26px 40px 26px; border-left: 3px solid var(--ink); box-shadow: -8px 16px 0 0 rgba(2,0,36,.30); transform: translateX(110%); transition: transform .18s ease-out; z-index: 10; }
-.panel.open { transform: none; }
+.panel { position: sticky; top: 0; flex: 0 0 0px; width: 0; height: 100%; overflow: hidden; background: var(--paper); border-left: 0 solid var(--ink); transition: flex-basis .2s ease-out, width .2s ease-out; }
+.panel.open { flex-basis: 440px; width: 440px; overflow-y: auto; border-left: 3px solid var(--ink); }
+.panel-inner { position: relative; width: 437px; padding: 22px 26px 40px 26px; }
+.panel:focus { outline: none; }
 .panel .close { position: absolute; top: 14px; right: 18px; font-family: var(--font-mono); font-size: 18px; background: var(--cream); color: var(--ink); cursor: pointer; padding: 0 10px; border: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); }
 .panel h2 { margin: 0 40px 4px 0; font-family: var(--font-bold); font-weight: 700; font-size: 21px; line-height: 1.5; }
 .panel .pid { font-family: var(--font-mono); font-size: 12px; }
@@ -706,8 +712,17 @@ svg.edges path.e-self { stroke: var(--ink); marker-end: url(#ah-dag); }
 .panel ul { margin: 0; padding: 0 0 0 18px; }
 .panel li .mono { font-size: 11.5px; word-break: break-all; }
 .panel .reason { font-size: 13px; line-height: 1.7; }
-footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(--gray); font-size: 13px; }
+footer { margin: 0 32px 32px 32px; padding-top: 10px; border-top: 1px solid var(--gray); font-size: 13px; }
 #panel-data { display: none; }
+@media (max-width: 900px) {
+  header.top { padding: 14px 18px 4px 18px; }
+  header.top h1 { font-size: 22px; }
+  .legend-box { margin: 4px 18px 12px 18px; padding: 10px 14px; }
+  .layout { flex-direction: column; }
+  .panel { flex: 0 0 0px; width: 100%; height: auto; border-left: 0; border-top: 0 solid var(--ink); }
+  .panel.open { flex-basis: 55vh; width: 100%; border-left: 0; border-top: 3px solid var(--ink); }
+  .panel-inner { width: 100%; padding: 16px 18px 28px 18px; }
+}
 @media (prefers-reduced-motion: reduce) { .panel { transition: none; } .node:hover, .node:focus-visible { transform: none; } }
 """
 
@@ -734,6 +749,8 @@ function hwRelated(out, kids, id) {
   var body = document.body, root = document.documentElement;
   var panel = document.getElementById('panel'), slot = document.getElementById('panel-body');
   var diagram = document.querySelector('.diagram'), svg = document.querySelector('svg.edges');
+  var sc = document.getElementById('scroller'), lastNode = null, openToken = 0, quiet = false;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var G = JSON.parse(document.getElementById('graph').textContent);
   var kids = {}, pinned = null;
   var nodes = document.querySelectorAll('.node[data-node]');
@@ -778,25 +795,66 @@ function hwRelated(out, kids, id) {
     for (var t = 0; t < top.length; t++) svg.appendChild(top[t]);
     diagram.classList.add('hl');
   }
+  function reveal(id) {
+    var n = diagram.querySelector('.node[data-node="' + id + '"]');
+    if (!n) return;
+    var box = sc.getBoundingClientRect(), M = 24, W = sc.clientWidth, H = sc.clientHeight;
+    function rect(e) {
+      var r = e.getBoundingClientRect();
+      return { l: r.left - box.left + sc.scrollLeft, t: r.top - box.top + sc.scrollTop,
+               r: r.right - box.left + sc.scrollLeft, b: r.bottom - box.top + sc.scrollTop };
+    }
+    var f = rect(n), u = { l: f.l, t: f.t, r: f.r, b: f.b };
+    var hs = diagram.querySelectorAll('.node.n-self, .node.n-up, .node.n-down');
+    for (var i = 0; i < hs.length; i++) {
+      var g = rect(hs[i]);
+      u.l = Math.min(u.l, g.l); u.t = Math.min(u.t, g.t); u.r = Math.max(u.r, g.r); u.b = Math.max(u.b, g.b);
+    }
+    function axis(lo, hi, flo, fhi, cur, size) {
+      if (hi - lo <= size - 2 * M) return (lo + hi) / 2 - size / 2;
+      if (fhi - flo > size - 2 * M) return flo - M;
+      if (flo - M < cur) return flo - M;
+      if (fhi + M > cur + size) return fhi + M - size;
+      return cur;
+    }
+    var x = axis(u.l, u.r, f.l, f.r, sc.scrollLeft, W), y = axis(u.t, u.b, f.t, f.b, sc.scrollTop, H);
+    sc.scrollTo({ left: Math.max(0, x), top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' });
+  }
   function open(id) {
     var src = document.querySelector('#panel-data [data-panel="' + id + '"]');
     if (!src) return;
+    var was = panel.classList.contains('open');
     slot.innerHTML = '';
     slot.appendChild(src.cloneNode(true));
+    panel.scrollTop = 0;
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
     pinned = id;
+    lastNode = diagram.querySelector('.node[data-node="' + id + '"]');
     highlight(id);
+    panel.focus({ preventScroll: true });
+    var token = ++openToken, done = false;
+    function go() { if (!done && token === openToken) { done = true; reveal(id); } }
+    if (was || still) setTimeout(go, 0);
+    else {
+      panel.addEventListener('transitionend', function te(e) {
+        if (e.target === panel) { panel.removeEventListener('transitionend', te); go(); }
+      });
+      setTimeout(go, 320);
+    }
     if (history.replaceState) history.replaceState(null, '', '#' + id);
   }
   function close() {
+    if (!panel.classList.contains('open')) return;
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
     pinned = null;
+    openToken++;
     clearHl();
+    if (lastNode) { quiet = true; lastNode.focus({ preventScroll: true }); quiet = false; }
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
-  function enter() { highlight(this.getAttribute('data-node')); }
+  function enter() { if (!quiet) highlight(this.getAttribute('data-node')); }
   function leave() { highlight(pinned); }
   for (var q = 0; q < nodes.length; q++) {
     nodes[q].addEventListener('click', function () { open(this.getAttribute('data-node')); });
@@ -942,7 +1000,8 @@ def render(man, info, dag=None):
                '<button type="button" data-lang-btn="ko" aria-pressed="true"><span data-plain>KO</span></button>'
                '<button type="button" data-lang-btn="en" aria-pressed="false"><span data-plain>EN</span></button></div>')
     out.append("</header>")
-    leg = ['<div class="legend"><div class="group"><span class="ttl">' + bi_raw("상태", "Status") + "</span>"]
+    leg = ['<section class="legend-box" aria-label="legend"><h2 class="legend-title">' + bi_raw("범례", "Legend")
+           + '</h2><div class="legend"><div class="group"><span class="ttl">' + bi_raw("상태", "Status") + "</span>"]
     for s in STATUSES:
         leg.append(f'<span class="item" data-legend-status="{esc(s)}">{pill(s)} {plain(str(counts[s]))}</span>')
     leg.append('</div><div class="group"><span class="ttl">' + bi_raw("연결", "Edges") + "</span>")
@@ -961,9 +1020,9 @@ def render(man, info, dag=None):
                + bi_raw("하류: 이 노드에 의존하는 노드", "Downstream: depends on this node") + "</span>")
     leg.append('<span class="item hint">' + bi_raw("노드에 마우스를 올리면 의존 관계가 강조됩니다",
                                                   "Hover a node to highlight its dependencies") + "</span>")
-    leg.append("</div></div>")
+    leg.append("</div></div></section>")
     out.append("".join(leg))
-    out.append(f'<main class="wrap"><div class="diagram" style="width:{WIDTH}px;height:{height}px">')
+    out.append(f'<div class="layout" id="layout"><main class="wrap" id="scroller"><div class="diagram" style="width:{WIDTH}px;height:{height}px">')
     for b in bands:
         out.append(f'<div class="band" data-band="{esc(b["id"])}" style="top:{b["y"]}px;height:{b["h"]}px;width:{WIDTH}px"></div>')
     svg = [f'<svg class="edges" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" aria-hidden="true">',
@@ -988,12 +1047,6 @@ def render(man, info, dag=None):
                  f'<span class="row"><span class="nid" data-plain>{esc(n["id"])}</span>{pill(n["status"])}</span>')
         out.append(f'<button type="button" class="{cls}" data-node="{esc(n["id"])}" data-status="{esc(n["status"])}" '
                    f'data-parent="{esc(n["parent"] or "")}" style="{style}">{inner}</button>')
-    out.append("</div></main>")
-    out.append('<aside id="panel" class="panel" aria-hidden="true"><button type="button" class="close" id="panel-close" '
-               'aria-label="close"><span data-plain>×</span></button><div id="panel-body"></div></aside>')
-    out.append('<div id="panel-data" hidden>')
-    for n in man["nodes"]:
-        out.append(panel_html(n, info[n["id"]], edges, man["ids"], reach))
     out.append("</div>")
     out.append('<footer>' + bi_raw("이 파일은 생성물입니다. ", "This file is generated. ")
                + f'<a href="{REPO_URL}/blob/main/docs/status/build.py">{plain("docs/status/build.py")}</a> '
@@ -1004,6 +1057,15 @@ def render(man, info, dag=None):
                + bi_raw("가 확인합니다. 3차 실험의 PR마다 nodes.yaml을 고치고 다시 빌드합니다. ",
                         " checks it. Every round 3 PR updates nodes.yaml and rebuilds. ")
                + f'<a href="{REPO_URL}/blob/main/docs/status/README.md">{bi_raw("규칙", "Rules")}</a></footer>')
+    out.append("</main>")
+    out.append('<aside id="panel" class="panel" aria-hidden="true" tabindex="-1"><div class="panel-inner">'
+               '<button type="button" class="close" id="panel-close" aria-label="close"><span data-plain>×</span></button>'
+               '<div id="panel-body"></div></div></aside></div>')
+    out.append('<div id="panel-data" hidden>')
+    for n in man["nodes"]:
+        out.append(panel_html(n, info[n["id"]], edges, man["ids"], reach))
+    out.append("</div>")
+
     out.append('<script type="application/json" id="graph">'
                + json.dumps(adj, sort_keys=True, separators=(",", ":")) + "</script>")
     out.append("<script>" + JS + "</script>")

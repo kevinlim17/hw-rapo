@@ -34,19 +34,22 @@
 }
 * { box-sizing: border-box; }
 html { background: var(--cream); }
-body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--font-sans); font-size: 15px; line-height: 2.1; }
+body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--font-sans); font-size: 15px; line-height: 2.1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.lang-ko .en, body.lang-en .ko { display: none; }
 a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .mono { font-family: var(--font-mono); }
-header.top { padding: 28px 32px 8px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; }
+header.top { flex: 0 0 auto; padding: 22px 32px 6px 32px; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; }
 header.top h1 { margin: 0; font-family: var(--font-heavy); font-weight: 900; font-size: 30px; line-height: 1.4; letter-spacing: -0.01em; }
 header.top .sub { margin: 4px 0 0 0; max-width: 760px; }
 .meta { font-size: 13px; }
 .toggle { display: flex; gap: 0; margin-left: auto; }
 .toggle button { font-family: var(--font-mono); font-size: 13px; font-weight: 500; padding: 4px 14px; background: var(--paper); color: var(--ink); cursor: pointer; border: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); line-height: 1.8; }
 .toggle button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
-.legend { margin: 8px 32px 0 32px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; font-size: 13px; }
-.legend .group { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.legend-box { flex: 0 0 auto; margin: 6px 32px 18px 32px; padding: 14px 18px; background: var(--paper); border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); box-shadow: 4px 4px 0 0 rgba(2,0,36,.30); }
+.legend-box h2 { margin: 0 0 6px 0; font-family: var(--font-bold); font-weight: 700; font-size: 14px; line-height: 1.6; }
+.legend { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.8; }
+.legend .group { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.legend .group > .ttl { flex: 0 0 96px; }
 .legend .ttl { font-family: var(--font-sans); font-weight: 400; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: rgba(2,0,36,.62); }
 .swatch { display: inline-block; width: 30px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--edge-dag); }
 .swatch.opt { border-top-style: dashed; }
@@ -58,7 +61,8 @@ header.top .sub { margin: 4px 0 0 0; max-width: 760px; }
 .pill.st-planned { background: var(--paper); color: var(--st-planned); border-top: 2px solid var(--st-planned); border-left: 2px solid var(--st-planned); }
 .pill.st-stub { background: var(--st-stub); }
 .pill.st-notrun { background: var(--paper); color: var(--st-notrun); border-top: 2px solid var(--st-notrun); border-left: 2px solid var(--st-notrun); }
-.wrap { overflow-x: auto; padding: 8px 0 24px 0; }
+.layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; border-top: 1px solid var(--gray); }
+.wrap { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; padding: 8px 0 0 0; }
 .diagram { position: relative; margin: 8px 32px; }
 .band { position: absolute; left: 0; background: rgba(196,196,196,.10); border-top: 2px solid var(--ink); border-left: 1px solid var(--gray); }
 svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -99,8 +103,10 @@ svg.edges path.e-self { stroke: var(--ink); marker-end: url(#ah-dag); }
 .node.st-stub { border-top-color: var(--st-stub); }
 .node.st-notrun { border-top-color: var(--st-notrun); }
 .node:hover, .node:focus-visible { outline: none; transform: translate(-2px, -2px); }
-.panel { position: fixed; top: 0; right: 0; width: min(460px, 100vw); height: 100vh; overflow-y: auto; background: var(--paper); padding: 22px 26px 40px 26px; border-left: 3px solid var(--ink); box-shadow: -8px 16px 0 0 rgba(2,0,36,.30); transform: translateX(110%); transition: transform .18s ease-out; z-index: 10; }
-.panel.open { transform: none; }
+.panel { position: sticky; top: 0; flex: 0 0 0px; width: 0; height: 100%; overflow: hidden; background: var(--paper); border-left: 0 solid var(--ink); transition: flex-basis .2s ease-out, width .2s ease-out; }
+.panel.open { flex-basis: 440px; width: 440px; overflow-y: auto; border-left: 3px solid var(--ink); }
+.panel-inner { position: relative; width: 437px; padding: 22px 26px 40px 26px; }
+.panel:focus { outline: none; }
 .panel .close { position: absolute; top: 14px; right: 18px; font-family: var(--font-mono); font-size: 18px; background: var(--cream); color: var(--ink); cursor: pointer; padding: 0 10px; border: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); border-radius: 0; box-shadow: var(--shadow-sm); }
 .panel h2 { margin: 0 40px 4px 0; font-family: var(--font-bold); font-weight: 700; font-size: 21px; line-height: 1.5; }
 .panel .pid { font-family: var(--font-mono); font-size: 12px; }
@@ -116,8 +122,17 @@ svg.edges path.e-self { stroke: var(--ink); marker-end: url(#ah-dag); }
 .panel ul { margin: 0; padding: 0 0 0 18px; }
 .panel li .mono { font-size: 11.5px; word-break: break-all; }
 .panel .reason { font-size: 13px; line-height: 1.7; }
-footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(--gray); font-size: 13px; }
+footer { margin: 0 32px 32px 32px; padding-top: 10px; border-top: 1px solid var(--gray); font-size: 13px; }
 #panel-data { display: none; }
+@media (max-width: 900px) {
+  header.top { padding: 14px 18px 4px 18px; }
+  header.top h1 { font-size: 22px; }
+  .legend-box { margin: 4px 18px 12px 18px; padding: 10px 14px; }
+  .layout { flex-direction: column; }
+  .panel { flex: 0 0 0px; width: 100%; height: auto; border-left: 0; border-top: 0 solid var(--ink); }
+  .panel.open { flex-basis: 55vh; width: 100%; border-left: 0; border-top: 3px solid var(--ink); }
+  .panel-inner { width: 100%; padding: 16px 18px 28px 18px; }
+}
 @media (prefers-reduced-motion: reduce) { .panel { transition: none; } .node:hover, .node:focus-visible { transform: none; } }
 </style>
 </head>
@@ -128,8 +143,8 @@ footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(
 <p class="meta"><span class="ko" lang="ko">마지막 노드 날짜 </span><span class="en" lang="en">Latest node date </span><span class="mono" data-plain data-page-date>2026-12-22</span> <span data-plain>·</span> <span class="ko" lang="ko">노드 </span><span class="en" lang="en">nodes </span><span class="mono" data-plain>37</span> <span data-plain>·</span> <a href="https://github.com/kevinlim17/hw-rapo/blob/main/results/round3.seed.yaml"><span class="ko" lang="ko">3차 Seed</span><span class="en" lang="en">Round 3 Seed</span></a></p></div>
 <div class="toggle" role="group" aria-label="language"><button type="button" data-lang-btn="ko" aria-pressed="true"><span data-plain>KO</span></button><button type="button" data-lang-btn="en" aria-pressed="false"><span data-plain>EN</span></button></div>
 </header>
-<div class="legend"><div class="group"><span class="ttl"><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></span><span class="item" data-legend-status="done"><span class="pill st-done" data-status="done"><span class="ko" lang="ko">완료</span><span class="en" lang="en">done</span></span> <span class="mono" data-plain>23</span></span><span class="item" data-legend-status="in progress"><span class="pill st-progress" data-status="in progress"><span class="ko" lang="ko">진행 중</span><span class="en" lang="en">in progress</span></span> <span class="mono" data-plain>1</span></span><span class="item" data-legend-status="planned"><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span> <span class="mono" data-plain>5</span></span><span class="item" data-legend-status="stub"><span class="pill st-stub" data-status="stub"><span class="ko" lang="ko">stub</span><span class="en" lang="en">stub</span></span> <span class="mono" data-plain>3</span></span><span class="item" data-legend-status="not run"><span class="pill st-notrun" data-status="not run"><span class="ko" lang="ko">돌리지 않음</span><span class="en" lang="en">not run</span></span> <span class="mono" data-plain>5</span></span></div><div class="group"><span class="ttl"><span class="ko" lang="ko">연결</span><span class="en" lang="en">Edges</span></span><span class="item" data-legend-edge="dag"><span class="swatch"></span><span class="ko" lang="ko">gates/README §2 DAG</span><span class="en" lang="en">gates/README §2 DAG</span></span><span class="item" data-legend-edge="dag-optional"><span class="swatch opt"></span><span class="ko" lang="ko">DAG, 있으면 쓰는 의존</span><span class="en" lang="en">DAG, optional input</span></span><span class="item" data-legend-edge="round3"><span class="swatch round3"></span><span class="ko" lang="ko">3차 실행 순서</span><span class="en" lang="en">Round 3 order</span></span><span class="item" data-legend-edge="extra"><span class="swatch extra"></span><span class="ko" lang="ko">추가: 결과 파일이 다음 노드로 감</span><span class="en" lang="en">Extra: a result feeds the next node</span></span></div><div class="group"><span class="ttl"><span class="ko" lang="ko">강조</span><span class="en" lang="en">Highlight</span></span><span class="item" data-legend-hl="up"><span class="swatch up"></span><span class="ko" lang="ko">상류: 이 노드에 결과를 주는 노드</span><span class="en" lang="en">Upstream: feeds this node</span></span><span class="item" data-legend-hl="down"><span class="swatch down"></span><span class="ko" lang="ko">하류: 이 노드에 의존하는 노드</span><span class="en" lang="en">Downstream: depends on this node</span></span><span class="item hint"><span class="ko" lang="ko">노드에 마우스를 올리면 의존 관계가 강조됩니다</span><span class="en" lang="en">Hover a node to highlight its dependencies</span></span></div></div>
-<main class="wrap"><div class="diagram" style="width:1336px;height:2428px">
+<section class="legend-box" aria-label="legend"><h2 class="legend-title"><span class="ko" lang="ko">범례</span><span class="en" lang="en">Legend</span></h2><div class="legend"><div class="group"><span class="ttl"><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></span><span class="item" data-legend-status="done"><span class="pill st-done" data-status="done"><span class="ko" lang="ko">완료</span><span class="en" lang="en">done</span></span> <span class="mono" data-plain>23</span></span><span class="item" data-legend-status="in progress"><span class="pill st-progress" data-status="in progress"><span class="ko" lang="ko">진행 중</span><span class="en" lang="en">in progress</span></span> <span class="mono" data-plain>1</span></span><span class="item" data-legend-status="planned"><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span> <span class="mono" data-plain>5</span></span><span class="item" data-legend-status="stub"><span class="pill st-stub" data-status="stub"><span class="ko" lang="ko">stub</span><span class="en" lang="en">stub</span></span> <span class="mono" data-plain>3</span></span><span class="item" data-legend-status="not run"><span class="pill st-notrun" data-status="not run"><span class="ko" lang="ko">돌리지 않음</span><span class="en" lang="en">not run</span></span> <span class="mono" data-plain>5</span></span></div><div class="group"><span class="ttl"><span class="ko" lang="ko">연결</span><span class="en" lang="en">Edges</span></span><span class="item" data-legend-edge="dag"><span class="swatch"></span><span class="ko" lang="ko">gates/README §2 DAG</span><span class="en" lang="en">gates/README §2 DAG</span></span><span class="item" data-legend-edge="dag-optional"><span class="swatch opt"></span><span class="ko" lang="ko">DAG, 있으면 쓰는 의존</span><span class="en" lang="en">DAG, optional input</span></span><span class="item" data-legend-edge="round3"><span class="swatch round3"></span><span class="ko" lang="ko">3차 실행 순서</span><span class="en" lang="en">Round 3 order</span></span><span class="item" data-legend-edge="extra"><span class="swatch extra"></span><span class="ko" lang="ko">추가: 결과 파일이 다음 노드로 감</span><span class="en" lang="en">Extra: a result feeds the next node</span></span></div><div class="group"><span class="ttl"><span class="ko" lang="ko">강조</span><span class="en" lang="en">Highlight</span></span><span class="item" data-legend-hl="up"><span class="swatch up"></span><span class="ko" lang="ko">상류: 이 노드에 결과를 주는 노드</span><span class="en" lang="en">Upstream: feeds this node</span></span><span class="item" data-legend-hl="down"><span class="swatch down"></span><span class="ko" lang="ko">하류: 이 노드에 의존하는 노드</span><span class="en" lang="en">Downstream: depends on this node</span></span><span class="item hint"><span class="ko" lang="ko">노드에 마우스를 올리면 의존 관계가 강조됩니다</span><span class="en" lang="en">Hover a node to highlight its dependencies</span></span></div></div></section>
+<div class="layout" id="layout"><main class="wrap" id="scroller"><div class="diagram" style="width:1336px;height:2428px">
 <div class="band" data-band="s0" style="top:24px;height:172px;width:1336px"></div>
 <div class="band" data-band="s1" style="top:260px;height:172px;width:1336px"></div>
 <div class="band" data-band="s2" style="top:496px;height:312px;width:1336px"></div>
@@ -177,8 +192,10 @@ footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(
 <button type="button" class="node st-planned" data-node="r3_c1" data-status="planned" data-parent="r3" style="left:790px;top:2236px;width:150px;height:92px"><span class="nm"><span class="ko" lang="ko">C1 · 유전자 범위 탐침</span><span class="en" lang="en">C1 · Genome probe</span></span><span class="row"><span class="nid" data-plain>r3_c1</span><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span></span></button>
 <button type="button" class="node st-planned" data-node="r3_n2" data-status="planned" data-parent="r3" style="left:972px;top:2236px;width:150px;height:92px"><span class="nm"><span class="ko" lang="ko">N2 · 순서 순열 대조</span><span class="en" lang="en">N2 · Order permutations</span></span><span class="row"><span class="nid" data-plain>r3_n2</span><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span></span></button>
 <button type="button" class="node st-planned" data-node="r3_pilot" data-status="planned" data-parent="r3" style="left:1154px;top:2236px;width:150px;height:92px"><span class="nm"><span class="ko" lang="ko">pragma 파일럿</span><span class="en" lang="en">Pragma pilot</span></span><span class="row"><span class="nid" data-plain>r3_pilot</span><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span></span></button>
-</div></main>
-<aside id="panel" class="panel" aria-hidden="true"><button type="button" class="close" id="panel-close" aria-label="close"><span data-plain>×</span></button><div id="panel-body"></div></aside>
+</div>
+<footer><span class="ko" lang="ko">이 파일은 생성물입니다. </span><span class="en" lang="en">This file is generated. </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/build.py"><span class="mono" data-plain>docs/status/build.py</span></a> <span class="ko" lang="ko">가 </span><span class="en" lang="en">builds it from </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/nodes.yaml"><span class="mono" data-plain>docs/status/nodes.yaml</span></a><span class="ko" lang="ko">에서 만들고, </span><span class="en" lang="en">; </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/check.py"><span class="mono" data-plain>docs/status/check.py</span></a><span class="ko" lang="ko">가 확인합니다. 3차 실험의 PR마다 nodes.yaml을 고치고 다시 빌드합니다. </span><span class="en" lang="en"> checks it. Every round 3 PR updates nodes.yaml and rebuilds. </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/README.md"><span class="ko" lang="ko">규칙</span><span class="en" lang="en">Rules</span></a></footer>
+</main>
+<aside id="panel" class="panel" aria-hidden="true" tabindex="-1"><div class="panel-inner"><button type="button" class="close" id="panel-close" aria-label="close"><span data-plain>×</span></button><div id="panel-body"></div></div></aside></div>
 <div id="panel-data" hidden>
 <section data-panel="s0" data-status="done"><div class="pid"><span class="mono" data-plain>s0</span></div><h2><span class="ko" lang="ko">0 · 측정 어댑터</span><span class="en" lang="en">0 · Measurement adapter</span></h2><p class="reach" data-up="0" data-down="26"><span class="up"><span class="ko" lang="ko">상류 </span><span class="en" lang="en">upstream </span><span class="mono" data-plain>0</span></span> <span data-plain>·</span> <span class="down"><span class="ko" lang="ko">하류 </span><span class="en" lang="en">downstream </span><span class="mono" data-plain>26</span></span></p><dl><div class="kv" data-key="status"><dt><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></dt><dd><span class="pill st-done" data-status="done"><span class="ko" lang="ko">완료</span><span class="en" lang="en">done</span></span></dd></div><div class="kv" data-key="date"><dt><span class="ko" lang="ko">날짜</span><span class="en" lang="en">Date</span></dt><dd><span class="mono" data-plain>2026-12-18</span></dd></div><div class="kv" data-key="pr"><dt><span class="ko" lang="ko">PR</span><span class="en" lang="en">PR</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="numbers"><dt><span class="ko" lang="ko">수치</span><span class="en" lang="en">Numbers</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="question"><dt><span class="ko" lang="ko">질문</span><span class="en" lang="en">Question</span></dt><dd><span class="ko" lang="ko">phaseorder의 작업 스키마, 결과 키, 경로 가정을 Vitis에서 확인하고 어댑터를 고쳤는가?</span><span class="en" lang="en">Were the phaseorder job schema, result keys and paths checked on Vitis and the adapter fixed?</span></dd></div><div class="kv" data-key="links"><dt><span class="ko" lang="ko">링크</span><span class="en" lang="en">Links</span></dt><dd><ul><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/gates/probe/ASSUMPTIONS_RESOLVED.md"><span class="ko" lang="ko">확인한 가정</span><span class="en" lang="en">Resolved assumptions</span></a> <span class="mono" data-plain>gates/probe/ASSUMPTIONS_RESOLVED.md</span></li><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/gates/HANDOFF.md"><span class="ko" lang="ko">인계 문서</span><span class="en" lang="en">Handoff notes</span></a> <span class="mono" data-plain>gates/HANDOFF.md</span></li></ul></dd></div></dl></section>
 <section data-panel="probe" data-status="done"><div class="pid"><span class="mono" data-plain>probe</span> <span class="pid"><span data-plain>·</span> <span class="ko" lang="ko">0 · 측정 어댑터</span><span class="en" lang="en">0 · Measurement adapter</span></span></div><h2><span class="ko" lang="ko">probe · 스키마 확인</span><span class="en" lang="en">probe · Schema check</span></h2><p class="reach" data-up="0" data-down="26"><span class="up"><span class="ko" lang="ko">상류 </span><span class="en" lang="en">upstream </span><span class="mono" data-plain>0</span></span> <span data-plain>·</span> <span class="down"><span class="ko" lang="ko">하류 </span><span class="en" lang="en">downstream </span><span class="mono" data-plain>26</span></span></p><dl><div class="kv" data-key="status"><dt><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></dt><dd><span class="pill st-done" data-status="done"><span class="ko" lang="ko">완료</span><span class="en" lang="en">done</span></span></dd></div><div class="kv" data-key="date"><dt><span class="ko" lang="ko">날짜</span><span class="en" lang="en">Date</span></dt><dd><span class="mono" data-plain>2026-12-21</span></dd></div><div class="kv" data-key="pr"><dt><span class="ko" lang="ko">PR</span><span class="en" lang="en">PR</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="numbers"><dt><span class="ko" lang="ko">수치</span><span class="en" lang="en">Numbers</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="question"><dt><span class="ko" lang="ko">질문</span><span class="en" lang="en">Question</span></dt><dd><span class="ko" lang="ko">phaseorder가 실제로 쓰는 jobs.jsonl 스키마, 결과 키, 도구 경로는 무엇인가?</span><span class="en" lang="en">Which jobs.jsonl schema, result keys and tool paths does phaseorder really use?</span></dd></div><div class="kv" data-key="links"><dt><span class="ko" lang="ko">링크</span><span class="en" lang="en">Links</span></dt><dd><ul><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/gates/probe/probe_report.txt"><span class="ko" lang="ko">probe 보고</span><span class="en" lang="en">Probe report</span></a> <span class="mono" data-plain>gates/probe/probe_report.txt</span></li><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/gates/probe/ASSUMPTIONS_RESOLVED.md"><span class="ko" lang="ko">확인한 가정</span><span class="en" lang="en">Resolved assumptions</span></a> <span class="mono" data-plain>gates/probe/ASSUMPTIONS_RESOLVED.md</span></li></ul></dd></div></dl></section>
@@ -218,7 +235,6 @@ footer { margin: 0 32px 40px 32px; padding-top: 10px; border-top: 1px solid var(
 <section data-panel="r3_n2" data-status="planned"><div class="pid"><span class="mono" data-plain>r3_n2</span> <span class="pid"><span data-plain>·</span> <span class="ko" lang="ko">3차 · 장치 제약과 pragma</span><span class="en" lang="en">Round 3 · Capacity and pragmas</span></span></div><h2><span class="ko" lang="ko">N2 · 순서 순열 대조</span><span class="en" lang="en">N2 · Order permutations</span></h2><p class="reach" data-up="14" data-down="1"><span class="up"><span class="ko" lang="ko">상류 </span><span class="en" lang="en">upstream </span><span class="mono" data-plain>14</span></span> <span data-plain>·</span> <span class="down"><span class="ko" lang="ko">하류 </span><span class="en" lang="en">downstream </span><span class="mono" data-plain>1</span></span></p><dl><div class="kv" data-key="status"><dt><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></dt><dd><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span></dd></div><div class="kv" data-key="date"><dt><span class="ko" lang="ko">날짜</span><span class="en" lang="en">Date</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="pr"><dt><span class="ko" lang="ko">PR</span><span class="en" lang="en">PR</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="numbers"><dt><span class="ko" lang="ko">수치</span><span class="en" lang="en">Numbers</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="question"><dt><span class="ko" lang="ko">질문</span><span class="en" lang="en">Question</span></dt><dd><span class="ko" lang="ko">Gate 2 전면 집합의 패스 순서를 5번 섞으면 결과가 바뀌는 집합의 비율과 HVR 변화는?</span><span class="en" lang="en">With 5 random permutations of each Gate 2 front set, what share of sets change and how does HVR move?</span></dd></div><div class="kv" data-key="links"><dt><span class="ko" lang="ko">링크</span><span class="en" lang="en">Links</span></dt><dd><ul><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/results/round3.seed.yaml"><span class="ko" lang="ko">Seed</span><span class="en" lang="en">Seed</span></a> <span class="mono" data-plain>results/round3.seed.yaml</span></li></ul></dd></div></dl></section>
 <section data-panel="r3_pilot" data-status="planned"><div class="pid"><span class="mono" data-plain>r3_pilot</span> <span class="pid"><span data-plain>·</span> <span class="ko" lang="ko">3차 · 장치 제약과 pragma</span><span class="en" lang="en">Round 3 · Capacity and pragmas</span></span></div><h2><span class="ko" lang="ko">pragma 파일럿</span><span class="en" lang="en">Pragma pilot</span></h2><p class="reach" data-up="15" data-down="0"><span class="up"><span class="ko" lang="ko">상류 </span><span class="en" lang="en">upstream </span><span class="mono" data-plain>15</span></span> <span data-plain>·</span> <span class="down"><span class="ko" lang="ko">하류 </span><span class="en" lang="en">downstream </span><span class="mono" data-plain>0</span></span></p><dl><div class="kv" data-key="status"><dt><span class="ko" lang="ko">상태</span><span class="en" lang="en">Status</span></dt><dd><span class="pill st-planned" data-status="planned"><span class="ko" lang="ko">계획</span><span class="en" lang="en">planned</span></span></dd></div><div class="kv" data-key="date"><dt><span class="ko" lang="ko">날짜</span><span class="en" lang="en">Date</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="pr"><dt><span class="ko" lang="ko">PR</span><span class="en" lang="en">PR</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="numbers"><dt><span class="ko" lang="ko">수치</span><span class="en" lang="en">Numbers</span></dt><dd><span class="mono" data-plain>—</span></dd></div><div class="kv" data-key="question"><dt><span class="ko" lang="ko">질문</span><span class="en" lang="en">Question</span></dt><dd><span class="ko" lang="ko">pragma level L−1, L1, L2에서 패스 효과는 얼마나 견고하고, 전체 측정은 얼마나 드는가?</span><span class="en" lang="en">How robust are pass effects at pragma levels L−1, L1 and L2, and what would the full measurement cost?</span></dd></div><div class="kv" data-key="links"><dt><span class="ko" lang="ko">링크</span><span class="en" lang="en">Links</span></dt><dd><ul><li><a href="https://github.com/kevinlim17/hw-rapo/blob/main/results/round3.seed.yaml"><span class="ko" lang="ko">Seed</span><span class="en" lang="en">Seed</span></a> <span class="mono" data-plain>results/round3.seed.yaml</span></li></ul></dd></div></dl></section>
 </div>
-<footer><span class="ko" lang="ko">이 파일은 생성물입니다. </span><span class="en" lang="en">This file is generated. </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/build.py"><span class="mono" data-plain>docs/status/build.py</span></a> <span class="ko" lang="ko">가 </span><span class="en" lang="en">builds it from </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/nodes.yaml"><span class="mono" data-plain>docs/status/nodes.yaml</span></a><span class="ko" lang="ko">에서 만들고, </span><span class="en" lang="en">; </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/check.py"><span class="mono" data-plain>docs/status/check.py</span></a><span class="ko" lang="ko">가 확인합니다. 3차 실험의 PR마다 nodes.yaml을 고치고 다시 빌드합니다. </span><span class="en" lang="en"> checks it. Every round 3 PR updates nodes.yaml and rebuilds. </span><a href="https://github.com/kevinlim17/hw-rapo/blob/main/docs/status/README.md"><span class="ko" lang="ko">규칙</span><span class="en" lang="en">Rules</span></a></footer>
 <script type="application/json" id="graph">{"out":{"acceptance":[],"e3":["gc","t2"],"g0":["g1","g2","g3","g4","g5"],"g1":["g6"],"g2":["e3","ga"],"g3":["g1","g4","g6","n2"],"g4":["g6"],"g5":[],"g6":[],"ga":["e3","gb"],"gb":["gc"],"gc":["gd","h2"],"gd":[],"h2":[],"n1":["n2"],"n2":["n3","r3_c3"],"n3":["n4","r3_c3"],"n4":[],"probe":["g0"],"r3":[],"r3_c1":["r3_n2"],"r3_c2":["r3_c1"],"r3_c3":["r3_c4"],"r3_c4":["r3_c2"],"r3_n2":["r3_pilot"],"r3_pilot":[],"s0":[],"s1":[],"s2":[],"s3":[],"s4":[],"s5":[],"s6":[],"s7":[],"t1":["acceptance"],"t2":["acceptance","n1","t3"],"t3":["acceptance"]}}</script>
 <script>
 /*related:begin*/
@@ -243,6 +259,8 @@ function hwRelated(out, kids, id) {
   var body = document.body, root = document.documentElement;
   var panel = document.getElementById('panel'), slot = document.getElementById('panel-body');
   var diagram = document.querySelector('.diagram'), svg = document.querySelector('svg.edges');
+  var sc = document.getElementById('scroller'), lastNode = null, openToken = 0, quiet = false;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var G = JSON.parse(document.getElementById('graph').textContent);
   var kids = {}, pinned = null;
   var nodes = document.querySelectorAll('.node[data-node]');
@@ -287,25 +305,66 @@ function hwRelated(out, kids, id) {
     for (var t = 0; t < top.length; t++) svg.appendChild(top[t]);
     diagram.classList.add('hl');
   }
+  function reveal(id) {
+    var n = diagram.querySelector('.node[data-node="' + id + '"]');
+    if (!n) return;
+    var box = sc.getBoundingClientRect(), M = 24, W = sc.clientWidth, H = sc.clientHeight;
+    function rect(e) {
+      var r = e.getBoundingClientRect();
+      return { l: r.left - box.left + sc.scrollLeft, t: r.top - box.top + sc.scrollTop,
+               r: r.right - box.left + sc.scrollLeft, b: r.bottom - box.top + sc.scrollTop };
+    }
+    var f = rect(n), u = { l: f.l, t: f.t, r: f.r, b: f.b };
+    var hs = diagram.querySelectorAll('.node.n-self, .node.n-up, .node.n-down');
+    for (var i = 0; i < hs.length; i++) {
+      var g = rect(hs[i]);
+      u.l = Math.min(u.l, g.l); u.t = Math.min(u.t, g.t); u.r = Math.max(u.r, g.r); u.b = Math.max(u.b, g.b);
+    }
+    function axis(lo, hi, flo, fhi, cur, size) {
+      if (hi - lo <= size - 2 * M) return (lo + hi) / 2 - size / 2;
+      if (fhi - flo > size - 2 * M) return flo - M;
+      if (flo - M < cur) return flo - M;
+      if (fhi + M > cur + size) return fhi + M - size;
+      return cur;
+    }
+    var x = axis(u.l, u.r, f.l, f.r, sc.scrollLeft, W), y = axis(u.t, u.b, f.t, f.b, sc.scrollTop, H);
+    sc.scrollTo({ left: Math.max(0, x), top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' });
+  }
   function open(id) {
     var src = document.querySelector('#panel-data [data-panel="' + id + '"]');
     if (!src) return;
+    var was = panel.classList.contains('open');
     slot.innerHTML = '';
     slot.appendChild(src.cloneNode(true));
+    panel.scrollTop = 0;
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
     pinned = id;
+    lastNode = diagram.querySelector('.node[data-node="' + id + '"]');
     highlight(id);
+    panel.focus({ preventScroll: true });
+    var token = ++openToken, done = false;
+    function go() { if (!done && token === openToken) { done = true; reveal(id); } }
+    if (was || still) setTimeout(go, 0);
+    else {
+      panel.addEventListener('transitionend', function te(e) {
+        if (e.target === panel) { panel.removeEventListener('transitionend', te); go(); }
+      });
+      setTimeout(go, 320);
+    }
     if (history.replaceState) history.replaceState(null, '', '#' + id);
   }
   function close() {
+    if (!panel.classList.contains('open')) return;
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
     pinned = null;
+    openToken++;
     clearHl();
+    if (lastNode) { quiet = true; lastNode.focus({ preventScroll: true }); quiet = false; }
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
-  function enter() { highlight(this.getAttribute('data-node')); }
+  function enter() { if (!quiet) highlight(this.getAttribute('data-node')); }
   function leave() { highlight(pinned); }
   for (var q = 0; q < nodes.length; q++) {
     nodes[q].addEventListener('click', function () { open(this.getAttribute('data-node')); });

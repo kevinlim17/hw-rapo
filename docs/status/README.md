@@ -62,6 +62,9 @@ A new `gates/experiments/r3_<item>_*` directory belongs to that item's node (`c3
   C3 → C4 → C2 → C1 → N2 → pilot, and the extra edges listed in `nodes.yaml`, each with the result that feeds the
   next node. `check.py` rejects an extra edge that duplicates or reverses a DAG edge or closes a cycle. A stage
   contains its experiments; that is drawn as grouping, not as edges.
+- **Layout**: the diagram is its own scroll container and the side panel docks to its right (440px), so it never
+  covers a node; opening it narrows the diagram and scrolls the clicked node and its highlighted neighbourhood into
+  view. Below 900px the panel is a bottom sheet (55vh) under the diagram. The legend sits in its own box.
 - **Hover**: hovering or focusing a node highlights everything upstream of it (orange `#ea580c`, it feeds this
   node) and downstream (teal `#0d9488`, it depends on this node) over all edge kinds, and dims the rest; a stage
   title does the same for all its experiments. A clicked node keeps its highlight while its panel is open. The

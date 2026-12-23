@@ -724,6 +724,20 @@ def check_style(root, page_text):
             any(e.attrs.get("type") not in (None, "application/json") for e in scripts):
         fail("STYLE", "expected one inline <script>")
     # legend shows every status style
+    for sel, prop, val in decls:
+        if sel.startswith(".panel") and prop == "position" and val == "fixed":
+            fail("STYLE", f"{sel} {{ position: fixed }}: the panel must dock beside the diagram, not cover it")
+    lay = [e for e in root.iter() if e.attrs.get("id") == "layout"]
+    if not lay or [k.attrs.get("id") for k in lay[0].elems()] != ["scroller", "panel"]:
+        fail("STYLE", "the diagram (#scroller) and the panel (#panel) must sit side by side in #layout")
+    if not any(s == ".wrap" and p == "overflow" and v == "auto" for s, p, v in decls):
+        fail("STYLE", "the diagram area must be its own scroll container (.wrap { overflow: auto })")
+    lb = [e for e in root.iter() if e.tag == "section" and "legend-box" in e.cls()]
+    titles = lb[0].find(lambda x: x.tag == "h2") if lb else []
+    if not titles or [x.text() for x in titles[0].elems()] != ["범례", "Legend"]:
+        fail("STYLE", "the legend box with its 범례 / Legend title is missing")
+    elif not lb[0].find(lambda x: "data-legend-status" in x.attrs):
+        fail("STYLE", "the legend box does not hold the status legend")
     hl = {e.attrs.get("data-legend-hl") for e in root.iter() if "data-legend-hl" in e.attrs}
     if hl != {"up", "down"}:
         fail("STYLE", "the legend lacks the upstream/downstream highlight colours")
