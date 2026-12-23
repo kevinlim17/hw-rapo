@@ -99,15 +99,27 @@ def all_kernels() -> list[dict]:
     return out
 
 
+LEVEL_SUFFIXES = ("@L1", "@L2")       # round3 pragma variants (preset P1 = L1, P2 = L2); no suffix = P0
+
+
+def split_level(kid: str) -> tuple[str, str]:
+    """'tpl_fir_u16_M@L2' -> ('tpl_fir_u16_M', 'L2'); no suffix -> (kid, 'L0')."""
+    for s in LEVEL_SUFFIXES:
+        if kid.endswith(s):
+            return kid[:-len(s)], s[1:]
+    return kid, "L0"
+
+
 def parse_id(kid: str) -> dict:
+    base, level = split_level(kid)
     for k in all_kernels():
-        if k["kernel"] == kid:
-            return k
+        if k["kernel"] == base:
+            return dict(k, kernel=kid, level=level) if level != "L0" else k
     raise KeyError(kid)
 
 
 def family_of(kid: str) -> str:
-    return parse_id(kid)["family"] if kid.startswith("tpl_") else kid
+    return parse_id(kid)["family"] if kid.startswith("tpl_") else split_level(kid)[0]
 
 
 def _params(arrs):
@@ -115,6 +127,12 @@ def _params(arrs):
 
 
 def sources(kid: str) -> dict[str, str]:
+    base, level = split_level(kid)
+    if level != "L0":       # P1/P2: the P0 kernel.c with the round3 pragmas; header and testbench unchanged
+        from . import pragma
+        out = sources(base)
+        out["kernel.c"] = pragma.apply(out["kernel.c"], level, macros=pragma.macros_of(out["kernel.h"]))[0]
+        return out
     k = parse_id(kid)
     dts, sizes, arrays, body, needs_mac = FAMILIES[k["family"]]
     dt, n = k["dtype"], k["n"]
