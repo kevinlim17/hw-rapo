@@ -35,6 +35,7 @@ from . import config
 C3_SHA256 = "21c2087c4e802f65a5c51e038272ebf7b6658645d527cab18ad0f9da7359e0b8"
 FINAL = ("ok", "cosim_mismatch", "cosim_fail", "impl_fail", "timeout", "csynth_fail", "opt_fail", "crash")
 EXIT_OK, EXIT_LEFT, EXIT_DISK, EXIT_C3, EXIT_CORRUPT = 0, 2, 3, 4, 5
+DRY_TODO: list[str] = []          # job ids a dry run (R3_DRY=1) would have submitted
 ROOT = config.PKG_ROOT.parent                      # repository (worktree) root
 # phaseorder started from a worktree uses the shared measurement cache (read existing entries, add new ones);
 # without this it would open an empty cache under the worktree's logs/ (user decision 2026-12-23)
@@ -264,8 +265,12 @@ def run(exp: Path, jobs: list[dict], name: str, default_workers: int, log, chunk
     from .phaseorder_adapter import get_backend, route
     res_file = Path(exp) / "results" / "results.jsonl"
     done = {r["id"] for r in load_jsonl(res_file, log) if r.get("status") in FINAL}
-    cleanup([j["id"] for j in jobs], log)
     todo = [j for j in jobs if j["id"] not in done]
+    if os.environ.get("R3_DRY"):        # acceptance check: count what a rerun would submit, touch nothing
+        log(f"{name} (dry): {len(jobs)} jobs, {len(todo)} would be submitted")
+        DRY_TODO.extend(j["id"] for j in todo)
+        return EXIT_LEFT if todo else EXIT_OK
+    cleanup([j["id"] for j in jobs], log)
     log(f"{name}: {len(jobs)} jobs, {len(jobs) - len(todo)} already final, {len(todo)} to submit")
     if not todo:
         return EXIT_OK

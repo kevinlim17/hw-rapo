@@ -237,3 +237,31 @@ baseline 대비 면적과 latency 각각의 최선 개선폭(%, 100 x (1 - 최�
 - 전이 실험은 본 표의 행(`rows`)과 같은 결과를 한 번만 센 보조 표의 행(`rows_distinct`)을 다시 채점했다. k-means 시드 민감도와 E3의 순서 대 집합 비교는 다시 채점하지 않았다.
 - 이후 실험(C4, C2, C1, N2, pragma 파일럿)의 결과 JSON은 위 sha256을 `c3_sha256`으로 담는다.
 <!-- c3:end -->
+
+<!-- c1:begin -->
+## C1
+
+**탐색적.** Gate 2 유전자(37패스) 밖의 패스가 템플릿 4커널에서 -O2와 유전자 탐색 결과 사이의 면적 차이를 설명하는지 쟀다.
+-O2 펼친 목록(89개) 가운데 서로 다른 패스 53개 중 33개가 유전자 안에, 20개가 밖에 있다. 커널마다 (1) O2-expanded 평면 목록,
+(2) 변환된 33패스 집합(S33)과 빠진 패스를 하나씩 더한 집합 20개를 잰 22개 측정이다(direct backend, cosim).
+explained는 (1)이나 (2)의 어떤 집합이 E3의 -O2 점보다 면적과 latency가 모두 크지 않은지이고, witness는 그런 첫 집합이다.
+ddmin은 explained가 거짓인 커널에만 돌린다.
+
+| 커널 | E3 -O2 LUT | -O2 면적 | -O2 latency | O2-expanded LUT / latency | S33 LUT / latency | 가장 작은 면적의 집합 | -O2에 닿은 집합 | explained | witness | ddmin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tpl_gemv_u32_S` | 847 | 0.04857 | 141 | 847 / 141 | 973 / 141 | O2-expanded: 847 / 141 | 2/22 | 예 | O2-expanded | — |
+| `tpl_fir_u32_M` | 724 | 0.04416 | 201 | 724 / 201 | 732 / 201 | O2-expanded: 724 / 201 | 1/22 | 예 | O2-expanded | — |
+| `tpl_fir_u32_S` | 724 | 0.04416 | 137 | 724 / 137 | 732 / 137 | O2-expanded: 724 / 137 | 1/22 | 예 | O2-expanded | — |
+| `tpl_syrk_u32_S` | 764 | 0.04533 | 232 | 764 / 232 | 772 / 232 | O2-expanded: 764 / 232 | 2/22 | 예 | O2-expanded | — |
+
+S33과 LUT가 다르거나 -O2에 닿은 S33+ 집합(실패 포함):
+
+| 커널 | 집합 | 상태 | LUT | latency | -O2에 닿음 |
+| --- | --- | --- | --- | --- | --- |
+| `tpl_gemv_u32_S` | S33+-loop-vectorize | ok | 847 | 141 | 예 |
+| `tpl_syrk_u32_S` | S33+-loop-vectorize | ok | 764 | 232 | 예 |
+
+수치는 `results/genome_probe.json`, 측정은 `gates/experiments/r3_c1_genome/results/results.jsonl`에 있다. 검산은
+`gates/experiments/r3_c1_genome/verify.py`다. 집합 수는 커널당 22개이고 explained 커널은
+4/4개다.
+<!-- c1:end -->

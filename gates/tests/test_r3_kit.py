@@ -164,6 +164,18 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.go(lambda j: res(j["id"], "ok")), K.EXIT_OK)
         self.assertEqual(FakeBackend.calls[-1], ["j1"])
 
+    def test_dry_run_counts_and_touches_nothing(self):
+        self.go(lambda j: res(j["id"], "ok") if j["id"] != "j2" else res(j["id"], "error", "worker_lost: x"))
+        (self.work / "proj" / "j2_1_2").mkdir()
+        before = (self.d / "results" / "results.jsonl").read_bytes()
+        K.DRY_TODO.clear()
+        with mock.patch.dict(os.environ, {"R3_DRY": "1"}):
+            self.assertEqual(self.go(lambda j: res(j["id"], "ok")), K.EXIT_LEFT)
+        self.assertEqual(K.DRY_TODO, ["j2"])
+        self.assertEqual(len(FakeBackend.calls), 1)                   # nothing submitted
+        self.assertTrue((self.work / "proj" / "j2_1_2").exists())     # leftovers stay visible to the check
+        self.assertEqual((self.d / "results" / "results.jsonl").read_bytes(), before)
+
     def test_torn_result_is_measured_again(self):
         self.go(lambda j: res(j["id"], "ok"))
         f = self.d / "results" / "results.jsonl"

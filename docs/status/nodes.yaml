@@ -1175,7 +1175,9 @@ nodes:
     parent: r3
     row: 0
     col: 3
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c1_genome
     label:
       ko: "C1 · 유전자 범위 탐침"
       en: "C1 · Genome probe"
@@ -1187,7 +1189,40 @@ nodes:
     files:
       - results/genome_probe.json
       - gates/experiments/r3_c1_genome
+    numbers:
+      - file: results/genome_probe.json
+        path: n_explained
+        format: int
+        label:
+          ko: "explained 커널(4개 중)"
+          en: "Kernels explained (of 4)"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=O2-expanded]/lut"
+        format: int
+        label:
+          ko: "gemv O2-expanded LUT"
+          en: "gemv O2-expanded LUT"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=S33]/lut"
+        format: int
+        label:
+          ko: "gemv S33 LUT"
+          en: "gemv S33 LUT"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=S33+-loop-vectorize]/lut"
+        format: int
+        label:
+          ko: "gemv S33+-loop-vectorize LUT"
+          en: "gemv S33+-loop-vectorize LUT"
     links:
+      - path: gates/experiments/r3_c1_genome/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"
