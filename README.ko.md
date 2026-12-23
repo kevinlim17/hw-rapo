@@ -293,8 +293,9 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 | 5 | 전이 보고서, `transfer.seed.yaml`의 완료 조건 8개 | 완료 (2026-12-18) |
 | 6 | NSGA-II Gate 1~4: 캐시 후보 정렬, 커널별 탐색, warm start, 5목적 | 완료 (2026-12-21, Q6) |
 | 7 | 별도 worker 컨테이너에서 Vitis 실행 | 완료 (2026-12-21), [container/README.md](container/README.md) |
+| 3차 | 장치 용량 제약으로 다시 채점(C3)한 뒤 Vivado impl 점검(C4), stencil 다중 시드(C2), 유전자 범위 탐침(C1), 순서 순열 대조(N2), pragma 파일럿 | 진행 중: C3 완료 (2026-12-22), 나머지 5개는 계획 |
 
-다음 실험은 아직 정하지 않았습니다.
+모든 실험의 상태, 수치, 링크는 [상태 페이지](docs/status.html)에 있습니다(파일을 브라우저로 여세요. GitHub에서는 소스가 보입니다). 3차 계획은 [results/round3.seed.yaml](results/round3.seed.yaml)입니다.
 
 ## 파일
 

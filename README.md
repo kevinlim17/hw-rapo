@@ -293,8 +293,9 @@ The exact rules are in [transfer.seed.yaml](results/transfer.seed.yaml) (Korean)
 | 5 | Transfer report; all 8 acceptance criteria of `transfer.seed.yaml` | done (2026-12-18) |
 | 6 | NSGA-II Gates 1–4: cache ranking, per-kernel search, warm start, five objectives | done (2026-12-21, Q6) |
 | 7 | Vitis in a separate worker container | done (2026-12-21), [container/README.md](container/README.md) (Korean) |
+| Round 3 | Rescoring under device capacity (C3), then a Vivado implementation check (C4), stencil seeds (C2), a genome probe (C1), order permutations (N2) and a pragma pilot | in progress: C3 done (2026-12-22), the other five planned |
 
-The next experiments have not been chosen.
+Every experiment with its status, numbers and links is on the [status page](docs/status.html) (open the file in a browser; GitHub shows its source). The round 3 plan is [results/round3.seed.yaml](results/round3.seed.yaml).
 
 ## Files
 
