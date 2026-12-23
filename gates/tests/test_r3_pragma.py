@@ -219,3 +219,20 @@ class PhaseorderLminus1(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class C4Repeats(unittest.TestCase):
+    def test_repeats_have_their_own_direct_cache_key(self):
+        import importlib.util
+        from common import vitis_direct as VD
+        spec = importlib.util.spec_from_file_location("c4run", SRC / "experiments" / "r3_c4_impl" / "run.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        js = m.jobs_of("tpl_fir_u32_S", dict(passes="-O2", roles=["O2"]))
+        b = VD.DirectBackend()
+        d, _ = b.kernel_dir("tpl_fir_u32_S")
+        keys = [b.cache_key(j, d) for j in js]
+        self.assertEqual(len(set(keys)), 2)
+        self.assertEqual([j["key_tags"] for j in js], [["repeat=1"], ["repeat=2"]])
+        untagged = dict(js[0], key_tags=None)
+        self.assertNotIn(b.cache_key(untagged, d), keys)       # and neither equals an earlier impl key

@@ -1131,7 +1131,9 @@ nodes:
     parent: r3
     row: 0
     col: 1
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c4_impl
     label:
       ko: "C4 · Vivado impl 점검"
       en: "C4 · Vivado impl check"
@@ -1143,7 +1145,52 @@ nodes:
     files:
       - results/impl_check.json
       - gates/experiments/r3_c4_impl
+    numbers:
+      - file: results/impl_check.json
+        path: summary/n_pairs
+        format: int
+        label:
+          ko: "csynth 면적이 다른 점 쌍"
+          en: "Point pairs with different csynth area"
+      - file: results/impl_check.json
+        path: summary/kept
+        format: int
+        label:
+          ko: "impl 뒤 부호 유지"
+          en: "Sign kept after impl"
+      - file: results/impl_check.json
+        path: summary/flipped
+        format: int
+        label:
+          ko: "뒤집힘"
+          en: "Flipped"
+      - file: results/impl_check.json
+        path: summary/tie
+        format: int
+        label:
+          ko: "동점"
+          en: "Tie"
+      - file: results/impl_check.json
+        path: summary/share_kept
+        format: f3
+        label:
+          ko: "유지 비율"
+          en: "Share kept"
+      - file: results/impl_check.json
+        path: kernels/tpl_gemv_u32_S/hvr/impl/genome_best
+        format: f3
+        label:
+          ko: "gemv 유전자 최선 HVR (impl 면적)"
+          en: "gemv genome-best HVR (impl area)"
     links:
+      - path: gates/experiments/r3_c4_impl/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"

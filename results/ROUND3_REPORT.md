@@ -238,6 +238,115 @@ baseline 대비 면적과 latency 각각의 최선 개선폭(%, 100 x (1 - 최�
 - 이후 실험(C4, C2, C1, N2, pragma 파일럿)의 결과 JSON은 위 sha256을 `c3_sha256`으로 담는다.
 <!-- c3:end -->
 
+<!-- c4:begin -->
+## C4
+
+**탐색적.** csynth 면적 차이가 Vivado 구현(export_design -flow impl) 뒤에도 남는지 27개 점을 각각 2회 쟀다
+(cosim 없음, latency는 원래 측정 값, 제한 시간 5400초). 면적은 LUT/63400+FF/126800+DSP/240+BRAM/270이고
+impl 면적은 2회 평균이다. csynth 면적이 다른 점 쌍마다 impl 차이의 부호를 유지, 뒤집힘, 동점(impl 차이의 크기가 두 점의 2회 측정 차
+중 큰 값 이하)으로 나눴다. 템플릿 4커널의 점은 Seed가 정한 LUT 값(E3 -O2/BASE/-O1 측정과 Gate 2 전면 점)이고, HLSyn 5커널은
+baseline과 Gate 2 전면의 면적 최소, latency 최소, 무릎점이다.
+
+| 쌍 | 유지 | 뒤집힘 | 동점 | 유지 비율 |
+| --- | --- | --- | --- | --- |
+| 26 | 21 | 4 | 1 | 80.8% |
+
+| 커널 | 쌍 a | 쌍 b | csynth 면적 차(b 대비) | impl 면적 차(b 대비) | 범주 |
+| --- | --- | --- | --- | --- | --- |
+| `tpl_gemv_u32_S` | O2 | genome_best | -2.93% | -3.52% | 유지 |
+| `tpl_gemv_u32_S` | O2 | baseline | -2.93% | -3.52% | 유지 |
+| `tpl_fir_u32_M` | O2 | baseline | -0.28% | -0.04% | 유지 |
+| `tpl_fir_u32_S` | O2 | baseline | -0.25% | -0.17% | 유지 |
+| `tpl_fir_u32_S` | O2 | O1 | -0.28% | +0.00% | 동점 |
+| `tpl_fir_u32_S` | baseline | O1 | -0.04% | +0.17% | 뒤집힘 |
+| `tpl_syrk_u32_S` | O2 | O1 | -0.28% | -0.04% | 유지 |
+| `hlsyn-stencil-2d` | baseline | area_min+knee | +8.88% | +4.84% | 유지 |
+| `hlsyn-stencil-2d` | baseline | latency_min | +3.67% | -0.15% | 뒤집힘 |
+| `hlsyn-stencil-2d` | area_min+knee | latency_min | -4.78% | -4.76% | 유지 |
+| `hlsyn-stencil-3d` | baseline | area_min | +11.11% | +6.55% | 유지 |
+| `hlsyn-stencil-3d` | baseline | latency_min | +0.19% | +0.13% | 유지 |
+| `hlsyn-stencil-3d` | baseline | knee | +2.03% | -1.13% | 뒤집힘 |
+| `hlsyn-stencil-3d` | area_min | latency_min | -9.83% | -6.02% | 유지 |
+| `hlsyn-stencil-3d` | area_min | knee | -8.17% | -7.20% | 유지 |
+| `hlsyn-stencil-3d` | latency_min | knee | +1.84% | -1.26% | 뒤집힘 |
+| `hlsyn-2mm` | baseline | area_min | +218.01% | +228.80% | 유지 |
+| `hlsyn-2mm` | baseline | latency_min | -8.19% | -16.31% | 유지 |
+| `hlsyn-2mm` | area_min | latency_min | -71.13% | -74.55% | 유지 |
+| `hlsyn-2mm` | area_min | knee | -68.55% | -69.59% | 유지 |
+| `hlsyn-2mm` | latency_min | knee | +8.92% | +19.48% | 유지 |
+| `hlsyn-nw` | baseline | area_min | +5.05% | +8.71% | 유지 |
+| `hlsyn-nw` | baseline | latency_min+knee | +3.21% | +4.13% | 유지 |
+| `hlsyn-nw` | area_min | latency_min+knee | -1.75% | -4.21% | 유지 |
+| `hlsyn-mvt` | baseline | area_min+knee | +2.67% | +0.43% | 유지 |
+| `hlsyn-mvt` | area_min+knee | latency_min | -2.60% | -0.42% | 유지 |
+
+점별 측정(impl LUT·FF는 1회차 / 2회차, CP는 구현 후 달성 주기 ns):
+
+| 커널 | 점 | csynth LUT | impl LUT | impl FF | csynth 면적 | impl 면적(평균) | 2회 차 | impl CP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tpl_gemv_u32_S` | O2 | 847 | 490 / 490 | 1002 / 1002 | 0.04857 | 0.04063 | 0.00000 | 10.14 / 10.14 |
+| `tpl_gemv_u32_S` | genome_best | 940 | 584 / 584 | 1002 / 1002 | 0.05004 | 0.04211 | 0.00000 | 9.65 / 9.65 |
+| `tpl_gemv_u32_S` | baseline | 940 | 584 / 584 | 1002 / 1002 | 0.05004 | 0.04211 | 0.00000 | 9.78 / 9.78 |
+| `tpl_fir_u32_M` | O2 | 724 | 374 / 374 | 686 / 686 | 0.04416 | 0.03631 | 0.00000 | 9.53 / 9.53 |
+| `tpl_fir_u32_M` | baseline | 732 | 375 / 375 | 686 / 686 | 0.04428 | 0.03632 | 0.00000 | 9.57 / 9.57 |
+| `tpl_fir_u32_S` | O2 | 724 | 368 / 368 | 682 / 682 | 0.04416 | 0.03618 | 0.00000 | 8.88 / 8.88 |
+| `tpl_fir_u32_S` | baseline | 731 | 372 / 372 | 682 / 682 | 0.04427 | 0.03625 | 0.00000 | 9.96 / 9.96 |
+| `tpl_fir_u32_S` | O1 | 732 | 368 / 368 | 682 / 682 | 0.04429 | 0.03618 | 0.00000 | 9.26 / 9.26 |
+| `tpl_syrk_u32_S` | O2 | 764 | 428 / 428 | 755 / 755 | 0.04533 | 0.03771 | 0.00000 | 8.92 / 8.92 |
+| `tpl_syrk_u32_S` | O1 | 772 | 429 / 429 | 755 / 755 | 0.04546 | 0.03772 | 0.00000 | 9.64 / 9.64 |
+| `hlsyn-stencil-2d` | baseline | 993 | 570 / 570 | 869 / 869 | 0.05009 | 0.04084 | 0.00000 | 10.06 / 10.06 |
+| `hlsyn-stencil-2d` | area_min+knee | 766 | 467 / 467 | 836 / 836 | 0.04601 | 0.03896 | 0.00000 | 9.34 / 9.34 |
+| `hlsyn-stencil-2d` | latency_min | 887 | 571 / 571 | 875 / 875 | 0.04832 | 0.04091 | 0.00000 | 9.88 / 9.88 |
+| `hlsyn-stencil-3d` | baseline | 1653 | 681 / 681 | 1151 / 1151 | 0.08016 | 0.06149 | 0.00000 | 7.69 / 7.69 |
+| `hlsyn-stencil-3d` | area_min | 1271 | 537 / 537 | 960 / 960 | 0.07215 | 0.05771 | 0.00000 | 7.00 / 7.00 |
+| `hlsyn-stencil-3d` | latency_min | 1639 | 679 / 679 | 1145 / 1145 | 0.08001 | 0.06141 | 0.00000 | 8.35 / 8.35 |
+| `hlsyn-stencil-3d` | knee | 1527 | 703 / 703 | 1196 / 1196 | 0.07857 | 0.06219 | 0.00000 | 7.48 / 7.48 |
+| `hlsyn-2mm` | baseline | 7747 | 5936 / 5936 | 10683 / 10683 | 0.38536 | 0.35288 | 0.00000 | 8.69 / 8.69 |
+| `hlsyn-2mm` | area_min | 1983 | 1258 / 1258 | 2111 / 2111 | 0.12118 | 0.10732 | 0.00000 | 7.79 / 7.79 |
+| `hlsyn-2mm` | latency_min | 7667 | 7694 / 7694 | 16941 / 16941 | 0.41973 | 0.42163 | 0.00000 | 9.81 / 9.81 |
+| `hlsyn-2mm` | knee | 7747 | 5936 / 5936 | 10683 / 10683 | 0.38536 | 0.35288 | 0.00000 | 8.69 / 8.69 |
+| `hlsyn-nw` | baseline | 1007 | 400 / 400 | 386 / 386 | 0.01903 | 0.00935 | 0.00000 | 6.21 / 6.21 |
+| `hlsyn-nw` | area_min | 996 | 400 / 400 | 291 / 291 | 0.01812 | 0.00860 | 0.00000 | 7.42 / 7.42 |
+| `hlsyn-nw` | latency_min+knee | 984 | 391 / 391 | 357 / 357 | 0.01844 | 0.00898 | 0.00000 | 6.34 / 6.34 |
+| `hlsyn-mvt` | baseline | 1775 | 1162 / 1162 | 1848 / 1848 | 0.10289 | 0.09124 | 0.00000 | 7.93 / 7.93 |
+| `hlsyn-mvt` | area_min+knee | 1597 | 1134 / 1134 | 1855 / 1855 | 0.10022 | 0.09085 | 0.00000 | 7.84 / 7.84 |
+| `hlsyn-mvt` | latency_min | 1775 | 1162 / 1162 | 1848 / 1848 | 0.10289 | 0.09124 | 0.00000 | 7.93 / 7.93 |
+
+HVR은 커널마다 그 점 하나와 baseline을 C4 점 집합 전체(+ baseline)에 대해 잰 값이다(참조점 (1.1, 1.1), 면적은 baseline 대비).
+baseline이 없는 `tpl_syrk_u32_S`는 빠진다.
+
+| 커널 | 점 | HVR (csynth 면적) | HVR (impl 면적) |
+| --- | --- | --- | --- |
+| `tpl_gemv_u32_S` | O2 | 1.000 | 1.000 |
+| `tpl_gemv_u32_S` | genome_best | 0.773 | 0.740 |
+| `tpl_gemv_u32_S` | baseline | 0.773 | 0.740 |
+| `tpl_fir_u32_M` | O2 | 1.000 | 1.000 |
+| `tpl_fir_u32_M` | baseline | 0.972 | 0.996 |
+| `tpl_fir_u32_S` | O2 | 1.000 | 1.000 |
+| `tpl_fir_u32_S` | baseline | 0.976 | 0.983 |
+| `tpl_fir_u32_S` | O1 | 0.976 | 1.000 |
+| `hlsyn-stencil-2d` | baseline | 0.579 | 0.728 |
+| `hlsyn-stencil-2d` | area_min+knee | 0.961 | 1.000 |
+| `hlsyn-stencil-2d` | latency_min | 0.784 | 0.728 |
+| `hlsyn-stencil-3d` | baseline | 0.729 | 0.875 |
+| `hlsyn-stencil-3d` | area_min | 0.887 | 0.991 |
+| `hlsyn-stencil-3d` | latency_min | 0.742 | 0.886 |
+| `hlsyn-stencil-3d` | knee | 0.873 | 0.875 |
+| `hlsyn-2mm` | baseline | 0.930 | 1.000 |
+| `hlsyn-2mm` | area_min | 0.930 | 1.000 |
+| `hlsyn-2mm` | latency_min | 1.000 | 1.000 |
+| `hlsyn-2mm` | knee | 0.930 | 1.000 |
+| `hlsyn-nw` | baseline | 0.735 | 0.690 |
+| `hlsyn-nw` | area_min | 0.735 | 0.690 |
+| `hlsyn-nw` | latency_min+knee | 1.000 | 1.000 |
+| `hlsyn-mvt` | baseline | 0.822 | 0.966 |
+| `hlsyn-mvt` | area_min+knee | 1.000 | 1.000 |
+| `hlsyn-mvt` | latency_min | 0.822 | 0.966 |
+
+impl의 BRAM은 Vitis export 보고서의 값을 그대로 썼다. 수치는 `results/impl_check.json`, 측정은
+`gates/experiments/r3_c4_impl/results/results.jsonl`, 검산은 `gates/experiments/r3_c4_impl/verify.py`에 있다.
+<!-- c4:end -->
+
 <!-- c1:begin -->
 ## C1
 

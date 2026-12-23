@@ -48,6 +48,7 @@ def main():
         for p in pts:
             runs = [st.get(jid(k, p["passes"], f"impl_r{i}")) for i in (1, 2)]
             v.check(f"{k} {p['roles']}: two impl runs", all(runs), str([bool(r) for r in runs]))
+            v.check(f"{k} {p['roles']}: both runs measured (no cache answer)", all(r and not r.get("cached") for r in runs))
             if not all(runs):
                 continue
             ia = [impl_area(r) if r["status"] == "ok" else None for r in runs]

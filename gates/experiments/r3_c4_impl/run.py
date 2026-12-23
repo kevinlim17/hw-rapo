@@ -106,8 +106,15 @@ def points(res: Path):
 
 
 def jobs_of(k, p):
-    return [make_job(k, p["passes"].split(), group="r3c4", variant=f"impl_r{i}", impl=True, cosim=False,
-                     backend="direct", key_tags=[f"repeat={i}"], roles=p["roles"]) for i in REPEATS]
+    """Two impl runs per point. The repeat tag must sit on the job itself (make_job puts extra keywords in meta), so
+    each repeat has its own direct cache key and neither is answered by the other's cache entry."""
+    out = []
+    for i in REPEATS:
+        j = make_job(k, p["passes"].split(), group="r3c4", variant=f"impl_r{i}", impl=True, cosim=False,
+                     backend="direct", roles=p["roles"])
+        j["key_tags"] = [f"repeat={i}"]
+        out.append(j)
+    return out
 
 
 def cmd_plan(a):

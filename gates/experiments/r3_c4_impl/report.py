@@ -27,7 +27,7 @@ def body(d):
             if q["outcome"] == "missing":
                 continue
             pairs.append([f"`{k}`", "+".join(q["a"]), "+".join(q["b"]), f"{q['csynth_diff_pct']:+.2f}%",
-                          f"{q['impl_diff_pct']:+.2f}%", q["outcome"]])
+                          f"{q['impl_diff_pct']:+.2f}%", {"kept": "유지", "flipped": "뒤집힘", "tie": "동점"}[q["outcome"]]])
         if kk["hvr"]:
             for role in kk["hvr"]["csynth"]:
                 hv.append([f"`{k}`", role, f3(kk["hvr"]["csynth"][role]), f3(kk["hvr"]["impl"][role])])
@@ -42,7 +42,7 @@ baseline과 Gate 2 전면의 면적 최소, latency 최소, 무릎점이다.
 
 {table(["쌍", "유지", "뒤집힘", "동점", "유지 비율"], [[s['n_pairs'], s['kept'], s['flipped'], s['tie'], share]])}
 
-{table(["커널", "쌍 a", "쌍 b", "csynth 면적 차(b 대비)", "impl 면적 차(b 대비)", "판정 범주"], pairs)}
+{table(["커널", "쌍 a", "쌍 b", "csynth 면적 차(b 대비)", "impl 면적 차(b 대비)", "범주"], pairs)}
 
 점별 측정(impl LUT·FF는 1회차 / 2회차, CP는 구현 후 달성 주기 ns):
 
