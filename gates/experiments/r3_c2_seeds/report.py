@@ -9,6 +9,8 @@ sys.path.insert(0, str(ROOT))
 from common.round3_report import f3, table, write_section  # noqa: E402
 
 RES = ROOT.parent / "results"
+# a nonzero difference below 0.0005 would print as +/-0.000: show it in e-notation
+dfmt = lambda x: f"{x:+.3f}" if x == 0 or abs(x) >= 5e-4 else f"{x:+.1e}"
 
 
 def body(d):
@@ -20,8 +22,8 @@ def body(d):
                 rows.append([f"`{k}`", name, n] + [f3(kk["hvr"][m][str(s)][n]) for s in seeds])
         for n in ("20", "50", "100", "200"):
             e = kk["nsga2_minus_random"][n]
-            dist.append([f"`{k}`", n] + [f"{e['values'][str(s)]:+.3f}" for s in seeds] +
-                        [f"{e['mean']:+.3f}", f"{e['min']:+.3f} ~ {e['max']:+.3f}", f"{e['n_positive']}/{e['n_negative']}/{e['n_zero']}",
+            dist.append([f"`{k}`", n] + [dfmt(e['values'][str(s)]) for s in seeds] +
+                        [dfmt(e['mean']), f"{dfmt(e['min'])} ~ {dfmt(e['max'])}", f"{e['n_positive']}/{e['n_negative']}/{e['n_zero']}",
                          e["seeds_with_seed0_sign"]])
     sh = [str(s) for s in seeds]
     return f"""## C2
@@ -38,7 +40,7 @@ HVR은 장치 제약 본(C3 규칙)으로, 분모는 round3 이전 측정 + C2�
 
 {table(["커널", "방법", "평가"] + sh, rows)}
 
-수치는 `results/seeds_stencil.json`, 측정은 `gates/experiments/r3_c2_seeds/results/results.jsonl`, 검산은
+절댓값이 0.0005보다 작은 0 아닌 차이는 지수 표기로 적었다. 수치는 `results/seeds_stencil.json`, 측정은 `gates/experiments/r3_c2_seeds/results/results.jsonl`, 검산은
 `gates/experiments/r3_c2_seeds/verify.py`에 있다. 시드가 5개뿐이라 분포는 거칠다."""
 
 

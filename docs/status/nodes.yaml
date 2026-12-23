@@ -1200,7 +1200,9 @@ nodes:
     parent: r3
     row: 0
     col: 2
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c2_seeds
     label:
       ko: "C2 · stencil 다중 시드"
       en: "C2 · Stencil seeds"
@@ -1212,7 +1214,46 @@ nodes:
     files:
       - results/seeds_stencil.json
       - gates/experiments/r3_c2_seeds
+    numbers:
+      - file: results/seeds_stencil.json
+        path: n_evaluations_new
+        format: int
+        label:
+          ko: "새 평가"
+          en: "New evaluations"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-2d/nsga2_minus_random/200/mean
+        format: f3
+        label:
+          ko: "stencil-2d, 200회: NSGA−무작위 평균(5시드)"
+          en: "stencil-2d, 200 evals: NSGA − random, mean of 5 seeds"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-2d/nsga2_minus_random/200/seeds_with_seed0_sign
+        format: int
+        label:
+          ko: "stencil-2d, 200회: 시드 20260930과 부호가 같은 시드(5개 중)"
+          en: "stencil-2d, 200 evals: seeds with seed 20260930's sign (of 5)"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-3d/nsga2_minus_random/200/mean
+        format: f3
+        label:
+          ko: "stencil-3d, 200회: NSGA−무작위 평균(5시드)"
+          en: "stencil-3d, 200 evals: NSGA − random, mean of 5 seeds"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-3d/nsga2_minus_random/200/seeds_with_seed0_sign
+        format: int
+        label:
+          ko: "stencil-3d, 200회: 시드 20260930과 부호가 같은 시드(5개 중)"
+          en: "stencil-3d, 200 evals: seeds with seed 20260930's sign (of 5)"
     links:
+      - path: gates/experiments/r3_c2_seeds/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"

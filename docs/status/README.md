@@ -142,7 +142,7 @@ files the round 3 Seed names and the directory it will add.
 | `r3` | — | `results/round3.seed.yaml`, `results/ROUND3_REPORT.md` |
 | `r3_c3` | `r3` | `gates/experiments/r3_c3_feasible` |
 | `r3_c4` | `r3` | `gates/experiments/r3_c4_impl` |
-| `r3_c2` | `r3` | `results/seeds_stencil.json`, `gates/experiments/r3_c2_seeds` |
+| `r3_c2` | `r3` | `gates/experiments/r3_c2_seeds` |
 | `r3_c1` | `r3` | `gates/experiments/r3_c1_genome` |
 | `r3_n2` | `r3` | `gates/experiments/r3_n2_perm` |
 | `r3_pilot` | `r3` | `results/pragma_pilot.json`, `results/pragma_placement.json`, `gates/experiments/r3_pragma_pilot` |

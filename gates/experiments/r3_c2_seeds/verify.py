@@ -44,7 +44,8 @@ def main():
         for m in ("nsga2", "random"):
             ser[m, SEEDS[0], k].sort(key=lambda r: r["eval_index"])
             v.check(f"{k} {m}: the new seeds draw other sets",
-                    len({tuple(sorted(r["passes"].split()) for r in ser[m, s, k][:20]) for s in SEEDS}) == 5)
+                    len({tuple(tuple(sorted(r["passes"].split() if isinstance(r["passes"], str) else r["passes"]))
+                               for r in ser[m, s, k][:20]) for s in SEEDS}) == 5)
     sign = lambda x: (x > 0) - (x < 0)
     for k in KERNELS:
         b = base[k]
