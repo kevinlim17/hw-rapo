@@ -236,3 +236,61 @@ class C4Repeats(unittest.TestCase):
         self.assertEqual([j["key_tags"] for j in js], [["repeat=1"], ["repeat=2"]])
         untagged = dict(js[0], key_tags=None)
         self.assertNotIn(b.cache_key(untagged, d), keys)       # and neither equals an earlier impl key
+
+
+class LoopNames(unittest.TestCase):
+    def load(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("pilotrun", SRC / "experiments" / "r3_pragma_pilot" / "run.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def test_labelled_and_unlabelled_loops(self):
+        m = self.load()
+        self.assertEqual(m.label_of("hlsyn-md", "L1", "md_kernel.c", 27), "loop_i")      # label on the line before
+        self.assertIsNone(m.label_of("hlsyn-2mm", "L1", "2mm_kernel.c", 16))            # Vitis: VITIS_LOOP_16_<n>
+
+    def test_flattened_names_match_any_level(self, tmp=None):
+        import re
+        pat = lambda lab: rf"(?:^|_){re.escape(lab)}(?:_|$)"
+        self.assertTrue(re.search(pat("fill_out"), "fill_out"))
+        self.assertTrue(re.search(pat("ecb1"), "ecb1_ecb2"))
+        self.assertFalse(re.search(pat("ecb1"), "ecb10"))
+        self.assertTrue(re.search(r"VITIS_LOOP_16_\d+(?!\d)", "VITIS_LOOP_12_1_VITIS_LOOP_16_2"))
+        self.assertFalse(re.search(r"VITIS_LOOP_16_\d+(?!\d)", "VITIS_LOOP_160_2"))
+
+
+class MemoryRecord(unittest.TestCase):
+    """record-memory: a run's attempts come from worker.log, matched by its direct project dir or phaseorder run dir."""
+    def load(self):
+        return LoopNames.load(self)
+
+    def test_direct_attempts(self):
+        m = self.load()
+        j = dict(id="abc123", kernel="tpl_x", backend=None, passes=["-O2"])
+        ev = [dict(id="q1", event="running", kind="synth", t=1.0, cmd="vitis-run ... /direct/proj/abc123_11_22/run.tcl"),
+              dict(id="q2", event="running", kind="synth", t=2.0, cmd="vitis-run ... /direct/proj/abc123_33_44/run.tcl"),
+              dict(id="q3", event="running", kind="synth", t=3.0, cmd="vitis-run ... /direct/proj/zzz999_1_2/run.tcl")]
+        fin = {"q1": dict(reason="memory", detail="'bad_alloc' in the output; limit 9.3 GB per process", vmpeak_kb=8.4 * 2**20),
+               "q2": dict(reason="memory", detail="'bad_alloc' in the output; limit 24 GB per process", vmpeak_kb=21.8 * 2**20),
+               "q3": dict(reason="memory", detail="'bad_alloc'; limit 24 GB per process", vmpeak_kb=1)}
+        att = m.memory_attempts(j, ev, fin)
+        self.assertEqual([(a["limit_gb"], a["vmpeak_gb"]) for a in att], [(9.3, 8.4), (24.0, 21.8)])
+
+    def test_phaseorder_attempts_need_same_passes(self):
+        m = self.load()
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            runs = Path(t)
+            for name, seq in (("k@L2-aa-1", ["-gvn"]), ("k@L2-bb-2", ["-gvn", "-licm"])):
+                (runs / name).mkdir()
+                (runs / name / "result.json").write_text(json.dumps(dict(
+                    status="env_fail", message="memory: 'Out of Memory' in the output; limit 24 GB", pass_seq=seq)))
+            ev = [dict(id="q1", event="running", kind="synth", t=1.0, cmd=f"x {runs}/k@L2-aa-1/run.tcl"),
+                  dict(id="q2", event="running", kind="synth", t=2.0, cmd=f"x {runs}/k@L2-bb-2/run.tcl")]
+            fin = {q: dict(reason="memory", detail="'Out of Memory' in the output; limit 24 GB per process",
+                           vmpeak_kb=2**20) for q in ("q1", "q2")}
+            with mock.patch.object(m.config, "RUNS_LOG_DIR", runs):
+                att = m.memory_attempts(dict(id="x", kernel="k@L2", backend=None, passes=["-gvn"]), ev, fin)
+        self.assertEqual(len(att), 1)
+        self.assertEqual(att[0]["t"], 1.0)

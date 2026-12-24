@@ -33,6 +33,9 @@ def pilot(d, place):
                     num(v["best_area_ratio"], "{:.3f}"), num(v["best_latency_ratio"], "{:.3f}"),
                     "—" if v["pragma_targets"] is None else v["pragma_targets"], pct(v["pragma_applied_share"]),
                     "" if v["counted"] else "아니오"])
+    mem = [[f"`{r['kernel']}`", LV[r["level"]], f"`{r['condition']}`", r["backend"],
+            ", ".join(f"{x:g}" for x in r["limits_gb"]), num(r["vmpeak_gb_max"], "{:.2f}")]
+           for r in d["runs"] if r["status"] == "memory"]
     rules = {}
     for e in place["loops"]:
         rules[e["level"], e["rule"]] = rules.get((e["level"], e["rule"]), 0) + 1
@@ -50,7 +53,14 @@ level별 합성 시간(캐시 응답 제외, 초)과 실패 종류:
 
 {table(["level", "실행", "시간을 잰 실행", "중앙값", "90%", "최대", "실패 종류별 건수"], lv_rows)}
 
-pragma 적용(csynth.xml의 루프 이름 `VITIS_LOOP_<줄>_<n>`으로 대상 루프를 찾고 PIPELINE 여부와 달성 II를 읽음, 집계 대상 실행만):
+timeout은 실행당 3,600초 제한에 걸린 경우다. memory는 worker의 프로세스당 메모리 상한(`vm_limit_gb`)에 걸린 경우로, 9.3 GB에서
+두 번 이상, 상한을 24 GB로 올린 재측정에서 다시 걸린 실행만 이렇게 적었다(시도별 기록은
+`gates/experiments/r3_pragma_pilot/results/memory.jsonl`). 24 GB 재측정에서 opt 단계가 3,600초를 넘긴 `hlsyn-nw` 3회는
+timeout으로 적었다. 나머지 실행은 모두 상한 9.3 GB에서 쟀다.
+
+{table(["커널", "level", "조건", "경로", "상한(GB)", "최대 메모리(GB)"], mem)}
+
+pragma 적용(csynth.xml의 루프 이름(C 레이블이 있으면 레이블, 없으면 `VITIS_LOOP_<줄>_<n>`, 평탄화된 이름은 그 일부)으로 대상 루프를 찾고 PIPELINE 여부와 달성 II를 읽음, 집계 대상 실행만):
 
 {table(["level", "조건 종류", "실행", "대상 루프 합", "적용 비율", "II=1 비율"], app)}
 
@@ -67,8 +77,13 @@ pragma 적용(csynth.xml의 루프 이름 `VITIS_LOOP_<줄>_<n>`으로 대상 �
 `gates/experiments/r3_pragma_pilot/verify.py`에 있다."""
 
 
+FREE_GB, FLOOR_GB = 6.8, 3.0     # /root free space when the pilot ended (2026-12-24 21:40 KST); the worker's start floor
+
+
 def remaining(d):
     est = d["estimate"]
+    tmo = {lv: sum(1 for r in d["runs"] if r["level"] == lv and r["status"] == "timeout") for lv in LEVELS}
+    nlv = {lv: sum(1 for r in d["runs"] if r["level"] == lv) for lv in LEVELS}
     rows = []
     for lv in LEVELS:
         for suite in ("template", "hlsyn"):
@@ -88,6 +103,11 @@ HLSyn 32커널 × 130조건, level L−1/L1/L2)의 예상은 아래와 같다. �
 - 전체 집합 예상 벽시계: **{f['wall_h_24w']:.1f} h** (24 worker)
 - 전체 집합 예상 디스크: **{f['disk_gb']:.2f} GB** (남는 파일 {f['kept_gb']:.2f} GB + 24 × 최대 작업 디스크 {est['max_work_mb']:.0f} MB =
   {f['peak_work_gb_24w']:.2f} GB)
+- 파일럿에서 3,600초 제한에 걸린 실행: {", ".join(f"{LV[lv]} {tmo[lv]}/{nlv[lv]}" for lv in LEVELS)}. 이 실행들의 시간은 3,600초로
+  들어가 있으므로 위 벽시계는 제한을 그대로 둔 경우의 값이다.
+- 파일럿이 끝난 때 `/root` 여유 {FREE_GB:g} GB, worker가 작업을 시작하는 하한 {FLOOR_GB:g} GB. 그 사이 {FREE_GB - FLOOR_GB:.1f} GB는
+  전체 집합의 남는 파일 {f['kept_gb']:.2f} GB보다 작다. 작업 디스크만 보면 동시 실행
+  {int((FREE_GB - FLOOR_GB) * 1024 // est['max_work_mb'])}개(최대 작업 디스크 {est['max_work_mb']:.0f} MB 기준)까지 들어간다.
 
 전체 집합을 잴지, 어떤 축소 집합을 잴지는 정하지 않았다."""
 

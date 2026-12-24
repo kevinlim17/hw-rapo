@@ -16,6 +16,7 @@ its L0 mode (cosim or csynth estimate) at every level. Per run: status, resource
 and achieved II from the run's csynth.xml, synthesis time, disk kept and the largest working directory seen.
 """
 import argparse
+import os
 import hashlib
 import json
 import re
@@ -39,6 +40,8 @@ SPEC = "round3.seed.yaml v1.0.0 (seed_9a2fb50d5a51) pragma pilot"
 OUT, PLACE = "pragma_pilot.json", "pragma_placement.json"
 # the placement table is worked on here and copied to results/ by `score` (a planned item has no result file yet)
 PLACE_WORK = HERE / "results" / "placement.json"
+MEMORY = HERE / "results" / "memory.jsonl"   # runs that hit the worker's memory limit at 9.3 GB and again at 24 GB
+QUEUE_LOG = Path(os.environ.get("VITIS_QUEUE", "/root/vitis/logs/vitis-queue")) / "worker.log"
 SWEEP, E3 = "hlsyn_sweep_results.json", "transfer_e3_measurements.jsonl"
 RES = ROOT.parent / "results"
 PRAGMA_DIR = config.PHASEORDER_ROOT / "benchmarks_pragma"
@@ -221,8 +224,33 @@ def targets(kid_base, level, res):
     return [e for e in _PLACE["loops"] if e["kernel"] == kid_base and e["level"] == level]
 
 
+_SRC = {}
+
+
+def label_of(kid_base, level, f, line):
+    """The C label of the loop starting on `line` of the variant source (`name:` on that line or the code line
+    before it), or None. Vitis names a labelled loop by its label, an unlabelled one VITIS_LOOP_<line>_<n>."""
+    key = (kid_base, level, f)
+    if key not in _SRC:
+        if kid_base.startswith("hlsyn-"):
+            _SRC[key] = (config.PHASEORDER_ROOT / "benchmarks_pragma" / f"{kid_base}@{level}" / f).read_text()
+        else:
+            _SRC[key] = H.sources(f"{kid_base}@{level}")[f]
+    ls = _SRC[key].splitlines()
+    here = re.match(r"\s*([A-Za-z_]\w*)\s*:(?!:)", ls[line - 1])
+    if here:
+        return here.group(1)
+    for k in range(line - 2, -1, -1):
+        t = ls[k].split("//")[0].strip()
+        if t:
+            m = re.fullmatch(r"([A-Za-z_]\w*)\s*:", t)
+            return m.group(1) if m else None
+    return None
+
+
 def application(r, res, xml=None):
-    """Per target loop: found, pipelined, achieved II (loops are named VITIS_LOOP_<variant line>_<n>)."""
+    """Per target loop: found, pipelined, achieved II. Loops are named by their C label, else
+    VITIS_LOOP_<variant line>_<n>; a flattened nest joins the names of its levels with '_'."""
     xml = xml or csynth_xml(r)
     if xml is None:
         return dict(report=False)
@@ -232,8 +260,10 @@ def application(r, res, xml=None):
     loops = []
     for e in tg:
         # flattened nests are named after every level (VITIS_LOOP_5_1_VITIS_LOOP_6_2): the line may be any part
-        hit = [(n, v) for n, v in tab.items() if re.search(rf"VITIS_LOOP_{e['variant_line']}_\d+(?!\d)", n)]
-        loops.append(dict(line=e["variant_line"], rule=e["rule"], found=bool(hit),
+        lab = label_of(meta.get("base_kernel"), meta.get("level"), e["file"], e["variant_line"])
+        pat = rf"(?:^|_){re.escape(lab)}(?:_|$)" if lab else rf"VITIS_LOOP_{e['variant_line']}_\d+(?!\d)"
+        hit = [(n, v) for n, v in tab.items() if re.search(pat, n)]
+        loops.append(dict(line=e["variant_line"], label=lab, rule=e["rule"], found=bool(hit),
                           pipelined=any(v[0] for _, v in hit) if hit else False,
                           ii=min((v[1] for _, v in hit if v[1] is not None), default=None)))
     return dict(report=True, loops=loops, n_targets=len(tg), n_applied=sum(l["pipelined"] for l in loops),
@@ -272,6 +302,14 @@ def cmd_measure(a):
         med = {k: st.median(v) for k, v in secs.items()}
         order = {lv: i for i, lv in enumerate(LEVELS)}
         jobs.sort(key=lambda j: (order[j["meta"]["level"]], -med.get(j["meta"]["base_kernel"], 0), j["id"]))
+        jobs = jobs[a.start:]          # a second process can take the later part of the (sorted) selection
+        if a.suite:                    # ... and split it by suite (direct templates / phaseorder HLSyn)
+            jobs = [j for j in jobs if info[j["meta"]["base_kernel"]]["suite"] == a.suite]
+        jobs = jobs[a.skip:]           # (after --suite) a further driver can take the later part again
+        mem = memory_rows()
+        if mem:                        # recorded as measured (memory limit at 9.3 GB and 24 GB): not submitted again
+            log(f"{a.name}: {sum(j['id'] in mem for j in jobs)} runs recorded in {MEMORY.name}, not submitted")
+            jobs = [j for j in jobs if j["id"] not in mem]
         sampler = K.DiskSampler(every=10.0)
 
         def annotate(r):
@@ -283,10 +321,65 @@ def cmd_measure(a):
             r["kept_bytes"] = None if r.get("cached") or raw.get("dedup_of") else K.kept_bytes(r)
         with sampler:
             chunk = a.chunk or None
-            return K.run(HERE, jobs, "pilot", WORKERS, log, chunk=chunk, sampler=sampler, annotate=annotate)
+            return K.run(HERE, jobs, a.name, WORKERS, log, chunk=chunk, sampler=sampler, annotate=annotate)
     except K.Stop as e:
         log(str(e))
         return e.code
+
+
+def memory_rows() -> dict:
+    return {r["id"]: r for r in K.strict_jsonl(MEMORY)} if MEMORY.exists() else {}
+
+
+def memory_attempts(j, events, fin) -> list[dict]:
+    """Every queue job of this run that the worker ended with reason memory: limit and peak from worker.log."""
+    if j.get("backend") == "direct" or j["kernel"].startswith("tpl_"):
+        tags = [f"/proj/{j['id']}_"]
+    else:                                # phaseorder: the run dirs of this kernel and pass list that ended on memory
+        tags = []
+        for d in sorted(config.RUNS_LOG_DIR.glob(f"{j['kernel']}-*")):
+            f = d / "result.json"
+            if not f.is_file():
+                continue
+            r = json.loads(f.read_text())
+            if r.get("status") == "env_fail" and str(r.get("message", "")).startswith("memory") \
+                    and r.get("pass_seq") == list(j["passes"]):
+                tags.append(f"/{d.name}/")
+    out = []
+    for e in events:
+        f = fin.get(e["id"])
+        if f and f.get("reason") == "memory" and any(t in e["cmd"] for t in tags):
+            lim = re.search(r"limit ([0-9.]+) GB", f.get("detail", ""))
+            out.append(dict(t=round(e["t"], 3), kind=e.get("kind"), limit_gb=float(lim.group(1)) if lim else None,
+                            vmpeak_gb=round(f.get("vmpeak_kb", 0) / 2**20, 2), detail=f.get("detail", "")[:120]))
+    return out
+
+
+def cmd_record_memory(a):
+    """Record the runs that are not final and failed on memory at every attempt, at 9.3 GB and at 24 GB."""
+    info, jobs = pilot_jobs(a.results)
+    store = K.results_by_id(HERE)
+    ev = [json.loads(x) for x in QUEUE_LOG.read_text().splitlines() if x.strip()]
+    fin = {e["id"]: e for e in ev if e.get("event") == "finished"}
+    events = [e for e in ev if e.get("event") == "running"]
+    have = memory_rows()
+    rows = []
+    for j in jobs:
+        if j["id"] in store or j["id"] in have:
+            continue
+        att = memory_attempts(j, events, fin)
+        lims = {x["limit_gb"] for x in att}
+        if not ({9.3, 24.0} <= lims):
+            print(f"{j['id']} {j['kernel']} {j['meta']['condition']}: not recorded (memory attempts at {sorted(lims)})")
+            continue
+        rows.append(dict(id=j["id"], status="memory", kernel=j["kernel"], backend=j.get("backend") or
+                         ("direct" if j["kernel"].startswith("tpl_") else "phaseorder"), meta=j["meta"],
+                         attempts=att, vmpeak_gb_max=max(x["vmpeak_gb"] for x in att), limits_gb=sorted(lims)))
+    with MEMORY.open("a") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"-> {MEMORY}: {len(rows)} runs added, {len(have) + len(rows)} in all")
+    return 0
 
 
 def cmd_score(a):
@@ -294,8 +387,10 @@ def cmd_score(a):
     info, jobs = pilot_jobs(a.results)
     excluded = json.loads((a.results / "c3_feasible.json").read_text())["excluded"]
     store = K.results_by_id(HERE)
+    for i, r in memory_rows().items():   # measured: the memory limit at 9.3 GB and again at 24 GB
+        store.setdefault(i, r)
     keep = ("id", "status", "latency", "latency_source", "lut", "ff", "dsp", "bram", "area", "cached", "wall_s",
-            "backend", "peak_work_bytes", "kept_bytes", "pragma")
+            "backend", "peak_work_bytes", "kept_bytes", "pragma", "vmpeak_gb_max", "limits_gb")
     shutil.copyfile(PLACE_WORK, a.results / PLACE)
     place = json.loads((a.results / PLACE).read_text())["kernels"]
     jid = {(j["meta"]["base_kernel"], j["meta"]["level"], j["meta"]["condition"]): j["id"] for j in jobs}
@@ -424,10 +519,15 @@ def cmd_score(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["variants", "plan", "measure", "score"])
+    ap.add_argument("cmd", choices=["variants", "plan", "measure", "record-memory", "score"])
     ap.add_argument("--results", type=Path, default=RES)
     ap.add_argument("--rescore", action="store_true")
     ap.add_argument("--only", default=None, help="regexes over <kernel>:<level>:<condition> (smoke batches)")
+    ap.add_argument("--from", dest="start", type=int, default=0, help="skip the first N jobs of the selection")
+    ap.add_argument("--name", default="pilot", help="worker-share key in logs/r3_workers.json")
+    ap.add_argument("--suite", choices=("template", "hlsyn"), default=None, help="only this suite (after --from)")
+    ap.add_argument("--skip", type=int, default=0, help="skip the first N jobs after --suite")
     ap.add_argument("--chunk", type=int, default=0)
     a = ap.parse_args()
-    sys.exit({"variants": cmd_variants, "plan": cmd_plan, "measure": cmd_measure, "score": cmd_score}[a.cmd](a))
+    sys.exit({"variants": cmd_variants, "plan": cmd_plan, "measure": cmd_measure, "record-memory": cmd_record_memory,
+              "score": cmd_score}[a.cmd](a))

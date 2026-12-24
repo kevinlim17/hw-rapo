@@ -1039,7 +1039,7 @@ nodes:
           en: "Seed"
 
   - id: r3
-    status: in progress
+    status: done
     pr: 5
     label:
       ko: "3차 · 장치 제약과 pragma"
@@ -1377,7 +1377,9 @@ nodes:
     parent: r3
     row: 0
     col: 5
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_pragma_pilot
     label:
       ko: "pragma 파일럿"
       en: "Pragma pilot"
@@ -1391,7 +1393,52 @@ nodes:
       - results/pragma_pilot.json
       - results/pragma_placement.json
       - gates/experiments/r3_pragma_pilot
+    numbers:
+      - file: results/pragma_pilot.json
+        path: n_runs
+        format: int
+        label:
+          ko: "파일럿 실행"
+          en: "Pilot runs"
+      - file: results/pragma_pilot.json
+        path: statuses/ok
+        format: int
+        label:
+          ko: "ok"
+          en: "ok"
+      - file: results/pragma_pilot.json
+        path: statuses/timeout
+        format: int
+        label:
+          ko: "timeout (3,600초)"
+          en: "Timeout (3,600 s)"
+      - file: results/pragma_pilot.json
+        path: statuses/memory
+        format: int
+        label:
+          ko: "메모리 상한 (9.3 GB, 24 GB)"
+          en: "Memory limit (9.3 GB, 24 GB)"
+      - file: results/pragma_pilot.json
+        path: estimate/full/wall_h_24w
+        format: f2
+        label:
+          ko: "전체 측정 예상 벽시계 (h, 24 worker)"
+          en: "Full measurement, estimated wall clock (h, 24 workers)"
+      - file: results/pragma_pilot.json
+        path: estimate/full/disk_gb
+        format: f2
+        label:
+          ko: "전체 측정 예상 디스크 (GB)"
+          en: "Full measurement, estimated disk (GB)"
     links:
+      - path: gates/experiments/r3_pragma_pilot/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"

@@ -277,15 +277,22 @@ def run(exp: Path, jobs: list[dict], name: str, default_workers: int, log, chunk
     chunk = chunk or len(todo)
     left = 0
     for i in range(0, len(todo), chunk):
-        part = todo[i:i + chunk]
+        # another process may share this results file (a second driver on later jobs): skip what it finished
+        now = {r["id"] for r in load_jsonl(res_file, log) if r.get("status") in FINAL}
+        part = [j for j in todo[i:i + chunk] if j["id"] not in now]
+        if len(part) < len(todo[i:i + chunk]):
+            log(f"{name} chunk {i // chunk}: {len(todo[i:i + chunk]) - len(part)} jobs already final elsewhere")
+        if not part:
+            continue
         w = workers(name, default_workers)
         groups = {}                 # one concurrent batch per backend and per batch-wide phaseorder option
         for j in part:
             b = route(j, "phaseorder")
             g = b if b != "phaseorder" else f"phaseorder|cosim={j.get('cosim', True)}|pl={j.get('pipeline_loops')}"
             groups.setdefault(g, []).append(j)
-        secs = _mean_secs(res_file)
-        load = {g: len(js) * secs.get(g.split("|")[0], 60.0) for g, js in groups.items()}
+        secs = _job_secs(res_file)       # expected time per job: its kernel and variant so far, else its backend
+        est = lambda j, g: secs.get((j["kernel"], j.get("variant", "")), secs.get(g.split("|")[0], 60.0))
+        load = {g: sum(est(j, g) for j in js) for g, js in groups.items()}
         share = _split(load, w)
         log(f"{name} chunk {i // chunk}: {len(part)} jobs on {w} workers: "
             + ", ".join(f"{g} {len(groups[g])} on {share[g]}" for g in sorted(groups)))
@@ -318,13 +325,15 @@ def run(exp: Path, jobs: list[dict], name: str, default_workers: int, log, chunk
     return EXIT_LEFT if left else EXIT_OK
 
 
-def _mean_secs(res_file: Path) -> dict:
+def _job_secs(res_file: Path) -> dict:
+    """Mean measured wall time per (kernel, variant) and per backend, from the non-cached results so far."""
     acc = {}
     if res_file.exists():
         for r in load_jsonl(res_file, lambda m: None):
             if not r.get("cached") and (r.get("wall_s") or 0) > 5 and r.get("backend"):
+                acc.setdefault((r.get("kernel"), r.get("variant", "")), []).append(r["wall_s"])
                 acc.setdefault(r["backend"], []).append(r["wall_s"])
-    return {b: sum(v) / len(v) for b, v in acc.items()}
+    return {k: sum(v) / len(v) for k, v in acc.items()}
 
 
 def _split(load: dict, w: int) -> dict:

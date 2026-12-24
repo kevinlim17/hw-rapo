@@ -3,8 +3,9 @@
 * Seed: the variant sources and the placement table hold no nested PIPELINE, and the P0 generator output is unchanged
   (equal to the P0 hashes in the placement table and to the kernels earlier experiments wrote to direct/kernels).
 * every HLSyn variant on disk (code/phaseorder/benchmarks_pragma) has the hash in the placement table; 64 kernels x L1/L2.
-* 21 pilot kernels x 3 levels x 29 conditions = 1,827 runs, each with a result in results.jsonl; no pragma level run of
-  a kernel outside the pilot in results.jsonl.
+* 21 pilot kernels x 3 levels x 29 conditions = 1,827 runs, each with a result in results.jsonl or, for a run that hit
+  the worker's memory limit at 9.3 GB and again at 24 GB, in results/memory.jsonl (status memory, every attempt ended on
+  memory); no pragma level run of a kernel outside the pilot in results.jsonl.
 * the cost table, the full-set estimate and the per-level counts are recomputed from the runs.
 
 python3 experiments/r3_pragma_pilot/verify.py
@@ -126,7 +127,20 @@ def main():
     v.check("29 conditions per kernel and level", all(c == 29 for c in Counter((r["kernel"], r["level"]) for r in R)
                                                        .values()))
     st_ids = {r["id"]: r for r in rows}
-    v.check("every run is in results.jsonl", all(r.get("id") in st_ids for r in R))
+    mem_file = HERE / "results" / "memory.jsonl"
+    mem = {r["id"]: r for r in (json.loads(x) for x in mem_file.read_text().splitlines() if x.strip())} \
+        if mem_file.exists() else {}
+    v.check("every run is in results.jsonl or memory.jsonl", all(r.get("id") in st_ids or r.get("id") in mem for r in R))
+    v.check("memory runs are exactly the memory.jsonl rows",
+            {r["id"] for r in R if r["status"] == "memory"} == set(mem), str(len(mem)))
+    v.check("a memory run has no final result", not (set(mem) & set(st_ids)))
+    for i, m in mem.items():
+        lims = {x["limit_gb"] for x in m["attempts"]}
+        v.check(f"{m['kernel']} {m['meta']['condition']}: memory at 9.3 GB and at 24 GB, every attempt",
+                {9.3, 24.0} <= lims and all(x["detail"].startswith(("'bad_alloc'", "'Out of Memory'"))
+                                            for x in m["attempts"]))
+        v.check(f"{m['kernel']} {m['meta']['condition']}: peak is the attempts' max",
+                close(m["vmpeak_gb_max"], max(x["vmpeak_gb"] for x in m["attempts"])))
     outside = [r for r in rows if (r.get("meta") or {}).get("base_kernel") not in pilot]
     v.check("no pragma level run outside the 21 pilot kernels", not outside, str(len(outside)))
     v.check("excluded kernels are not counted", all(not r["counted"] for r in R if r["kernel"] in excluded))
