@@ -12,8 +12,14 @@ LLVM 패스의 순서와 선택이 Vitis HLS가 만드는 하드웨어를 바꾸
 | Q4 | 모든 커널에 맞는 패스 목록이 있는가? | latency에서는 없다 | 32커널, 130조건 |
 | Q5 | 커널 특징으로 처음 보는 커널에 쓸모 있는 패스 캐시를 고를 수 있는가? | 분명하지 않다. 세 설정 모두 섞은 특징의 평균보다는 높았지만, HLSyn 안에서는 섞은 특징이 더 높은 경우가 있었고, 템플릿에서의 이득은 한 커널에서 나왔으며, 템플릿에서 HLSyn으로 옮기면 b = 2, 4에서 무작위 선택이 더 높았다 | HLSyn, 템플릿, 템플릿 → HLSyn. 탐색적 분석 |
 | Q6 | 커널마다 탐색하면 옮겨 온 캐시보다 나은가? | HLSyn에서는 그렇고 템플릿에서는 아니다. NSGA-II가 같은 예산의 무작위 집합보다 나은지는 한 커널에 달렸다 | 24커널, 커널당 평가 200회, 시드 1개. 탐색적 분석 |
+| Q2 · 3차 | csynth 면적 차이가 Vivado 구현 뒤에도 남는가? | 대체로 남는다. csynth 면적이 다른 점 쌍 26개 중 21개는 부호가 유지되고 4개는 뒤집혔으며 1개는 동점이다. 모든 점에서 두 번의 구현 결과가 같았다 | 27점, 9커널. 탐색적 분석 |
+| Q3 · 3차 | Gate 2 전면 집합의 순서를 섞으면 결과가 바뀌는가? | 42개 집합 중 17개에서 바뀐다(HLSyn 24개 중 13개, 템플릿 18개 중 4개) | 집합마다 5번 섞음, 210회. 탐색적 분석 |
+| Q3 · 3차 | 루프에 pragma를 넣어도 패스 효과가 남는가? | 이득을 보는 커널이 줄어든다. 어떤 조건이 baseline latency보다 낮은 커널이 L−1(자동 파이프라인 끔)에서 19개 중 18개, L1(PIPELINE)에서 19개 중 7개, L2(PIPELINE + ARRAY_PARTITION)에서 17개 중 6개다 | 파일럿, 21커널 × 3 level × 29조건. 탐색적 분석 |
+| Q5 · 3차 | 장치에 들어가는 점만 세어도 Q5 점수가 유지되는가? | 낮아진다. HLSyn 내부에서 baseline 0.721 → 0.686, HW 특징(최근접, b = 1) 0.824 → 0.804. `hlsyn-aes`와 `hlsyn-md`에는 들어가는 점이 없다 | 다시 채점만 함. 탐색적 분석 |
+| Q6 · 3차 | NSGA-II와 무작위의 비교가 시드에 따라 달라지는가? | 장치 제약에서 평가 200회의 HLSyn HVR은 0.989 대 0.975다. 시드 5개에서 첫 시드의 (NSGA-II − 무작위) 부호가 stencil-2d에서는 2개, stencil-3d에서는 5개 시드에서 같다 | 2커널 × 시드 5개 × 평가 200회. 탐색적 분석 |
+| Q6 · 3차 | 유전자 밖의 패스가 템플릿의 -O2 차이를 설명하는가? | 4커널 모두 그렇다. 펼친 -O2 패스 목록이 커널마다 -O2 점에 닿는다 | 4커널, 커널당 집합 22개. 탐색적 분석 |
 
-같은 서버에서 반복 측정한 값은 모두 같았습니다(120건, 잡음 없음). 아직 확인하지 않은 것은 csynth 면적의 차이가 Vivado 구현 뒤에도 남는지, 탐색이 시드에 따라 얼마나 달라지는지, 그리고 pragma로 최적화한 설계입니다. [진행 상황](#진행-상황)을 보세요.
+같은 서버에서 반복 측정한 값은 모두 같았습니다(120건, 잡음 없음). 3차에서 Vivado 구현, 탐색 시드, pragma 파일럿을 확인했고(3차 표시 행), 축소 pragma 측정이 다음입니다. [진행 상황](#진행-상황)을 보세요.
 
 ## 1. 재현 방법
 
@@ -189,6 +195,21 @@ cd /root/vitis/gates && python3 -m unittest discover -s tests     # 테스트 75
 
 시드는 하나만 썼고, gate와 대상 커널 모두 전이 결과를 본 뒤에 정했습니다. 자세한 내용은 [NSGA2_REPORT.md](results/NSGA2_REPORT.md), 설계는 [nsga2.seed.yaml](results/nsga2.seed.yaml)에 있습니다.
 
+### 3차. 장치 용량, 구현, 시드, 유전자, 순서, pragma (탐색적)
+
+3차에서는 위 답을 탐색적 실험 6개로 다시 확인했습니다. 합격선 없이 수치만 냅니다. 계획은
+[round3.seed.yaml](results/round3.seed.yaml), 모든 표는 [ROUND3_REPORT.md](results/ROUND3_REPORT.md)에 있습니다.
+
+- **C3, 장치 용량:** 모든 자원이 Artix-7 부품에 들어가는 점만 셉니다. 점수는 조금 낮아지고(HLSyn 내부, HW 특징 b = 1:
+  0.824 → 0.804), 들어가는 점이 없는 `hlsyn-aes`와 `hlsyn-md`는 표에서 빠집니다.
+- **C4, Vivado 구현:** csynth 면적 차이 26개 중 21개는 구현 뒤에도 부호가 유지되고 4개는 뒤집혔으며 1개는 동점입니다.
+- **C2, 시드:** 평가 200회의 (NSGA-II − 무작위) 부호가 stencil-2d에서는 시드 5개 중 2개, stencil-3d에서는 5개 모두에서 같습니다.
+- **C1, 유전자 탐침:** 유전자 탐색이 -O2에 못 미친 템플릿 4커널 모두에서 펼친 -O2 패스 목록이 -O2 점에 닿습니다.
+- **N2, 순서:** 순서를 섞으면 Gate 2 전면 집합 42개 중 17개의 결과가 바뀝니다.
+- **pragma 파일럿:** 21커널을 pragma level 3개에서 쟀습니다(1,827회). 전체 측정(19,008회)은 worker 24개로 약 91시간, 디스크
+  21.9 GB가 들 것으로 추정합니다. 다음은 HLSyn L2를 뺀 축소 집합(14,848회, 지금 디스크로 약 37시간)이며 별도 작업으로
+  합니다.
+
 ## 3. 실험 환경
 
 | 항목 | 값 |
@@ -293,7 +314,7 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 | 5 | 전이 보고서, `transfer.seed.yaml`의 완료 조건 8개 | 완료 (2026-12-18) |
 | 6 | NSGA-II Gate 1~4: 캐시 후보 정렬, 커널별 탐색, warm start, 5목적 | 완료 (2026-12-21, Q6) |
 | 7 | 별도 worker 컨테이너에서 Vitis 실행 | 완료 (2026-12-21), [container/README.md](container/README.md) |
-| 3차 | 장치 용량 제약으로 다시 채점(C3)한 뒤 Vivado impl 점검(C4), stencil 다중 시드(C2), 유전자 범위 탐침(C1), 순서 순열 대조(N2), pragma 파일럿 | 진행 중: C3 완료 (2026-12-22), 나머지 5개는 계획 |
+| 3차 | 장치 용량 제약으로 다시 채점(C3)한 뒤 Vivado impl 점검(C4), stencil 다중 시드(C2), 유전자 범위 탐침(C1), 순서 순열 대조(N2), pragma 파일럿 | 완료: C3 (2026-12-22), C4·C2·C1·N2 (2026-12-23), pragma 파일럿 (2026-12-24). 다음: HLSyn L2를 뺀 축소 pragma 측정(14,848회), 별도 작업 |
 
 모든 실험의 상태, 수치, 링크는 [상태 페이지](docs/status.html)에 있습니다(파일을 브라우저로 여세요. GitHub에서는 소스가 보입니다). 3차 계획은 [results/round3.seed.yaml](results/round3.seed.yaml)입니다.
 
@@ -309,8 +330,9 @@ C 소스 → Vitis 프런트엔드 → IR → [지정한 패스로 opt] → Viti
 | `results/transfer_hlsyn_internal.json` | HLSyn 내부 Q5의 특징, 제안 목록, 점수 |
 | `results/transfer_{e3,cross}*.json[l]` | 템플릿 내부와 템플릿 → HLSyn의 Q5 점수와 새 측정 |
 | `results/nsga2_gate{1,2,3,4}*.json[l]` | Q6: gate별 점수와 측정 |
+| `results/{c3_feasible,impl_check,seeds_stencil,genome_probe,perm_control,pragma_pilot,pragma_placement}.json` | 3차 결과(탐색적). 측정은 `gates/experiments/r3_*/results/` |
 | `results/*.seed.yaml` | 각 실험이 따른 명세 |
-| `results/*.md` | 상세 보고서: [패스 순서](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [전이](results/TRANSFER_REPORT.md), [NSGA-II](results/NSGA2_REPORT.md) |
+| `results/*.md` | 상세 보고서: [패스 순서](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [전이](results/TRANSFER_REPORT.md), [NSGA-II](results/NSGA2_REPORT.md), [3차](results/ROUND3_REPORT.md) |
 
 Vitis 설치 파일, 측정 캐시와 실행 로그, 벤치마크의 원본 저장소는 넣지 않았습니다.
 

@@ -1039,7 +1039,7 @@ nodes:
           en: "Seed"
 
   - id: r3
-    status: in progress
+    status: done
     pr: 5
     label:
       ko: "3차 · 장치 제약과 pragma"
@@ -1131,7 +1131,9 @@ nodes:
     parent: r3
     row: 0
     col: 1
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c4_impl
     label:
       ko: "C4 · Vivado impl 점검"
       en: "C4 · Vivado impl check"
@@ -1143,7 +1145,52 @@ nodes:
     files:
       - results/impl_check.json
       - gates/experiments/r3_c4_impl
+    numbers:
+      - file: results/impl_check.json
+        path: summary/n_pairs
+        format: int
+        label:
+          ko: "csynth 면적이 다른 점 쌍"
+          en: "Point pairs with different csynth area"
+      - file: results/impl_check.json
+        path: summary/kept
+        format: int
+        label:
+          ko: "impl 뒤 부호 유지"
+          en: "Sign kept after impl"
+      - file: results/impl_check.json
+        path: summary/flipped
+        format: int
+        label:
+          ko: "뒤집힘"
+          en: "Flipped"
+      - file: results/impl_check.json
+        path: summary/tie
+        format: int
+        label:
+          ko: "동점"
+          en: "Tie"
+      - file: results/impl_check.json
+        path: summary/share_kept
+        format: f3
+        label:
+          ko: "유지 비율"
+          en: "Share kept"
+      - file: results/impl_check.json
+        path: kernels/tpl_gemv_u32_S/hvr/impl/genome_best
+        format: f3
+        label:
+          ko: "gemv 유전자 최선 HVR (impl 면적)"
+          en: "gemv genome-best HVR (impl area)"
     links:
+      - path: gates/experiments/r3_c4_impl/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"
@@ -1153,7 +1200,9 @@ nodes:
     parent: r3
     row: 0
     col: 2
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c2_seeds
     label:
       ko: "C2 · stencil 다중 시드"
       en: "C2 · Stencil seeds"
@@ -1165,7 +1214,46 @@ nodes:
     files:
       - results/seeds_stencil.json
       - gates/experiments/r3_c2_seeds
+    numbers:
+      - file: results/seeds_stencil.json
+        path: n_evaluations_new
+        format: int
+        label:
+          ko: "새 평가"
+          en: "New evaluations"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-2d/nsga2_minus_random/200/mean
+        format: f3
+        label:
+          ko: "stencil-2d, 200회: NSGA−무작위 평균(5시드)"
+          en: "stencil-2d, 200 evals: NSGA − random, mean of 5 seeds"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-2d/nsga2_minus_random/200/seeds_with_seed0_sign
+        format: int
+        label:
+          ko: "stencil-2d, 200회: 시드 20260930과 부호가 같은 시드(5개 중)"
+          en: "stencil-2d, 200 evals: seeds with seed 20260930's sign (of 5)"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-3d/nsga2_minus_random/200/mean
+        format: f3
+        label:
+          ko: "stencil-3d, 200회: NSGA−무작위 평균(5시드)"
+          en: "stencil-3d, 200 evals: NSGA − random, mean of 5 seeds"
+      - file: results/seeds_stencil.json
+        path: kernels/hlsyn-stencil-3d/nsga2_minus_random/200/seeds_with_seed0_sign
+        format: int
+        label:
+          ko: "stencil-3d, 200회: 시드 20260930과 부호가 같은 시드(5개 중)"
+          en: "stencil-3d, 200 evals: seeds with seed 20260930's sign (of 5)"
     links:
+      - path: gates/experiments/r3_c2_seeds/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"
@@ -1175,7 +1263,9 @@ nodes:
     parent: r3
     row: 0
     col: 3
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_c1_genome
     label:
       ko: "C1 · 유전자 범위 탐침"
       en: "C1 · Genome probe"
@@ -1187,7 +1277,40 @@ nodes:
     files:
       - results/genome_probe.json
       - gates/experiments/r3_c1_genome
+    numbers:
+      - file: results/genome_probe.json
+        path: n_explained
+        format: int
+        label:
+          ko: "explained 커널(4개 중)"
+          en: "Kernels explained (of 4)"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=O2-expanded]/lut"
+        format: int
+        label:
+          ko: "gemv O2-expanded LUT"
+          en: "gemv O2-expanded LUT"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=S33]/lut"
+        format: int
+        label:
+          ko: "gemv S33 LUT"
+          en: "gemv S33 LUT"
+      - file: results/genome_probe.json
+        path: "kernels/tpl_gemv_u32_S/sets/[set_id=S33+-loop-vectorize]/lut"
+        format: int
+        label:
+          ko: "gemv S33+-loop-vectorize LUT"
+          en: "gemv S33+-loop-vectorize LUT"
     links:
+      - path: gates/experiments/r3_c1_genome/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"
@@ -1197,7 +1320,9 @@ nodes:
     parent: r3
     row: 0
     col: 4
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_n2_perm
     label:
       ko: "N2 · 순서 순열 대조"
       en: "N2 · Order permutations"
@@ -1209,7 +1334,40 @@ nodes:
     files:
       - results/perm_control.json
       - gates/experiments/r3_n2_perm
+    numbers:
+      - file: results/perm_control.json
+        path: summary/n_sets
+        format: int
+        label:
+          ko: "Gate 2 전면 집합"
+          en: "Gate 2 front sets"
+      - file: results/perm_control.json
+        path: summary/n_sets_changed
+        format: int
+        label:
+          ko: "순서를 섞으면 결과가 바뀐 집합"
+          en: "Sets whose result changes under a shuffle"
+      - file: results/perm_control.json
+        path: summary/share_permutations_changed
+        format: f3
+        label:
+          ko: "바뀐 순열 측정 비율"
+          en: "Share of permutation runs that changed"
+      - file: results/perm_control.json
+        path: summary/hvr_diff_family_mean
+        format: f4
+        label:
+          ko: "HVR 차이(계열 평균)"
+          en: "HVR change (family mean)"
     links:
+      - path: gates/experiments/r3_n2_perm/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"
@@ -1219,7 +1377,9 @@ nodes:
     parent: r3
     row: 0
     col: 5
-    status: planned
+    status: done
+    pr: 9
+    dir: gates/experiments/r3_pragma_pilot
     label:
       ko: "pragma 파일럿"
       en: "Pragma pilot"
@@ -1233,7 +1393,52 @@ nodes:
       - results/pragma_pilot.json
       - results/pragma_placement.json
       - gates/experiments/r3_pragma_pilot
+    numbers:
+      - file: results/pragma_pilot.json
+        path: n_runs
+        format: int
+        label:
+          ko: "파일럿 실행"
+          en: "Pilot runs"
+      - file: results/pragma_pilot.json
+        path: statuses/ok
+        format: int
+        label:
+          ko: "ok"
+          en: "ok"
+      - file: results/pragma_pilot.json
+        path: statuses/timeout
+        format: int
+        label:
+          ko: "timeout (3,600초)"
+          en: "Timeout (3,600 s)"
+      - file: results/pragma_pilot.json
+        path: statuses/memory
+        format: int
+        label:
+          ko: "메모리 상한 (9.3 GB, 24 GB)"
+          en: "Memory limit (9.3 GB, 24 GB)"
+      - file: results/pragma_pilot.json
+        path: estimate/full/wall_h_24w
+        format: f2
+        label:
+          ko: "전체 측정 예상 벽시계 (h, 24 worker)"
+          en: "Full measurement, estimated wall clock (h, 24 workers)"
+      - file: results/pragma_pilot.json
+        path: estimate/full/disk_gb
+        format: f2
+        label:
+          ko: "전체 측정 예상 디스크 (GB)"
+          en: "Full measurement, estimated disk (GB)"
     links:
+      - path: gates/experiments/r3_pragma_pilot/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
       - path: results/round3.seed.yaml
         label:
           ko: "Seed"

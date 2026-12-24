@@ -1,0 +1,13 @@
+{
+  "top": "gemm",
+  "sources": [
+    "gemm-ncubed_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "prod"
+  ]
+}

@@ -25,7 +25,8 @@ PHASEORDER_DATA = Path(os.environ.get("PHASEORDER_DATA", "/root/vitis/logs/phase
 RUNS_LOG_DIR = Path(os.environ.get("PHASEORDER_RUNS", str(PHASEORDER_DATA / "runs")))
 # kernel sources: one directory per kernel with a kernel.json (top, sources, testbench)
 BENCH_SRC_DIRS = ([Path(os.environ["VG_BENCH_SRC"])] if os.environ.get("VG_BENCH_SRC")
-                  else [PHASEORDER_ROOT / "benchmarks", PHASEORDER_ROOT / "benchmarks_hlsyn"])
+                  else [PHASEORDER_ROOT / "benchmarks", PHASEORDER_ROOT / "benchmarks_hlsyn",
+                        PHASEORDER_ROOT / "benchmarks_pragma"])     # round3 L1/L2 variants (<kernel>@L1, @L2)
 XILINX_ROOT = Path(os.environ.get("XILINX_ROOT", "/root/Xilinx"))
 # Vitis-bundled LLVM 7 opt (checked by probe/probe.sh). It only starts with TOOL_ENV, see below.
 VITIS_OPT = os.environ.get("VITIS_OPT", str(XILINX_ROOT / "Vitis/2024.2/lnx64/tools/clang-3.9-csynth/bin/opt"))
