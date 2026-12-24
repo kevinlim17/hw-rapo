@@ -84,6 +84,11 @@ def remaining(d):
     est = d["estimate"]
     tmo = {lv: sum(1 for r in d["runs"] if r["level"] == lv and r["status"] == "timeout") for lv in LEVELS}
     nlv = {lv: sum(1 for r in d["runs"] if r["level"] == lv) for lv in LEVELS}
+    part = [k for k in est["per_suite_level"] if k != "hlsyn|L2"]          # reduced set A: all but HLSyn L2
+    work = max(c["max_work_mb"] or 0 for c in d["cost"] if f"{c['suite']}|{c['level']}" in part)
+    ra = dict(n=sum(est["per_suite_level"][k]["n_runs"] for k in part), cpu=sum(est["per_suite_level"][k]["cpu_h"] for k in part),
+              kept=sum(est["per_suite_level"][k]["kept_gb"] for k in part), work=work)
+    ra["w"] = max(1, min(24, int((FREE_GB - FLOOR_GB - ra["kept"]) * 1024 // work)))
     rows = []
     for lv in LEVELS:
         for suite in ("template", "hlsyn"):
@@ -109,7 +114,12 @@ HLSyn 32커널 × 130조건, level L−1/L1/L2)의 예상은 아래와 같다. �
   전체 집합의 남는 파일 {f['kept_gb']:.2f} GB보다 작다. 작업 디스크만 보면 동시 실행
   {int((FREE_GB - FLOOR_GB) * 1024 // est['max_work_mb'])}개(최대 작업 디스크 {est['max_work_mb']:.0f} MB 기준)까지 들어간다.
 
-전체 집합을 잴지, 어떤 축소 집합을 잴지는 정하지 않았다."""
+결정(2026-12-24): 축소 집합 A를 잰다. HLSyn L2를 빼고 L−1·L1은 두 묶음 모두, L2는 템플릿만 잰다. 이 Seed 밖의 별도 작업이다.
+
+{table(["축소 집합 A", "실행", "CPU 시간(h)", "남는 디스크(GB)", "최대 작업 디스크(MB)", "디스크로 본 동시 실행", "예상 벽시계(h)"],
+       [["HLSyn L2 제외", ra["n"], f"{ra['cpu']:.1f}", f"{ra['kept']:.2f}", f"{ra['work']:.0f}", ra["w"], f"{ra['cpu'] / ra['w']:.1f}"]])}
+
+동시 실행 = ({FREE_GB:g} − {FLOOR_GB:g} − 남는 디스크) GB / 최대 작업 디스크(24 이하), 예상 벽시계 = CPU 시간 / 동시 실행."""
 
 
 def main():

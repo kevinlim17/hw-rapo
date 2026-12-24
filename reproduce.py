@@ -159,6 +159,9 @@ def round3():
                                                         pp["statuses"]["memory"]), (1827, 1654, 149, 8))
     check("pragma pilot: full-set estimate, wall clock h on 24 workers / disk GB",
           (round(pp["estimate"]["full"]["wall_h_24w"], 1), round(pp["estimate"]["full"]["disk_gb"], 1)), (91.3, 21.9))
+    est = pp["estimate"]["per_suite_level"]
+    check("pragma pilot: runs of the reduced set without HLSyn L2", sum(v["n_runs"] for k, v in est.items() if k != "hlsyn|L2"),
+          14848)
     load("pragma_placement.json")
     for d in ("r3_c3_feasible", "r3_c4_impl", "r3_c2_seeds", "r3_c1_genome", "r3_n2_perm", "r3_pragma_pilot"):
         env = {**os.environ, "PHASEORDER_ROOT": os.environ.get("PHASEORDER_ROOT", str(PO))}   # this checkout's variants

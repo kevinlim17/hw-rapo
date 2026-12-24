@@ -19,7 +19,7 @@ Does the order and choice of LLVM passes change the hardware that Vitis HLS prod
 | Q6 · round 3 | Does the NSGA-II vs random result depend on the seed? | Under device capacity, HLSyn HVR at 200 evaluations is 0.989 vs 0.975. Over 5 seeds, the first seed's sign of NSGA-II − random recurs in 2 of 5 seeds on stencil-2d and 5 of 5 on stencil-3d | 2 kernels × 5 seeds × 200 evaluations; exploratory |
 | Q6 · round 3 | Can passes outside the genome explain the -O2 gap on the templates? | Yes for all 4 kernels: the expanded -O2 pass list reaches each -O2 point | 4 kernels, 22 sets each; exploratory |
 
-Repeated runs on one machine gave identical numbers (120 runs, no noise). Round 3 checked Vivado implementation, search seeds and a pragma pilot (rows marked round 3); the full pragma measurement is still open. See [Status](#status).
+Repeated runs on one machine gave identical numbers (120 runs, no noise). Round 3 checked Vivado implementation, search seeds and a pragma pilot (rows marked round 3); a reduced pragma measurement comes next. See [Status](#status).
 
 ## 1. Reproduce
 
@@ -207,7 +207,8 @@ plan is [round3.seed.yaml](results/round3.seed.yaml) and every table is in [ROUN
 - **C1, genome probe:** the expanded -O2 pass list reaches the -O2 point on all 4 template kernels where the genome fell short.
 - **N2, order:** shuffling the order changes the result of 17 of 42 Gate 2 front sets.
 - **Pragma pilot:** 21 kernels at three pragma levels, 1,827 runs. The full measurement (19,008 runs) would take about 91 h on
-  24 workers and 21.9 GB of disk; whether to run it, or a reduced set, is not decided.
+  24 workers and 21.9 GB of disk. The next step is a reduced set without HLSyn L2 (14,848 runs, about 37 h within the current
+  disk), as separate work.
 
 ## 3. Environment
 
@@ -313,7 +314,7 @@ The exact rules are in [transfer.seed.yaml](results/transfer.seed.yaml) (Korean)
 | 5 | Transfer report; all 8 acceptance criteria of `transfer.seed.yaml` | done (2026-12-18) |
 | 6 | NSGA-II Gates 1–4: cache ranking, per-kernel search, warm start, five objectives | done (2026-12-21, Q6) |
 | 7 | Vitis in a separate worker container | done (2026-12-21), [container/README.md](container/README.md) (Korean) |
-| Round 3 | Rescoring under device capacity (C3), then a Vivado implementation check (C4), stencil seeds (C2), a genome probe (C1), order permutations (N2) and a pragma pilot | done: C3 (2026-12-22); C4, C2, C1, N2 (2026-12-23); pragma pilot (2026-12-24). Full or reduced pragma measurement not decided |
+| Round 3 | Rescoring under device capacity (C3), then a Vivado implementation check (C4), stencil seeds (C2), a genome probe (C1), order permutations (N2) and a pragma pilot | done: C3 (2026-12-22); C4, C2, C1, N2 (2026-12-23); pragma pilot (2026-12-24). Next: a reduced pragma measurement without HLSyn L2 (14,848 runs), as separate work |
 
 Every experiment with its status, numbers and links is on the [status page](docs/status.html) (open the file in a browser; GitHub shows its source). The round 3 plan is [results/round3.seed.yaml](results/round3.seed.yaml).
 
