@@ -12,8 +12,14 @@ Does the order and choice of LLVM passes change the hardware that Vitis HLS prod
 | Q4 | Does one pass list fit every kernel? | No, not for latency | 32 kernels, 130 conditions |
 | Q5 | Do kernel features pick a useful pass cache for an unseen kernel? | Not clearly. The feature cache beat the mean of shuffled features in all three settings, but within HLSyn some shuffled runs scored higher, the template gain comes from one kernel, and from templates to HLSyn random picks scored higher at b = 2, 4 | HLSyn, templates, templates → HLSyn; exploratory |
 | Q6 | Does a per-kernel search beat a transferred cache? | On HLSyn yes, on the templates no. Whether NSGA-II beats random sets of the same budget depends on one kernel | 24 kernels, 200 evaluations each, one seed; exploratory |
+| Q2 · round 3 | Does a csynth area difference survive Vivado implementation? | Mostly: of 26 point pairs with different csynth area, 21 keep the sign, 4 flip and 1 ties; both implementation runs of every point were identical | 27 points, 9 kernels; exploratory |
+| Q3 · round 3 | Does shuffling the order of a Gate 2 front set change its result? | In 17 of 42 sets (HLSyn 13 of 24, templates 4 of 18) | 5 shuffles per set, 210 runs; exploratory |
+| Q3 · round 3 | Do pass effects remain once loops carry pragmas? | Fewer kernels gain: some condition beats the baseline latency in 18 of 19 kernels at L−1 (no automatic pipelining), 7 of 19 at L1 (PIPELINE) and 6 of 17 at L2 (PIPELINE + ARRAY_PARTITION) | pilot, 21 kernels × 3 levels × 29 conditions; exploratory |
+| Q5 · round 3 | Do the Q5 scores hold when points must fit the device? | Lower: within HLSyn, baseline 0.721 → 0.686 and HW features (nearest, b = 1) 0.824 → 0.804; `hlsyn-aes` and `hlsyn-md` have no fitting point | rescoring only; exploratory |
+| Q6 · round 3 | Does the NSGA-II vs random result depend on the seed? | Under device capacity, HLSyn HVR at 200 evaluations is 0.989 vs 0.975. Over 5 seeds, the first seed's sign of NSGA-II − random recurs in 2 of 5 seeds on stencil-2d and 5 of 5 on stencil-3d | 2 kernels × 5 seeds × 200 evaluations; exploratory |
+| Q6 · round 3 | Can passes outside the genome explain the -O2 gap on the templates? | Yes for all 4 kernels: the expanded -O2 pass list reaches each -O2 point | 4 kernels, 22 sets each; exploratory |
 
-Repeated runs on one machine gave identical numbers (120 runs, no noise). Still open: whether csynth area differences survive Vivado implementation, how much the searches vary between seeds, and pragma-optimised designs. See [Status](#status).
+Repeated runs on one machine gave identical numbers (120 runs, no noise). Round 3 checked Vivado implementation, search seeds and a pragma pilot (rows marked round 3); the full pragma measurement is still open. See [Status](#status).
 
 ## 1. Reproduce
 
@@ -189,6 +195,20 @@ This analysis is **exploratory**: it was designed after the HLSyn measurements h
 
 One seed was used, and both the gates and their target kernels were chosen after the transfer results had been seen. Details are in [NSGA2_REPORT.md](results/NSGA2_REPORT.md) (Korean); the design is in [nsga2.seed.yaml](results/nsga2.seed.yaml).
 
+### Round 3. Device capacity, implementation, seeds, genome, order and pragmas (exploratory)
+
+Round 3 rechecked the answers above in six exploratory experiments. It reports numbers only, with no pass/fail threshold; the
+plan is [round3.seed.yaml](results/round3.seed.yaml) and every table is in [ROUND3_REPORT.md](results/ROUND3_REPORT.md).
+
+- **C3, device capacity:** a point counts only if every resource fits the Artix-7 part. Scores drop a little (within HLSyn,
+  HW features at b = 1: 0.824 → 0.804); `hlsyn-aes` and `hlsyn-md` have no fitting point and leave the tables.
+- **C4, Vivado implementation:** 21 of 26 csynth area differences keep their sign after implementation, 4 flip, 1 ties.
+- **C2, seeds:** on stencil-2d the sign of NSGA-II − random at 200 evaluations recurs in 2 of 5 seeds, on stencil-3d in 5 of 5.
+- **C1, genome probe:** the expanded -O2 pass list reaches the -O2 point on all 4 template kernels where the genome fell short.
+- **N2, order:** shuffling the order changes the result of 17 of 42 Gate 2 front sets.
+- **Pragma pilot:** 21 kernels at three pragma levels, 1,827 runs. The full measurement (19,008 runs) would take about 91 h on
+  24 workers and 21.9 GB of disk; whether to run it, or a reduced set, is not decided.
+
 ## 3. Environment
 
 | Item | Value |
@@ -309,8 +329,9 @@ Every experiment with its status, numbers and links is on the [status page](docs
 | `results/transfer_hlsyn_internal.json` | Q5 features, proposals and scores within HLSyn |
 | `results/transfer_{e3,cross}*.json[l]` | Q5 within the templates and from the templates to HLSyn: scores and new measurements |
 | `results/nsga2_gate{1,2,3,4}*.json[l]` | Q6: scores and measurements of each gate |
+| `results/{c3_feasible,impl_check,seeds_stencil,genome_probe,perm_control,pragma_pilot,pragma_placement}.json` | round 3 results (exploratory); measurements under `gates/experiments/r3_*/results/` |
 | `results/*.seed.yaml` | the specifications each experiment followed (Korean) |
-| `results/*.md` | detailed reports (Korean): [pass order](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [transfer](results/TRANSFER_REPORT.md), [NSGA-II](results/NSGA2_REPORT.md) |
+| `results/*.md` | detailed reports (Korean): [pass order](results/REPORT.md), [HLSyn](results/HLSYN_REPORT.md), [transfer](results/TRANSFER_REPORT.md), [NSGA-II](results/NSGA2_REPORT.md), [round 3](results/ROUND3_REPORT.md) |
 
 Not included: the Vitis installation, the measurement cache and run logs, and the upstream benchmark repositories.
 

@@ -101,11 +101,20 @@ def sections(text):
     out, cur = {}, None
     for ln in text.splitlines():
         if ln.startswith("## "):
-            cur = ln[3:].strip()
+            cur = ln[3:].strip().split(":")[0].strip()     # "## C3: <subtitle>" is the C3 section
             out[cur] = []
         elif cur:
             out[cur].append(ln)
     return {k: "\n".join(v) for k, v in out.items()}
+
+
+def base_ref():
+    """main as this branch started from it: the merge base with origin/main (a local main may lag behind)."""
+    for ref in ("origin/main", "main"):
+        p = subprocess.run(["git", "merge-base", "HEAD", ref], cwd=REPO, capture_output=True, text=True)
+        if p.returncode == 0:
+            return p.stdout.strip()
+    return "main"
 
 
 def has_table(body):
@@ -129,7 +138,7 @@ def ac10():
          "## 남은 결정: full-set wall time and disk")
     for name, mark in (("README.md", "round 3"), ("README.ko.md", "3차")):
         cur = (REPO / name).read_text().splitlines()
-        p = subprocess.run(["git", "show", f"main:{name}"], cwd=REPO, capture_output=True, text=True)
+        p = subprocess.run(["git", "show", f"{base_ref()}:{name}"], cwd=REPO, capture_output=True, text=True)
         old = [x for x in p.stdout.splitlines() if re.match(r"\| Q\d+ \|", x)]
         rows = [x for x in cur if re.match(r"\| Q\d+", x)]
         line("AC10", p.returncode == 0 and all(x in cur for x in old), f"{name}: main's Q rows unchanged")

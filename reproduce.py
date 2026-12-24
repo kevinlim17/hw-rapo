@@ -130,6 +130,12 @@ def round3():
     check("C3: room kernels with no fitting point", c3["excluded"], ["hlsyn-aes"])
     check("C3: Gate 2 HLSyn HVR at 200 evals under device capacity, NSGA-II / random",
           (round(g2["nsga2"]["hlsyn"]["mean"], 3), round(g2["random"]["hlsyn"]["mean"], 3)), (0.989, 0.975))
+    hi = c3["experiments"]["hlsyn_internal"]["variants"]
+    q5 = lambda v, m, r: next(x["overall_room"]["mean"] for x in hi[v]["summary"]
+                              if x["method"] == m and x["rank"] == r and x["metric"] == "hvr" and x["b"] == 1)
+    check("C3: HLSyn internal HVR at b = 1, baseline / HW nearest, unconstrained -> device capacity",
+          tuple(round(q5(v, m, r), 3) for m, r in (("baseline", None), ("cache_hw", "nearest"))
+                for v in ("unconstrained", "constrained")), (0.721, 0.686, 0.824, 0.804))
     c4 = load("impl_check.json")["summary"]
     check("C4: csynth-different point pairs, sign kept / flipped / tie after Vivado impl",
           (c4["n_pairs"], c4["kept"], c4["flipped"], c4["tie"]), (26, 21, 4, 1))
@@ -142,7 +148,13 @@ def round3():
     n2 = load("perm_control.json")["summary"]
     check("N2: Gate 2 front sets whose result changes when the order is shuffled", (n2["n_sets_changed"], n2["n_sets"]),
           (17, 42))
+    check("N2: changed sets, HLSyn / templates", (n2["hlsyn"]["n_sets_changed"], n2["hlsyn"]["n_sets"],
+                                                 n2["template"]["n_sets_changed"], n2["template"]["n_sets"]), (13, 24, 4, 18))
     pp = load("pragma_pilot.json")
+    gain = {lv: [v for v in pp["per_kernel_level"].values() if v["level"] == lv and v["counted"]] for lv in ("L-1", "L1", "L2")}
+    check("pragma pilot: counted kernels where some condition beats the baseline latency, L-1 / L1 / L2",
+          tuple((sum(1 for v in g if (v["best_latency_ratio"] or 1) < 1), len(g)) for g in gain.values()),
+          ((18, 19), (7, 19), (6, 17)))
     check("pragma pilot: runs, ok / timeout / memory", (pp["n_runs"], pp["statuses"]["ok"], pp["statuses"]["timeout"],
                                                         pp["statuses"]["memory"]), (1827, 1654, 149, 8))
     check("pragma pilot: full-set estimate, wall clock h on 24 workers / disk GB",
