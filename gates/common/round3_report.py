@@ -13,7 +13,7 @@ HEAD = """# Round 3 보고서
 따르고, HVR 정의는 `transfer.seed.yaml`(v1.4.0)과 같다. 이 문서는 비교 수치만 보고하고 합격 여부를 판정하지 않는다.
 모든 분석은 기존 결과를 본 뒤에 설계했으므로 탐색적이다. csynth만 잰 커널의 latency는 실측이 아니라 최악 추정치이다.
 """
-ORDER = ("c3", "c4", "c2", "c1", "n2", "pragma_pilot", "remaining")
+ORDER = ("c3", "c4", "c2", "c1", "n2", "pragma_pilot", "remaining", "pragma_sweep")   # pragma_sweep: pragma_sweep.seed.yaml
 
 
 def begin(name):

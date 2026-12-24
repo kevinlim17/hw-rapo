@@ -98,5 +98,39 @@ class MemoryRule(unittest.TestCase):
         self.assertEqual(rows[j["id"]]["limits_gb"], [9.3])
 
 
+_sc = importlib.util.spec_from_file_location("r3_pragma_sweep_score", ROOT / "experiments" / "r3_pragma_sweep" / "score.py")
+SC = importlib.util.module_from_spec(_sc)
+_sc.loader.exec_module(SC)
+
+
+def pt(lat, lut=100):
+    return dict(lut=lut, ff=100, dsp=0, bram=0, latency=lat)
+
+
+class H2Numbers(unittest.TestCase):
+    def test_spearman_with_ties(self):
+        self.assertAlmostEqual(SC.spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1.0)
+        self.assertAlmostEqual(SC.spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1.0)
+        self.assertAlmostEqual(SC.spearman([1, 1, 2, 3], [1, 1, 2, 3]), 1.0)
+        self.assertIsNone(SC.spearman([1, 1, 1], [1, 2, 3]))
+
+    def test_kernel_stats(self):
+        pts = {"BASE": pt(100), "O1": pt(80, 90), "O2": pt(80, 90), "R01": pt(120), "R02": pt(60), "O3": "timeout"}
+        l0 = {"BASE": pt(10), "O1": pt(9), "O2": pt(8), "R01": pt(12), "R02": pt(5), "O3": pt(7)}
+        h = SC.h2_kernel("template", pts, l0)
+        self.assertEqual((h["n_ok"], h["distinct"], h["failures"]), (5, 4, {"timeout": 1}))
+        self.assertAlmostEqual(h["order_range"], 2.0)
+        self.assertAlmostEqual(h["best_latency_gain"], 40.0)
+        self.assertAlmostEqual(h["best_area_gain"], 100 * (1 - (90 / 63400 + 100 / 126800) / (100 / 63400 + 100 / 126800)))
+        self.assertTrue(h["any_lower_latency"])
+        self.assertEqual(h["n_common"], 5)
+        self.assertGreater(h["spearman_l0"], 0.8)
+
+    def test_no_baseline(self):
+        h = SC.h2_kernel("hlsyn", {"baseline": "csynth_fail", "solo|-gvn": pt(5)}, None)
+        self.assertFalse(h["baseline_ok"])
+        self.assertIsNone(h["best_latency_gain"])
+
+
 if __name__ == "__main__":
     unittest.main()
