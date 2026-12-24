@@ -1,0 +1,117 @@
+goal: 'round3 Seed(results/round3.seed.yaml v1.1.0)의 pragma 파일럿 뒤 사용자가 고른 축소 집합 A(2026-12-24)를 잰다. 템플릿 32커널
+  × 68조건 × level L−1/L1/L2와 HLSyn 32커널 × 130조건 × level L−1/L1(HLSyn L2 제외), 모두 14,848 실행이다. 그 측정으로 (1) level별
+  패스 효과의 견고성(H2: 서로 다른 결과 수, 순서가 만드는 범위, baseline 대비 최선 개선, L0와의 조건 순위 상관)과 (2) 특징 기반 캐시
+  전이(Q5)를 L0과 같은 계산으로 다시 낸다. 판정 없이 수치만, 탐색적으로 보고하고 기존 결과와 캐시는 바이트 단위로 보존한다.'
+task_type: code
+brownfield_context:
+  project_type: brownfield
+  context_references:
+  - path: 'results/round3.seed.yaml'
+    role: reference
+    summary: '부모 Seed(v1.1.0). 측정 환경, 재개 규칙(제약 5), 잘린 JSONL 규칙(제약 6), 공통 검산 규칙(제약 7), pragma level 규칙, 캐시
+      식별, 측정 방식, pragma 적용 기록을 이 Seed가 그대로 물려받는다'
+  - path: 'gates/experiments/r3_pragma_pilot'
+    role: primary
+    summary: '파일럿 드라이버(run.py: 변형, job_of, application, DiskSampler 기록, record-memory), 검산기, 보고 생성기와
+      results/results.jsonl, results/memory.jsonl. 축소 측정은 이 코드를 가져다 쓴다'
+  - path: 'results/pragma_pilot.json'
+    role: reference
+    summary: '파일럿 결과와 비용 표. 축소 집합 A의 예상치(14,848 실행, 260.7 CPU 시간, 남는 디스크 1.94 GB, 최대 작업 디스크 238 MB)'
+  - path: 'results/hlsyn_sweep_results.json, results/transfer_e3_measurements.jsonl, results/transfer_hlsyn_internal.json, results/transfer_e3.json'
+    role: reference
+    summary: 'L0 측정(HLSyn 커널당 130조건, 템플릿 커널당 1단계 68조건)과 Q5 전이 결과. 조건 어휘와 L0 비교 열의 출처'
+  existing_patterns: []
+  existing_dependencies: []
+constraints:
+- '부모 Seed의 제약 1~5, 7과 pragma level, 캐시 식별, 측정 방식, pragma 적용 규칙을 그대로 따른다: Vitis HLS 2024.2,
+  xc7a100tcsg324-1, 10 ns, 조건당 3,600초, VITIS_EXEC=queue와 container/vitis_exec.py(gates에서는 config.run_tool)로만
+  실행, tool_identity.json과 worker.json은 바꾸지 않음, 디스크 여유 3 GB 미만이면 새 실행을 시작하지 않음, 재개와 잘린 JSONL 규칙,
+  c3_sha256 검사.'
+- '작업은 worktree /root/vitis-worktrees/round3-pragma-sweep, 브랜치 round3-pragma-sweep(round3-exps에서 분기)에서 한다.
+  logs는 /root/vitis/logs/worktrees/round3-pragma-sweep으로 연결하고 phaseorder 캐시는 PHASEORDER_DATA=/root/vitis/logs/phaseorder를
+  읽고 더한다(기존 항목은 바꾸지 않는다). 커밋 메시지에 Co-Authored-By 줄을 넣지 않고, push 때마다 사용자에게 묻는다.'
+- '실행 집합(축소 집합 A): 커널은 템플릿 32개(gates/common/hls_kernels.py)와 HLSyn 32개(gates/common/transfer.py HLSYN_FAMILY,
+  hlsyn-symm 없음). 조건은 L0 어휘 전체: 템플릿은 results/transfer_e3_measurements.jsonl 1단계의 68개(BASE, O1~O3,
+  R01~R64), HLSyn은 results/hlsyn_sweep_results.json의 130개(baseline, nohook, O2-expanded, 단독 11, 섞은 순서 6, 순서쌍
+  110). level은 템플릿 L−1/L1/L2, HLSyn L−1/L1. 실행 수 = 32 × 68 × 3 + 32 × 130 × 2 = 14,848. nohook은 phaseorder의
+  --no-hook(사용자 opt 훅 없이 Vitis 기본 흐름)으로 재고 작업 id의 variant에 nohook을 더한다. 이 집합 밖의 pragma level 실행(HLSyn L2)은
+  새로 내지 않는다.'
+- '파일럿 재사용: 집합 안의 파일럿 실행(1,450개 = 21커널 × L−1/L1 × 29 + 템플릿 8커널 × L2 × 29)은 작업 id가 같다. 파일럿 results.jsonl의
+  최종 기록(ok, cosim_mismatch, timeout, csynth_fail, opt_fail, crash 등)과 파일럿 memory.jsonl의 기록은 그대로 최종 결과로 가져와
+  다시 내지 않고, 결과에 출처(pilot)를 적는다. 파일럿의 파일은 바꾸지 않는다.'
+- 'memory 끝맺음: worker.json(vm_limit_gb 9.3)은 바꾸지 않는다. memory 상태로 끝난 실행은 재개 규칙대로 다시 낸다. 같은 실행이
+  9.3 GB에서 두 번 memory로 끝나면 그 시도 기록(worker.log의 상한과 최대 메모리)을 실험 디렉터리의 results/memory.jsonl에 적고
+  memory로 보고하며 다시 내지 않는다(파일럿에서 24 GB도 같은 결과였음).'
+- 'worker 배분과 디스크: 동시에 도는 작업 수는 logs/r3_workers.json(커밋하지 않음)으로 정하며, 시작은 10이고 디스크 여유와 실행 중
+  작업 디렉터리 크기를 보고 바꾼다. worker가 disk로 거절하면 드라이버는 새 작업을 내지 않고 0이 아닌 코드로 끝나며, 여유가
+  돌아온 뒤 다시 실행하면 이어서 돈다.'
+- '보고 규칙: 비교 수치만 내고 합격선이나 판정을 쓰지 않으며, 모든 분석은 탐색적으로 표시한다. 결과는 results/pragma_sweep.json과
+  results/pragma_sweep_measurements.jsonl(실행마다 한 줄, 실패 포함)이고 보고는 results/ROUND3_REPORT.md에 ## pragma 축소 측정 절로
+  더한다. 기존 절과 기존 결과 파일은 바꾸지 않는다.'
+- 'H2 수치(묶음 × level, L0 열 포함): 커널마다 (a) ok 조건 수와 실패 종류별 건수, (b) 서로 다른 결과 수(LUT, FF, DSP, BRAM,
+  latency가 모두 같으면 같은 결과), (c) 순서가 만드는 latency 범위(최대/최소. HLSyn은 O2-expanded와 섞은 순서 6개, 템플릿은 R01~R64),
+  (d) baseline(HLSyn baseline, 템플릿 BASE) 대비 최선 latency 개선과 최선 면적 개선(%), (e) baseline보다 latency가 낮은 조건이
+  하나라도 있는 커널 수, (f) 같은 커널의 L0과 그 level에서 조건별 latency/baseline 비의 Spearman 순위 상관(두 level 모두 ok인 조건만,
+  5개 미만이면 값 없음). 묶음 × level마다 커널 중앙값과 분포를 낸다. 측정 방식은 커널의 L0 방식이고, level의 baseline이 ok가 아니면
+  그 커널은 (d)~(f)에서 빠지며 그 수와 이름을 적는다.'
+- 'Q5 수치(같은 계산, 다른 측정): HLSyn 안의 전이는 gates/experiments/t1_hlsyn_internal의 특징, 제안, 점수 계산을 그대로 쓰고
+  측정만 level의 것으로 바꾼다. 템플릿 전이는 gates/experiments/t2_e3의 계산을 쓰되 제안과 분모를 1단계 68조건으로 한정한다(level에는
+  2단계 순열 측정이 없다). 특징은 L0 특징을 그대로 쓴다. L0 열은 같은 코드로 L0 측정에서 다시 계산하며, HLSyn 안의 L0 열은
+  results/transfer_hlsyn_internal.json의 값과 소수 셋째 자리까지 같아야 한다. 부모 Seed C3의 장치 제약(자원별 사용률 ≤ 1)과 공통 검산
+  규칙 (e)를 같이 적용해 제약 본 표와 제약 없는 보조 표를 낸다.'
+- 'pragma × 패스 공동 탐색은 범위 밖이다. HLSyn L2와 전체 집합의 나머지는 이 Seed 범위 밖이다.'
+acceptance_criteria:
+- description: '측정이 끝났다: gates/experiments/r3_pragma_sweep/results/results.jsonl과 memory.jsonl을 합치면 축소 집합 A의 14,848
+    실행이 빠짐없이 한 번씩 있고(파일럿에서 가져온 최종 기록 포함, 그 출처가 적힘), 결과에 env_fail, worker_lost, disk 상태가 없으며, memory
+    실행은 모두 9.3 GB에서 두 번 이상 memory로 끝난 기록이 있다. 실행마다 상태, 자원, latency와 출처, 대상 루프의 pragma 적용과 달성
+    II, 합성 시간, 남는 디스크가 있다.'
+  semantic_ac_key: ac_sweep_measured
+- description: '결과 파일이 있다: results/pragma_sweep_measurements.jsonl과 results/pragma_sweep.json(c3_sha256, 실행 수와 상태별
+    건수, 묶음 × level별 비용(합성 시간 중앙값, 남는 디스크, 최대 작업 디스크)과 파일럿 예상치와의 비교, pragma 적용 비율, H2 수치, Q5 수치)이
+    있고 gates/experiments/r3_pragma_sweep/verify.py가 합성 없이 600초 안에 종료 코드 0으로 끝난다. verify.py는 실행 집합, 파일럿 재사용
+    id, memory 기록, c3_sha256, 파싱되지 않는 줄이 없음, H2 수치를 측정 JSONL에서 다시 계산한 값, Q5 L0 열과 기존 결과의 일치를 검사한다.'
+  semantic_ac_key: ac_sweep_results
+- description: '기존 결과와 캐시가 그대로다: results/round3_prework.md5, results/transfer_prework.md5와 캐시 md5 두 개
+    (round3_prework_cache.md5, transfer 캐시 md5) 검사가 출력 없이 통과하고, 파일럿과 round3 결과 파일(c3_, impl_, seeds_, genome_,
+    perm_, pragma_pilot, pragma_placement)이 분기 시점(de2af49)과 바이트 단위로 같다.'
+  semantic_ac_key: ac_sweep_preserved
+- description: '보고와 검사가 끝났다: ROUND3_REPORT.md에 ## pragma 축소 측정 절이 ''탐색적'' 표시와 함께 H2 표와 Q5 표(L0 열 포함)를
+    가지며, docs/status/nodes.yaml에 이 측정의 노드가 있고 build.py로 만든 상태 페이지가 커밋되어 있고, gates 단위 테스트, python3
+    reproduce.py(새로 인용한 수치 대조 포함), python3 docs/status/check.py, r3_acceptance/check.py가 통과하며, 드라이버를 다시 실행하면 새
+    queue 작업이 0개이고 tmp와 direct/proj에 이 실험의 잔여물이 없다.'
+  semantic_ac_key: ac_sweep_reported
+ontology_schema:
+  name: PragmaSweep
+  description: '축소 측정의 대상, 조건, 측정, 수치. 부모 Seed의 Round3Experiments를 그대로 쓰고 범위만 넓힌다'
+  fields:
+  - name: Run
+    field_type: object
+    description: '커널, level(L−1/L1/L2), 조건(L0 어휘), 작업 id, 출처(새 측정/파일럿 재사용), 상태, 자원, latency, pragma 적용, 합성 시간, 디스크'
+    required: true
+  - name: H2Stat
+    field_type: object
+    description: '묶음 × level × 커널의 서로 다른 결과 수, 순서 범위, 최선 개선, L0 순위 상관'
+    required: true
+  - name: Q5Score
+    field_type: object
+    description: '묶음 × level × 방법 × 예산의 계열 평균 HVR(제약 본 표와 보조 표)'
+    required: true
+evaluation_principles:
+- name: settled_requirements
+  description: Evaluate only the session-settled requirements.
+  weight: 1.0
+exit_conditions:
+- name: pragma_sweep_done
+  description: 축소 측정 Seed의 종료 상태
+  criteria: '모든 완료 조건이 PASS다. HLSyn L2나 축소 집합 밖의 측정은 다음 Seed에서 사용자가 정한다.'
+metadata:
+  seed_id: seed_pragma_sweep_a
+  version: 1.0.0
+  created_at: '2026-12-25'
+  ambiguity_score: 0.2
+  interview_id: "session-context (사용자 결정 2026-12-24 '축소 A: HLSyn L2 제외', 2026-12-25 '새 worktree와 Seed로 시작')"
+  parent_seed_id: seed_9a2fb50d5a51
+  generation_mode: normal
+  degraded: false
+  unresolved_slots: []
+  recovery_reason: null

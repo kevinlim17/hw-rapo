@@ -245,6 +245,8 @@ class PhaseorderBackend(Backend):
             cmd.append("--no-cosim")
         if jobs[0].get("pipeline_loops") is not None:      # round3 L-1; absent in every earlier job
             cmd += ["--pipeline-loops", str(int(jobs[0]["pipeline_loops"]))]
+        if jobs[0].get("use_hook", True) is False:          # pragma sweep nohook: plain Vitis flow, empty pass list
+            cmd.append("--no-hook")
         return cmd
 
     def _batch(self, jobs, workers, log):
@@ -312,9 +314,10 @@ class PhaseorderBackend(Backend):
             with ThreadPoolExecutor(max_workers=workers) as ex:
                 return list(ex.map(self._eval_one, jobs))
         try:
-            groups = {}                 # one call per (no_cache, cosim, pipeline_loops): options of the whole batch
+            groups = {}                 # one call per (no_cache, cosim, pipeline_loops, use_hook): options of the batch
             for j in jobs:
-                groups.setdefault((bool(j.get("no_cache")), j.get("cosim", True), j.get("pipeline_loops")), []).append(j)
+                groups.setdefault((bool(j.get("no_cache")), j.get("cosim", True), j.get("pipeline_loops"),
+                                   j.get("use_hook", True)), []).append(j)
             done = {r["id"]: r for js in groups.values() for r in self._batch(js, workers, log)}
             return [done[j["id"]] for j in jobs]
         except Exception as e:          # phaseorder missing, timeout, ...
