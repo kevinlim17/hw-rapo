@@ -326,6 +326,8 @@ def main():
                                                                           "transfer_hlsyn_internal.json",
                                                                           "transfer_e3.json", "c3_feasible.json")},
                n_runs=len(rows), statuses=dict(st_), sources=dict(Counter(r["source"] for r in rows)),
+               recorded_twice=sum(n > 1 for n in Counter(r["id"] for r in K.strict_jsonl(HERE / "results" / "results.jsonl")
+                                                         if r.get("status") in K.FINAL).values()),
                statuses_by_level={f"{s}|{lv}": dict(Counter(r["status"] for r in rows if (r["suite"], r["level"]) ==
                                                             (s, lv))) for s, lv in SUITE_LEVELS if lv != "L0"},
                cost=cost(rows, est), application=application(rows), h2=h2(info, L0, LV, excluded),

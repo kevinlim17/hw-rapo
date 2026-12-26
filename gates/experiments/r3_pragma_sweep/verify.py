@@ -106,10 +106,18 @@ def main():
     check(dict(st) == out["statuses"] and len(meas) == out["n_runs"], "statuses in pragma_sweep.json")
 
     # ---- sources: this experiment, the pilot, the memory record
-    mine = {}
+    mine, seen = {}, {}
     for r in lines(HERE / "results" / "results.jsonl"):
         if r.get("status") in K.FINAL:
-            mine[r["id"]] = r
+            seen.setdefault(r["id"], []).append(r)
+            mine[r["id"]] = r                      # last wins, as in r3kit.results_by_id
+    # An id recorded twice (2026-12-26: a driver that ran past L-1 took 36 L1 results from the cache before the L1
+    # driver wrote the same runs): allowed only when the records agree on every measured field and the last one is
+    # the measured (non-cached) record.
+    same = ("status", "latency", "latency_source", "lut", "ff", "dsp", "bram", "area", "opt_ir_hash", "backend_ir_hash")
+    twice = {i: v for i, v in seen.items() if len(v) > 1}
+    check(all(len(v) == 2 and all(v[0].get(f) == v[1].get(f) for f in same) and not v[1].get("cached")
+              for v in twice.values()), f"{len(twice)} ids recorded twice agree, the last one measured")
     mem = {r["id"]: r for r in lines(HERE / "results" / "memory.jsonl")} if (HERE / "results" / "memory.jsonl").exists() else {}
     pres = {}
     for r in lines(PILOT / "results.jsonl"):

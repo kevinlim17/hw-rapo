@@ -40,6 +40,26 @@ def pick(summ, m, rk, b, metric="hvr"):
     return None
 
 
+def fdtd_note(d):
+    """The user's decision (2026-12-25) after the first fdtd-2d L-1 runs all timed out: measure every run as the Seed says."""
+    k = d["h2"].get("hlsyn|L-1", {}).get("kernels", {}).get("hlsyn-fdtd-2d")
+    if not k:
+        return ""
+    f = k["failures"]
+    return (f"`hlsyn-fdtd-2d`의 L−1은 처음 측정이 모두 timeout이었다. 사용자 결정(2026-12-25)으로 규칙을 바꾸지 않고 "
+            f"130회를 모두 쟀으며, 그중 ok {k['n_ok']}회, "
+            + ", ".join(f"{s} {n}회" for s, n in sorted(f.items())) + "이다.")
+
+
+def twice_note(d):
+    """36 ids written twice on 2026-12-26 (see verify.py); the last, measured record is the one used."""
+    n = d.get("recorded_twice", 0)
+    if not n:
+        return ""
+    return (f"결과 파일에서 {n}개 id가 두 번 기록됐다. L−1을 끝낸 주 드라이버가 L1으로 넘어가, L1 드라이버가 아직 쓰지 않은 "
+            "결과를 캐시에서 먼저 기록했기 때문이다. 두 기록은 측정값이 모두 같고, 집계에는 나중의 실측 기록을 쓴다.")
+
+
 def section(d):
     st = d["statuses"]
     src = d["sources"]
@@ -82,6 +102,10 @@ def section(d):
 상태별로는 {', '.join(f'{k} {v:,}' for k, v in sorted(st.items(), key=lambda x: -x[1]))}이다. level 규칙, 측정 방식과
 pragma 적용 기록은 파일럿과 같다. L0은 기존 측정(HLSyn `hlsyn_sweep_results.json` 130조건, 템플릿 E3 1단계 68조건)이다.
 C3 공통 검산 규칙 (e)에 따라 {', '.join(f'`{k}`' for k in d['excluded'])}는 H2 표와 Q5 장치 제약 본 표에서 빠진다.
+
+{fdtd_note(d)}
+
+{twice_note(d)}
 
 level별 실행과 실패:
 

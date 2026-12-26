@@ -15,7 +15,7 @@
 
 version: 1
 
-round3_order: [r3_c3, r3_c4, r3_c2, r3_c1, r3_n2, r3_pilot]
+round3_order: [r3_c3, r3_c4, r3_c2, r3_c1, r3_n2, r3_pilot, r3_sweep]
 
 nodes:
   - id: s0
@@ -1440,6 +1440,65 @@ nodes:
           ko: "3차 보고서"
           en: "Round 3 report"
       - path: results/round3.seed.yaml
+        label:
+          ko: "Seed"
+          en: "Seed"
+
+  - id: r3_sweep
+    parent: r3
+    row: 1
+    col: 0
+    status: done
+    dir: gates/experiments/r3_pragma_sweep
+    label:
+      ko: "pragma 축소 측정"
+      en: "Reduced pragma sweep"
+    question:
+      ko: "축소 집합 A(HLSyn L2 제외)에서 패스 효과는 level마다 얼마나 견고하고, 특징 기반 캐시 전이는 어떻게 바뀌는가?"
+      en: "On reduced set A (no HLSyn L2), how robust are pass effects at each level, and how does feature-based cache transfer change?"
+    results:
+      - results/pragma_sweep.json
+      - results/pragma_sweep_measurements.jsonl
+    files:
+      - results/pragma_sweep.json
+      - results/pragma_sweep_measurements.jsonl
+      - results/pragma_sweep.seed.yaml
+      - gates/experiments/r3_pragma_sweep
+    numbers:
+      - file: results/pragma_sweep.json
+        path: n_runs
+        format: int
+        label:
+          ko: "실행 (파일럿 재사용 포함)"
+          en: "Runs (pilot reuse included)"
+      - file: results/pragma_sweep.json
+        path: statuses/ok
+        format: int
+        label:
+          ko: "ok"
+          en: "ok"
+      - file: results/pragma_sweep.json
+        path: statuses/timeout
+        format: int
+        label:
+          ko: "timeout (3,600초)"
+          en: "Timeout (3,600 s)"
+      - file: results/pragma_sweep.json
+        path: statuses/memory
+        format: int
+        label:
+          ko: "메모리 상한 (9.3 GB)"
+          en: "Memory limit (9.3 GB)"
+    links:
+      - path: gates/experiments/r3_pragma_sweep/README.md
+        label:
+          ko: "실험 설명"
+          en: "Experiment README"
+      - path: results/ROUND3_REPORT.md
+        label:
+          ko: "3차 보고서"
+          en: "Round 3 report"
+      - path: results/pragma_sweep.seed.yaml
         label:
           ko: "Seed"
           en: "Seed"

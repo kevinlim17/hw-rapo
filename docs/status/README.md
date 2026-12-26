@@ -2,7 +2,7 @@
 
 [`docs/status.html`](../status.html) shows the hw-rapo experiment pipeline as one self-contained page: the
 README stages 0–7 and round 3, each expanded to its `gates/experiments` directories and the planned round 3
-items, 37 nodes in all. Click a box for its side panel: status, date, PR, numbers, question and links, in
+items, 38 nodes in all. Click a box for its side panel: status, date, PR, numbers, question and links, in
 Korean or English. The page is generated; do not edit it by hand.
 
 | File | Role |
@@ -34,10 +34,11 @@ set the item's status from `planned` to `done`, write the PR's own number as `pr
 directory (`dir`, `files`) and links, then run `python3 docs/status/build.py`, commit `docs/status.html` and run
 `python3 docs/status/check.py`. The page test runs with the gates suite (`cd gates && python3 -m unittest
 discover -s tests`), so a result without a page update fails it with the message to rebuild. The round 3 parent
-turns `done` only when all six items are done. `results/round3.seed.yaml` is not changed for this.
+turns `done` only when all seven items are done. `results/round3.seed.yaml` is not changed for this.
 
 A new `gates/experiments/r3_<item>_*` directory belongs to that item's node (`c3`, `c4`, `c2`, `c1`, `n2`,
-`pragma` → pilot) and `r3_acceptance` to the round 3 parent, so the node count stays 37.
+`pragma` → pilot, except `r3_pragma_sweep`, which has its own node) and `r3_acceptance` to the round 3 parent,
+so the node count stays 38.
 
 ## What the page shows
 
@@ -79,7 +80,7 @@ Each failure line of `check.py` starts with its rule.
 |---|---|
 | NUM | Every number on the page equals the named JSON field (re-read by `check.py`), from an allowed file |
 | LINK | Every GitHub link points to a file or directory in the committed tree, or to a PR written in `nodes.yaml`; no other assets |
-| NODE | Exactly 37 nodes; the table below matches `nodes.yaml` and `git ls-tree HEAD gates/experiments/` |
+| NODE | Exactly 38 nodes; the table below matches `nodes.yaml` and `git ls-tree HEAD gates/experiments/` |
 | EDGE | The drawn edges are exactly the DAG, the round 3 order and the listed extra edges; no cycle |
 | STATUS | Each status follows its rule above |
 | TEXT | Every label and note has Korean and English text; nothing outside a ko/en pair except numbers, ids, dates and paths; no verdict words |
@@ -146,3 +147,4 @@ files the round 3 Seed names and the directory it will add.
 | `r3_c1` | `r3` | `gates/experiments/r3_c1_genome` |
 | `r3_n2` | `r3` | `gates/experiments/r3_n2_perm` |
 | `r3_pilot` | `r3` | `gates/experiments/r3_pragma_pilot` |
+| `r3_sweep` | `r3` | `gates/experiments/r3_pragma_sweep` |

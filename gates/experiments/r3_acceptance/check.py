@@ -28,7 +28,8 @@ from common import config, r3kit as K  # noqa: E402
 
 EXP = GATES / "experiments"
 DRIVERS = {"r3_c4_impl": ["measure"], "r3_c2_seeds": ["search"], "r3_c1_genome": ["measure"],
-           "r3_n2_perm": ["measure"], "r3_pragma_pilot": ["measure"]}
+           "r3_n2_perm": ["measure"], "r3_pragma_pilot": ["measure"],
+           "r3_pragma_sweep": ["measure"]}                  # the reduced sweep (results/pragma_sweep.seed.yaml)
 OUTS = {"AC1": ("r3_c3_feasible", "c3_feasible.json"), "AC2": ("r3_c4_impl", "impl_check.json"),
         "AC3": ("r3_c2_seeds", "seeds_stencil.json"), "AC4": ("r3_c1_genome", "genome_probe.json"),
         "AC5": ("r3_n2_perm", "perm_control.json"), "AC6": ("r3_pragma_pilot", "pragma_pilot.json")}
