@@ -8,7 +8,7 @@ Python 3 standard library only. Prints one line per failure, each starting with 
 
 It builds the page twice in memory and requires both builds and the working-tree and committed
 docs/status.html to be byte-identical, then parses docs/status.html, README.md and README.ko.md and
-checks the page itself: the 37 nodes, statuses, numbers (recomputed here from the JSON), edges, panels,
+checks the page itself: the 38 nodes, statuses, numbers (recomputed here from the JSON), edges, panels,
 bilingual text, GitHub links and the Soople Design tokens.
 """
 import html.parser
@@ -24,11 +24,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PAGE = ROOT / "docs" / "status.html"
 REPO_URL = "https://github.com/kevinlim17/hw-rapo"
-ROUND3_ORDER = ["r3_c3", "r3_c4", "r3_c2", "r3_c1", "r3_n2", "r3_pilot"]
+ROUND3_ORDER = ["r3_c3", "r3_c4", "r3_c2", "r3_c1", "r3_n2", "r3_pilot", "r3_sweep"]
 ROUND3_RESULTS = {"r3_c3": ["results/c3_feasible.json"], "r3_c4": ["results/impl_check.json"],
                   "r3_c2": ["results/seeds_stencil.json"], "r3_c1": ["results/genome_probe.json"],
                   "r3_n2": ["results/perm_control.json"],
-                  "r3_pilot": ["results/pragma_pilot.json", "results/pragma_placement.json"]}
+                  "r3_pilot": ["results/pragma_pilot.json", "results/pragma_placement.json"],
+                  "r3_sweep": ["results/pragma_sweep.json", "results/pragma_sweep_measurements.jsonl"]}
 R3_PREFIX = {"c3": "r3_c3", "c4": "r3_c4", "c2": "r3_c2", "c1": "r3_c1", "n2": "r3_n2", "pragma": "r3_pilot"}
 PANEL_KEYS = ["status", "date", "pr", "numbers", "question", "links"]
 STATUSES = {"done", "stub", "not run", "planned", "in progress"}
@@ -249,13 +250,13 @@ def mermaid(text):
 def check_nodes(man, page_nodes, B):
     ids = [n["id"] for n in man["nodes"]]
     got = [e.attrs.get("data-node") for e in page_nodes]
-    if len(got) != 37 or len(set(got)) != 37:
-        fail("NODE", f"the page has {len(got)} node boxes ({len(set(got))} distinct), not 37")
+    if len(got) != 38 or len(set(got)) != 38:
+        fail("NODE", f"the page has {len(got)} node boxes ({len(set(got))} distinct), not 38")
     if set(got) != set(ids):
         fail("NODE", f"page nodes differ from nodes.yaml: missing {sorted(set(ids) - set(got))}, "
                      f"extra {sorted(set(got) - set(ids))}")
-    if len(ids) != 37:
-        fail("NODE", f"nodes.yaml has {len(ids)} nodes, not 37")
+    if len(ids) != 38:
+        fail("NODE", f"nodes.yaml has {len(ids)} nodes, not 38")
     tops = [n for n in man["nodes"] if n["parent"] is None]
     if len(tops) != 9:
         fail("NODE", f"{len(tops)} top-level nodes, not 9 (stages 0-7 and round 3)")
@@ -500,7 +501,7 @@ def check_edges(man, root, B):
             continue
         want.add((by_m[a], by_m[b], "dag", opt))
     if man["round3_order"] != ROUND3_ORDER:
-        fail("EDGE", f"round3_order is {man['round3_order']}, not C3→C4→C2→C1→N2→pilot")
+        fail("EDGE", f"round3_order is {man['round3_order']}, not C3→C4→C2→C1→N2→pilot→sweep")
     for a, b in zip(ROUND3_ORDER, ROUND3_ORDER[1:]):
         want.add((a, b, "round3", False))
     base = {(a, b) for a, b, _, _ in want}
@@ -823,7 +824,7 @@ def main():
     if FAIL:
         print(f"\n{len(FAIL)} failures")
         return 1
-    print(f"ok: 37 nodes, {len(root.find(lambda e: e.tag == 'path' and 'data-kind' in e.attrs))} edges, "
+    print(f"ok: 38 nodes, {len(root.find(lambda e: e.tag == 'path' and 'data-kind' in e.attrs))} edges, "
           "panels, numbers, links, text, style, READMEs; page equals a fresh build")
     return 0
 

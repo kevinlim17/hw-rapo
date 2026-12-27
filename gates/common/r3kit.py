@@ -288,7 +288,8 @@ def run(exp: Path, jobs: list[dict], name: str, default_workers: int, log, chunk
         groups = {}                 # one concurrent batch per backend and per batch-wide phaseorder option
         for j in part:
             b = route(j, "phaseorder")
-            g = b if b != "phaseorder" else f"phaseorder|cosim={j.get('cosim', True)}|pl={j.get('pipeline_loops')}"
+            g = b if b != "phaseorder" else (f"phaseorder|cosim={j.get('cosim', True)}|pl={j.get('pipeline_loops')}"
+                                             + ("|nohook" if j.get("use_hook", True) is False else ""))
             groups.setdefault(g, []).append(j)
         secs = _job_secs(res_file)       # expected time per job: its kernel and variant so far, else its backend
         est = lambda j, g: secs.get((j["kernel"], j.get("variant", "")), secs.get(g.split("|")[0], 60.0))

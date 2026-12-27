@@ -204,7 +204,8 @@ exit_conditions:
     밖이며, 사용자가 파일럿 수치를 본 뒤 다음 판(v1.1.0)의 metadata.changes에 기록한다.'
 metadata:
   seed_id: seed_9a2fb50d5a51
-  version: 1.0.0
+  version: 1.1.0
+  changes: 'v1.1.0 (2026-12-25에 기록, 2026-12-24 사용자 결정): 파일럿 수치를 본 사용자가 축소 집합 A를 고름. HLSyn L2를 빼고 L−1·L1은 템플릿과 HLSyn 모두, L2는 템플릿만, 조건은 L0 어휘 전체(템플릿 68, HLSyn 130), 14,848 실행. 측정은 이 Seed 밖의 results/pragma_sweep.seed.yaml(v1.0.0, 부모 seed_9a2fb50d5a51)이 다루며, 이 Seed의 완료 조건, 실행 코드, 결과는 그대로다.'
   created_at: '2026-12-22T06:02:05.226536Z'
   ambiguity_score: 0.2
   interview_id: session-context

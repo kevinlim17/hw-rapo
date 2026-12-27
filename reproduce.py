@@ -163,7 +163,26 @@ def round3():
     check("pragma pilot: runs of the reduced set without HLSyn L2", sum(v["n_runs"] for k, v in est.items() if k != "hlsyn|L2"),
           14848)
     load("pragma_placement.json")
-    for d in ("r3_c3_feasible", "r3_c4_impl", "r3_c2_seeds", "r3_c1_genome", "r3_n2_perm", "r3_pragma_pilot"):
+    sw = load("pragma_sweep.json")
+    check("pragma sweep (set A): runs, ok / timeout / csynth_fail / memory / opt_fail",
+          (sw["n_runs"], *(sw["statuses"].get(k, 0) for k in ("ok", "timeout", "csynth_fail", "memory", "opt_fail"))),
+          (14848, 14506, 306, 22, 12, 2))
+    check("pragma sweep: runs from the pilot / measured here / memory record",
+          tuple(sw["sources"][k] for k in ("pilot", "sweep", "sweep_memory")), (1450, 13392, 6))
+    check("pragma sweep: ids recorded twice (same measurements, last one used)", sw["recorded_twice"], 36)
+    check("pragma sweep H2: kernels where some condition beats the baseline latency, template L0/L-1/L1/L2, HLSyn L0/L-1/L1",
+          tuple((sw["h2"][k]["n_any_lower_latency"], sw["h2"][k]["n_with_baseline"]) for k in
+                ("template|L0", "template|L-1", "template|L1", "template|L2", "hlsyn|L0", "hlsyn|L-1", "hlsyn|L1")),
+          ((8, 32), (30, 32), (4, 32), (5, 32), (15, 31), (29, 30), (15, 30)))
+
+    def q5(key, method, rank):
+        return next(round(x["overall_room"]["mean"], 3) for x in sw["q5"][key]["constrained"]["summary"]
+                    if x["method"] == method and x["rank"] == rank and x["b"] == 1 and x["metric"] == "hvr")
+    check("pragma sweep Q5 (capacity-constrained, b=1): baseline / HW features nearest, HLSyn L0, L-1, L1",
+          tuple((q5(k, "baseline", None), q5(k, "cache_hw", "nearest")) for k in ("hlsyn|L0", "hlsyn|L-1", "hlsyn|L1")),
+          ((0.686, 0.804), (0.824, 0.923), (0.914, 0.935)))
+    for d in ("r3_c3_feasible", "r3_c4_impl", "r3_c2_seeds", "r3_c1_genome", "r3_n2_perm", "r3_pragma_pilot",
+              "r3_pragma_sweep"):
         env = {**os.environ, "PHASEORDER_ROOT": os.environ.get("PHASEORDER_ROOT", str(PO))}   # this checkout's variants
         v = subprocess.run([sys.executable, str(ROOT / "gates/experiments" / d / "verify.py")], capture_output=True,
                            text=True, cwd=ROOT / "gates", env=env)
