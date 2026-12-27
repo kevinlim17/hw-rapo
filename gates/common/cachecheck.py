@@ -36,6 +36,8 @@ def phaseorder_key(job, core=None, _memo={}):
     if "opt" not in _memo:
         _memo["opt"] = core.file_hash(o.opt_binary)
     front = core._sha(core.SCHEMA, _memo[kid], core.VITIS, core.VITIS.name, o.part, o.clock_ns)
+    if job.get("pipeline_loops") is not None:      # as phaseorder/core.py _evaluate
+        front = core._sha(front, f"pipeline_loops={int(job['pipeline_loops'])}")
     base = core._sha(front, _memo["opt"], bool(job.get("cosim", True)), bool(job.get("impl")), True)
     key = core._sha(base, json.dumps(core.normalize_passes(job["passes"])))
     return Path(o.data_dir) / "cache" / f"{key}.json"

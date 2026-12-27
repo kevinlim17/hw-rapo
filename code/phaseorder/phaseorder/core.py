@@ -36,7 +36,8 @@ BUNDLED_OPT = VITIS / "lnx64/tools/clang-3.9-csynth/bin/opt"
 OPT_LIBS = VITIS / "lib/lnx64.o"
 LIBUDEV = pathlib.Path(vitis_exec.LIBUDEV)
 BENCH = PKG / "benchmarks"
-DATA = PKG.parent.parent / "logs" / PKG.name   # cache, run logs and reports
+# cache, run logs and reports; PHASEORDER_DATA points a checkout (e.g. a worktree) at another cache
+DATA = pathlib.Path(os.environ.get("PHASEORDER_DATA") or PKG.parent.parent / "logs" / PKG.name)
 RESULTS = PKG.parent.parent / "results"         # experiment_*.py read and write *_results.json here
 STATUSES = ("ok", "opt_fail", "csynth_fail", "cosim_mismatch", "cosim_fail", "timeout", "env_fail")
 # Outcomes determined by the inputs. timeout/cosim_fail/env_fail may be transient: never cached.
@@ -61,6 +62,7 @@ class Options:
     use_hook: bool = True         # False: plain Vitis flow (only valid with an empty pass_seq)
     use_cache: bool = True        # False: ignore and do not write cached results
     keep_project: bool = False
+    pipeline_loops: int | None = None  # config_compile -pipeline_loops N (round3 L-1 uses 0); None: Vitis default
     min_free_gb: float | None = None  # None: 3 GB locally; in queue mode the worker's config decides
     opt_binary: str = str(BUNDLED_OPT)
     data_dir: str = str(DATA)
@@ -210,7 +212,10 @@ def _tcl(kdir, meta, o, hook):
     t += [f"add_files {q(kdir / s)} -cflags {flags}" for s in meta["sources"]]
     t += [f"add_files -tb {q(kdir / s)} -cflags {flags}" for s in meta["testbench"]]
     t += ["open_solution -reset sol -flow_target vivado", f"set_part {o.part}",
-          f"create_clock -period {o.clock_ns}", "csynth_design", 'puts "PHASEORDER csynth done"']
+          f"create_clock -period {o.clock_ns}"]
+    if o.pipeline_loops is not None:
+        t.append(f"config_compile -pipeline_loops {int(o.pipeline_loops)}")
+    t += ["csynth_design", 'puts "PHASEORDER csynth done"']
     if o.cosim:
         t += ["cosim_design -rtl verilog", 'puts "PHASEORDER cosim done"']
     if o.impl:
@@ -370,6 +375,8 @@ def _evaluate(kernel, pass_seq, o, r, log_root):
 
     data = pathlib.Path(o.data_dir).resolve()
     front = _sha(SCHEMA, khash, VITIS, VITIS.name, o.part, o.clock_ns)
+    if o.pipeline_loops is not None:   # only then: every key without the option stays as it was
+        front = _sha(front, f"pipeline_loops={int(o.pipeline_loops)}")
     base = _sha(front, opt_hash, o.cosim, o.impl, o.use_hook)
     key = _sha(base, json.dumps(passes))
     entry = data / "cache" / f"{key}.json"

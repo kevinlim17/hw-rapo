@@ -22,6 +22,8 @@ def main():
         p.add_argument("--no-cache", dest="use_cache", action="store_false")
         p.add_argument("--no-hook", dest="use_hook", action="store_false")
         p.add_argument("--keep-project", action="store_true")
+        p.add_argument("--pipeline-loops", type=int, default=None,
+                       help="config_compile -pipeline_loops N (0 turns automatic loop pipelining off)")
     sub.add_parser("kernels", help="list bundled kernels")
     sub.add_parser("convergence", help="distinct IRs and results per kernel in the cache")
 

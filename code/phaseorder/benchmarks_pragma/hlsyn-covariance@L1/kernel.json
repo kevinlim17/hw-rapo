@@ -1,0 +1,15 @@
+{
+  "top": "kernel_covariance",
+  "sources": [
+    "covariance_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "data",
+    "cov",
+    "mean"
+  ]
+}

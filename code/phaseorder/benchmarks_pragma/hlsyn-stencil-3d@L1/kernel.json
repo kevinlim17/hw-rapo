@@ -1,0 +1,13 @@
+{
+  "top": "stencil3d",
+  "sources": [
+    "stencil-3d_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed; sol[32768] widened to sol[39304] (out-of-bounds write in the original)",
+  "checked": [
+    "sol"
+  ]
+}

@@ -29,12 +29,14 @@ IMPL_TIMEOUT = int(os.environ.get("VG_IMPL_TIMEOUT_S", "5400"))
 
 def tcl_script(top: str, srcs: list[str], tbs: list[str], passes: list[str], impl: bool,
                part: str = config.PART, clock: float = config.CLOCK_NS, opt: str = config.VITIS_OPT,
-               cosim: bool = True) -> str:
+               cosim: bool = True, pipeline_loops: int | None = None) -> str:
     L = ["open_project -reset proj", f"set_top {top}"]
     L += [f"add_files {{{s}}}" for s in srcs]
     L += [f"add_files -tb {{{t}}}" for t in tbs]
     L += ["open_solution -reset sol -flow_target vivado", f"set_part {{{part}}}",
           f"create_clock -period {clock:g} -name default"]
+    if pipeline_loops is not None:      # round3 L-1 (config_compile -pipeline_loops 0)
+        L.append(f"config_compile -pipeline_loops {int(pipeline_loops)}")
     if passes:  # empty list == no hook (REPORT AC6: identical numbers and backend IR hash)
         L.append(f"set ::LLVM_CUSTOM_OPT {{{opt}}}")
         L.append("set ::LLVM_CUSTOM_CMD {$LLVM_CUSTOM_OPT " + " ".join(passes) +
@@ -138,17 +140,26 @@ exit $rc
 """
 
 
-def run_vitis(projdir: Path, timeout: int, paths=()) -> tuple[str, bool]:
+def run_vitis(projdir: Path, timeout: int, paths=(), impl: bool = False) -> tuple[str, bool]:
     """Run run.tcl like phaseorder does. Returns (log, timed_out); a timeout kills the whole process tree.
     An environment problem raises, before any log is interpreted."""
     vitis_exec.check_install(config.VITIS_SETTINGS)
     cmd = f"source '{config.VITIS_SETTINGS}' && exec vitis-run --mode hls --tcl '{projdir}/run.tcl'"
     logf = projdir / "vitis.log"
-    p = vitis_exec.run(["bash", "-c", cmd], timeout=timeout, cwd=projdir, env={"LD_LIBRARY_PATH": None}, log=logf,
+    env = {"LD_LIBRARY_PATH": None}
+    if impl and (vitis_exec.is_queue() or Path(vitis_exec.LIBUDEV).exists()):
+        env["LD_PRELOAD"] = vitis_exec.LIBUDEV   # Vivado aborts in containers otherwise (as phaseorder --impl)
+    p = vitis_exec.run(["bash", "-c", cmd], timeout=timeout, cwd=projdir, env=env, log=logf,
                        kind="synth", paths=[projdir, *paths], scan=[projdir / "opt.log"])
     if p.env_problem:
         raise vitis_exec.ExecError(p.problem())
     return logf.read_text(errors="replace"), p.reason == "timeout"
+
+
+def key_tags(job) -> list[str]:
+    """Extra cache-key parts of a round3 job: the L-1 option and free tags (e.g. 'repeat=2'); [] for every other job."""
+    tags = [f"pipeline_loops={int(job['pipeline_loops'])}"] if job.get("pipeline_loops") is not None else []
+    return tags + [str(t) for t in job.get("key_tags") or ()]
 
 
 def file_hash(path) -> str:
@@ -184,8 +195,12 @@ class DirectBackend(Backend):
         for f in sorted(d.iterdir()):
             if f.is_file():
                 h.update(f.name.encode()); h.update(f.read_bytes())
-        h.update(json.dumps([job["passes"], bool(job.get("impl")), bool(job.get("cosim", True)), config.PART,
-                             config.CLOCK_NS, config.VITIS_VERSION, file_hash(config.VITIS_OPT)]).encode())
+        key = [job["passes"], bool(job.get("impl")), bool(job.get("cosim", True)), config.PART,
+               config.CLOCK_NS, config.VITIS_VERSION, file_hash(config.VITIS_OPT)]
+        tags = key_tags(job)
+        if tags:            # round3 only (L-1, impl repeats): a job without tags keeps its earlier key
+            key.append(tags)
+        h.update(json.dumps(key).encode())
         return h.hexdigest()[:20]
 
     def _run_one(self, job):
@@ -202,7 +217,8 @@ class DirectBackend(Backend):
         wrapper.write_text(OPT_WRAPPER.format(libs=config.TOOL_LIBS, opt=config.VITIS_OPT, proj=projdir))
         wrapper.chmod(0o755)
         (projdir / "run.tcl").write_text(tcl_script(top, srcs, tbs, job["passes"], bool(job.get("impl")),
-                                                    opt=str(wrapper), cosim=job.get("cosim", True)))
+                                                    opt=str(wrapper), cosim=job.get("cosim", True),
+                                                    pipeline_loops=job.get("pipeline_loops")))
         try:
             return self._measure(job, d, top, projdir, cache)
         finally:
@@ -211,7 +227,8 @@ class DirectBackend(Backend):
     def _measure(self, job, d, top, projdir, cache):
         t0 = time.time()
         raw = {"status": "ok", "cached": False}
-        log, timed_out = run_vitis(projdir, IMPL_TIMEOUT if job.get("impl") else SYN_TIMEOUT, paths=[d])
+        log, timed_out = run_vitis(projdir, IMPL_TIMEOUT if job.get("impl") else SYN_TIMEOUT, paths=[d],
+                                   impl=bool(job.get("impl")))
         if timed_out:
             raw["status"] = "timeout"
         sol = projdir / "proj" / "sol"

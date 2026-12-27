@@ -1,0 +1,14 @@
+{
+  "top": "needwun",
+  "sources": [
+    "nw_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "M",
+    "ptr"
+  ]
+}

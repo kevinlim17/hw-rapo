@@ -7,6 +7,7 @@
 """
 import json
 import math
+import os
 import subprocess
 import sys
 from itertools import combinations
@@ -116,6 +117,58 @@ def offline():
     v = subprocess.run([sys.executable, str(ROOT / "gates/experiments/t1_hlsyn_internal/verify.py")], capture_output=True, text=True)
     print("   ", (v.stdout + v.stderr).strip())
     check("verifier exit code", v.returncode, 0)
+
+    round3()
+
+
+def round3():
+    """Round 3 (exploratory): the numbers README quotes, read from each result JSON, and each experiment's verifier."""
+    print("Round 3 (exploratory; numbers only).")
+    c3 = load("c3_feasible.json")
+    g2 = {x["method"]: x for x in c3["experiments"]["gate2"]["variants"]["constrained"]["summary"]
+          if x["metric"] == "hvr" and x["n"] == "200"}
+    check("C3: room kernels with no fitting point", c3["excluded"], ["hlsyn-aes"])
+    check("C3: Gate 2 HLSyn HVR at 200 evals under device capacity, NSGA-II / random",
+          (round(g2["nsga2"]["hlsyn"]["mean"], 3), round(g2["random"]["hlsyn"]["mean"], 3)), (0.989, 0.975))
+    hi = c3["experiments"]["hlsyn_internal"]["variants"]
+    q5 = lambda v, m, r: next(x["overall_room"]["mean"] for x in hi[v]["summary"]
+                              if x["method"] == m and x["rank"] == r and x["metric"] == "hvr" and x["b"] == 1)
+    check("C3: HLSyn internal HVR at b = 1, baseline / HW nearest, unconstrained -> device capacity",
+          tuple(round(q5(v, m, r), 3) for m, r in (("baseline", None), ("cache_hw", "nearest"))
+                for v in ("unconstrained", "constrained")), (0.721, 0.686, 0.824, 0.804))
+    c4 = load("impl_check.json")["summary"]
+    check("C4: csynth-different point pairs, sign kept / flipped / tie after Vivado impl",
+          (c4["n_pairs"], c4["kept"], c4["flipped"], c4["tie"]), (26, 21, 4, 1))
+    c2 = load("seeds_stencil.json")["kernels"]
+    check("C2: seeds (of 5) where NSGA-II - random at 200 evals keeps seed 20260930's sign, stencil-2d / stencil-3d",
+          tuple(c2[k]["nsga2_minus_random"]["200"]["seeds_with_seed0_sign"] for k in ("hlsyn-stencil-2d", "hlsyn-stencil-3d")),
+          (2, 5))
+    c1 = load("genome_probe.json")
+    check("C1: kernels whose -O2 point the expanded -O2 list reaches", (c1["n_explained"], c1["n_kernels"]), (4, 4))
+    n2 = load("perm_control.json")["summary"]
+    check("N2: Gate 2 front sets whose result changes when the order is shuffled", (n2["n_sets_changed"], n2["n_sets"]),
+          (17, 42))
+    check("N2: changed sets, HLSyn / templates", (n2["hlsyn"]["n_sets_changed"], n2["hlsyn"]["n_sets"],
+                                                 n2["template"]["n_sets_changed"], n2["template"]["n_sets"]), (13, 24, 4, 18))
+    pp = load("pragma_pilot.json")
+    gain = {lv: [v for v in pp["per_kernel_level"].values() if v["level"] == lv and v["counted"]] for lv in ("L-1", "L1", "L2")}
+    check("pragma pilot: counted kernels where some condition beats the baseline latency, L-1 / L1 / L2",
+          tuple((sum(1 for v in g if (v["best_latency_ratio"] or 1) < 1), len(g)) for g in gain.values()),
+          ((18, 19), (7, 19), (6, 17)))
+    check("pragma pilot: runs, ok / timeout / memory", (pp["n_runs"], pp["statuses"]["ok"], pp["statuses"]["timeout"],
+                                                        pp["statuses"]["memory"]), (1827, 1654, 149, 8))
+    check("pragma pilot: full-set estimate, wall clock h on 24 workers / disk GB",
+          (round(pp["estimate"]["full"]["wall_h_24w"], 1), round(pp["estimate"]["full"]["disk_gb"], 1)), (91.3, 21.9))
+    est = pp["estimate"]["per_suite_level"]
+    check("pragma pilot: runs of the reduced set without HLSyn L2", sum(v["n_runs"] for k, v in est.items() if k != "hlsyn|L2"),
+          14848)
+    load("pragma_placement.json")
+    for d in ("r3_c3_feasible", "r3_c4_impl", "r3_c2_seeds", "r3_c1_genome", "r3_n2_perm", "r3_pragma_pilot"):
+        env = {**os.environ, "PHASEORDER_ROOT": os.environ.get("PHASEORDER_ROOT", str(PO))}   # this checkout's variants
+        v = subprocess.run([sys.executable, str(ROOT / "gates/experiments" / d / "verify.py")], capture_output=True,
+                           text=True, cwd=ROOT / "gates", env=env)
+        print("   ", ((v.stdout + v.stderr).strip().splitlines() or [""])[-1])
+        check(f"{d} verifier exit code", v.returncode, 0)
 
 
 EXPECT = {

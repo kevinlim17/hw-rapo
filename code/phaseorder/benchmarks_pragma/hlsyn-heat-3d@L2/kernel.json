@@ -1,0 +1,14 @@
+{
+  "top": "kernel_heat_3d",
+  "sources": [
+    "heat-3d_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "A",
+    "B"
+  ]
+}

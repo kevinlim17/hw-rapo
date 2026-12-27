@@ -1,0 +1,13 @@
+{
+  "top": "kernel_seidel_2d",
+  "sources": [
+    "seidel-2d_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "A"
+  ]
+}

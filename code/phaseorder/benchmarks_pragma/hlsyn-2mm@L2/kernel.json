@@ -1,0 +1,14 @@
+{
+  "top": "kernel_2mm",
+  "sources": [
+    "2mm_kernel.c"
+  ],
+  "testbench": [
+    "tb.c"
+  ],
+  "origin": "HLSyn, original size and types, ACCEL pragmas removed",
+  "checked": [
+    "tmp",
+    "D"
+  ]
+}

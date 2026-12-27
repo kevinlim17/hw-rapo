@@ -1,0 +1,2094 @@
+{
+ "experiment": "C4",
+ "seed_spec": "round3.seed.yaml v1.0.0 (seed_9a2fb50d5a51) C4",
+ "analysis": "exploratory (designed after seeing earlier results)",
+ "generated": "2026-12-23 19:30:44",
+ "c3_sha256": "21c2087c4e802f65a5c51e038272ebf7b6658645d527cab18ad0f9da7359e0b8",
+ "settings": {
+  "repeats": 2,
+  "flow": "export_design -flow impl -rtl verilog, no cosim",
+  "impl_timeout_s": 5400,
+  "area": "LUT/63400 + FF/126800 + DSP/240 + BRAM/270 (impl numbers as the export report gives them)",
+  "tie": "|impl difference| <= max of the two points' run-to-run impl differences",
+  "hvr": "each point alone plus baseline against the kernel's C4 points, reference (1.1, 1.1)",
+  "excluded": [
+   "hlsyn-aes"
+  ]
+ },
+ "source": {
+  "transfer_e3_measurements.jsonl": {
+   "sha256": "ab89bc20aa68a3d90b12a2c3def7bc0bf110fbc0bca38af93af77a301b501460"
+  },
+  "nsga2_gate2_measurements.jsonl": {
+   "sha256": "dbae33ed79c38682d9a6e4190cf16d197e7f7ab1828faedfb570fa78e51d30d1"
+  },
+  "hlsyn_sweep_results.json": {
+   "sha256": "d754529978df86805c34d9cc99e5d74f0c0e0f501afecae3bdd1622fabd55eed"
+  },
+  "c3_feasible.json": {
+   "sha256": "21c2087c4e802f65a5c51e038272ebf7b6658645d527cab18ad0f9da7359e0b8"
+  }
+ },
+ "summary": {
+  "n_points": 27,
+  "n_pairs": 26,
+  "kept": 21,
+  "flipped": 4,
+  "tie": 1,
+  "missing": 0,
+  "share_kept": 0.8076923076923077
+ },
+ "kernels": {
+  "tpl_gemv_u32_S": {
+   "suite": "template",
+   "points": [
+    {
+     "role": "O2",
+     "source": "transfer_e3_measurements.jsonl:2922534062e3",
+     "passes": "-O2",
+     "lut": 847,
+     "area": 0.048572555205047316,
+     "latency": 141,
+     "roles": [
+      "O2"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.048572555205047316,
+       "csynth": {
+        "lut": 847,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 490,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04063091482649842,
+       "impl_cp_ns": 10.136,
+       "wall_s": 249.1
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.048572555205047316,
+       "csynth": {
+        "lut": 847,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 490,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04063091482649842,
+       "impl_cp_ns": 10.136,
+       "wall_s": 252.6
+      }
+     ],
+     "csynth_area": 0.048572555205047316,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.04063091482649842,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "genome_best",
+     "source": "nsga2_gate2_measurements.jsonl:0133e99b0ee0",
+     "passes": "-ipsccp -loop-deletion -mldst-motion -gvn -bdce -loop-sink",
+     "lut": 940,
+     "area": 0.05003943217665616,
+     "latency": 141,
+     "roles": [
+      "genome_best"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.05003943217665616,
+       "csynth": {
+        "lut": 940,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 584,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04211356466876972,
+       "impl_cp_ns": 9.652,
+       "wall_s": 240.9
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.05003943217665616,
+       "csynth": {
+        "lut": 940,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 584,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04211356466876972,
+       "impl_cp_ns": 9.652,
+       "wall_s": 237.9
+      }
+     ],
+     "csynth_area": 0.05003943217665616,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.04211356466876972,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "baseline",
+     "source": "transfer_e3_measurements.jsonl:e9a8e227fed5",
+     "passes": "",
+     "lut": 940,
+     "area": 0.05003943217665616,
+     "latency": 141,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.05003943217665616,
+       "csynth": {
+        "lut": 940,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 584,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04211356466876972,
+       "impl_cp_ns": 9.775,
+       "wall_s": 236.2
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.05003943217665616,
+       "csynth": {
+        "lut": 940,
+        "ff": 1295,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 584,
+        "ff": 1002,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04211356466876972,
+       "impl_cp_ns": 9.775,
+       "wall_s": 240.7
+      }
+     ],
+     "csynth_area": 0.05003943217665616,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.04211356466876972,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "genome_best"
+     ],
+     "csynth_diff": -0.001466876971608841,
+     "impl_diff": -0.001482649842271297,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -2.9314420803782664,
+     "impl_diff_pct": -3.5205992509363377
+    },
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "baseline"
+     ],
+     "csynth_diff": -0.001466876971608841,
+     "impl_diff": -0.001482649842271297,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -2.9314420803782664,
+     "impl_diff_pct": -3.5205992509363377
+    }
+   ],
+   "outcomes": {
+    "kept": 2
+   },
+   "hvr": {
+    "csynth": {
+     "O2": 1.0,
+     "genome_best": 0.7733089579524672,
+     "baseline": 0.7733089579524672
+    },
+    "impl": {
+     "O2": 1.0,
+     "genome_best": 0.7396121883656506,
+     "baseline": 0.7396121883656506
+    }
+   }
+  },
+  "tpl_fir_u32_M": {
+   "suite": "template",
+   "points": [
+    {
+     "role": "O2",
+     "source": "transfer_e3_measurements.jsonl:a604e74894e3",
+     "passes": "-O2",
+     "lut": 724,
+     "area": 0.044156151419558365,
+     "latency": 201,
+     "roles": [
+      "O2"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.044156151419558365,
+       "csynth": {
+        "lut": 724,
+        "ff": 981,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 374,
+        "ff": 686,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03630914826498423,
+       "impl_cp_ns": 9.525,
+       "wall_s": 228.7
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.044156151419558365,
+       "csynth": {
+        "lut": 724,
+        "ff": 981,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 374,
+        "ff": 686,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03630914826498423,
+       "impl_cp_ns": 9.525,
+       "wall_s": 219.6
+      }
+     ],
+     "csynth_area": 0.044156151419558365,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.03630914826498423,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "baseline",
+     "source": "transfer_e3_measurements.jsonl:16197fb758bd",
+     "passes": "",
+     "lut": 732,
+     "area": 0.04428233438485804,
+     "latency": 201,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04428233438485804,
+       "csynth": {
+        "lut": 732,
+        "ff": 981,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 375,
+        "ff": 686,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03632492113564669,
+       "impl_cp_ns": 9.575,
+       "wall_s": 218.4
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04428233438485804,
+       "csynth": {
+        "lut": 732,
+        "ff": 981,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 375,
+        "ff": 686,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03632492113564669,
+       "impl_cp_ns": 9.575,
+       "wall_s": 223.8
+      }
+     ],
+     "csynth_area": 0.04428233438485804,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.03632492113564669,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "baseline"
+     ],
+     "csynth_diff": -0.000126182965299676,
+     "impl_diff": -1.5772870662462968e-05,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -0.2849510240427234,
+     "impl_diff_pct": -0.04342162396874304
+    }
+   ],
+   "outcomes": {
+    "kept": 1
+   },
+   "hvr": {
+    "csynth": {
+     "O2": 1.0,
+     "baseline": 0.9722943722943742
+    },
+    "impl": {
+     "O2": 1.0,
+     "baseline": 0.995676610462602
+    }
+   }
+  },
+  "tpl_fir_u32_S": {
+   "suite": "template",
+   "points": [
+    {
+     "role": "O2",
+     "source": "transfer_e3_measurements.jsonl:34dbd2841489",
+     "passes": "-O2",
+     "lut": 724,
+     "area": 0.04416403785488959,
+     "latency": 137,
+     "roles": [
+      "O2"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04416403785488959,
+       "csynth": {
+        "lut": 724,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 368,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036182965299684546,
+       "impl_cp_ns": 8.878,
+       "wall_s": 222.6
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04416403785488959,
+       "csynth": {
+        "lut": 724,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 368,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036182965299684546,
+       "impl_cp_ns": 8.878,
+       "wall_s": 222.8
+      }
+     ],
+     "csynth_area": 0.04416403785488959,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.036182965299684546,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "baseline",
+     "source": "transfer_e3_measurements.jsonl:d22cc94e7206",
+     "passes": "",
+     "lut": 731,
+     "area": 0.04427444794952681,
+     "latency": 137,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04427444794952681,
+       "csynth": {
+        "lut": 731,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 372,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036246056782334383,
+       "impl_cp_ns": 9.958,
+       "wall_s": 222.1
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04427444794952681,
+       "csynth": {
+        "lut": 731,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 372,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036246056782334383,
+       "impl_cp_ns": 9.958,
+       "wall_s": 227.9
+      }
+     ],
+     "csynth_area": 0.04427444794952681,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.036246056782334383,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "O1",
+     "source": "transfer_e3_measurements.jsonl:e419de08245e",
+     "passes": "-O1",
+     "lut": 732,
+     "area": 0.044290220820189276,
+     "latency": 137,
+     "roles": [
+      "O1"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.044290220820189276,
+       "csynth": {
+        "lut": 732,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 368,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036182965299684546,
+       "impl_cp_ns": 9.255,
+       "wall_s": 219.6
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.044290220820189276,
+       "csynth": {
+        "lut": 732,
+        "ff": 982,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 368,
+        "ff": 682,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.036182965299684546,
+       "impl_cp_ns": 9.255,
+       "wall_s": 212.4
+      }
+     ],
+     "csynth_area": 0.044290220820189276,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.036182965299684546,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "baseline"
+     ],
+     "csynth_diff": -0.00011041009463721996,
+     "impl_diff": -6.3091482649838e-05,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -0.2493765586034822,
+     "impl_diff_pct": -0.17406440382940508
+    },
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "O1"
+     ],
+     "csynth_diff": -0.00012618296529968293,
+     "impl_diff": 0.0,
+     "tol": 0.0,
+     "outcome": "tie",
+     "csynth_diff_pct": -0.28490028490028124,
+     "impl_diff_pct": 0.0
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "O1"
+     ],
+     "csynth_diff": -1.5772870662462968e-05,
+     "impl_diff": 6.3091482649838e-05,
+     "tol": 0.0,
+     "outcome": "flipped",
+     "csynth_diff_pct": -0.03561253561254103,
+     "impl_diff_pct": 0.17436791630338833
+    }
+   ],
+   "outcomes": {
+    "kept": 1,
+    "tie": 1,
+    "flipped": 1
+   },
+   "hvr": {
+    "csynth": {
+     "O2": 1.0,
+     "baseline": 0.9756690997566915,
+     "O1": 0.9756690997566915
+    },
+    "impl": {
+     "O2": 1.0,
+     "baseline": 0.9828913601368697,
+     "O1": 1.0
+    }
+   }
+  },
+  "tpl_syrk_u32_S": {
+   "suite": "template",
+   "points": [
+    {
+     "role": "O2",
+     "source": "transfer_e3_measurements.jsonl:33c222ec0de5",
+     "passes": "-O2",
+     "lut": 764,
+     "area": 0.04533123028391167,
+     "latency": 232,
+     "roles": [
+      "O2"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04533123028391167,
+       "csynth": {
+        "lut": 764,
+        "ff": 1050,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 428,
+        "ff": 755,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03770504731861199,
+       "impl_cp_ns": 8.916,
+       "wall_s": 209.2
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04533123028391167,
+       "csynth": {
+        "lut": 764,
+        "ff": 1050,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 428,
+        "ff": 755,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.03770504731861199,
+       "impl_cp_ns": 8.916,
+       "wall_s": 210.4
+      }
+     ],
+     "csynth_area": 0.04533123028391167,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.03770504731861199,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "O1",
+     "source": "transfer_e3_measurements.jsonl:deacfca2e02b",
+     "passes": "-O1",
+     "lut": 772,
+     "area": 0.04545741324921136,
+     "latency": 232,
+     "roles": [
+      "O1"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04545741324921136,
+       "csynth": {
+        "lut": 772,
+        "ff": 1050,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 429,
+        "ff": 755,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.037720820189274445,
+       "impl_cp_ns": 9.643,
+       "wall_s": 218.2
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04545741324921136,
+       "csynth": {
+        "lut": 772,
+        "ff": 1050,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 429,
+        "ff": 755,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.037720820189274445,
+       "impl_cp_ns": 9.643,
+       "wall_s": 214.3
+      }
+     ],
+     "csynth_area": 0.04545741324921136,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.037720820189274445,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "O2"
+     ],
+     "b": [
+      "O1"
+     ],
+     "csynth_diff": -0.00012618296529968986,
+     "impl_diff": -1.577287066245603e-05,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -0.27758501040944955,
+     "impl_diff_pct": -0.041814760610483476
+    }
+   ],
+   "outcomes": {
+    "kept": 1
+   },
+   "hvr": {}
+  },
+  "hlsyn-stencil-2d": {
+   "suite": "hlsyn",
+   "points": [
+    {
+     "role": "baseline",
+     "source": "hlsyn_sweep_results.json:baseline",
+     "passes": "",
+     "lut": 993,
+     "area": 0.05009463722397477,
+     "latency": 39070,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.05009463722397477,
+       "csynth": {
+        "lut": 993,
+        "ff": 1196,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 570,
+        "ff": 869,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04084384858044164,
+       "impl_cp_ns": 10.06,
+       "wall_s": 232.9
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.05009463722397477,
+       "csynth": {
+        "lut": 993,
+        "ff": 1196,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 570,
+        "ff": 869,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.04084384858044164,
+       "impl_cp_ns": 10.06,
+       "wall_s": 234.1
+      }
+     ],
+     "csynth_area": 0.05009463722397477,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.04084384858044164,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "area_min",
+     "source": "nsga2_gate2_measurements.jsonl:013ba1c223d2",
+     "passes": "-simplifycfg -early-cse -instcombine -tailcallelim -reassociate -loop-rotate -licm -bdce -loop-simplifycfg",
+     "lut": 766,
+     "area": 0.046009463722397476,
+     "latency": 39821,
+     "roles": [
+      "area_min",
+      "knee"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.046009463722397476,
+       "csynth": {
+        "lut": 766,
+        "ff": 1132,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 467,
+        "ff": 836,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.038958990536277605,
+       "impl_cp_ns": 9.337,
+       "wall_s": 213.7
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.046009463722397476,
+       "csynth": {
+        "lut": 766,
+        "ff": 1132,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 467,
+        "ff": 836,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.038958990536277605,
+       "impl_cp_ns": 9.337,
+       "wall_s": 213.9
+      }
+     ],
+     "csynth_area": 0.046009463722397476,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.038958990536277605,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "latency_min",
+     "source": "nsga2_gate2_measurements.jsonl:006aa1766cb0",
+     "passes": "-early-cse -functionattrs -speculative-execution -tailcallelim -reassociate -licm -adce -instsimplify -callsite-splitting",
+     "lut": 887,
+     "area": 0.04832018927444795,
+     "latency": 39070,
+     "roles": [
+      "latency_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.04832018927444795,
+       "csynth": {
+        "lut": 887,
+        "ff": 1183,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 571,
+        "ff": 875,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.040906940063091486,
+       "impl_cp_ns": 9.879,
+       "wall_s": 225.3
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.04832018927444795,
+       "csynth": {
+        "lut": 887,
+        "ff": 1183,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 571,
+        "ff": 875,
+        "dsp": 6,
+        "bram": 0
+       },
+       "impl_area": 0.040906940063091486,
+       "impl_cp_ns": 9.879,
+       "wall_s": 226.3
+      }
+     ],
+     "csynth_area": 0.04832018927444795,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.040906940063091486,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "area_min",
+      "knee"
+     ],
+     "csynth_diff": 0.004085173501577291,
+     "impl_diff": 0.0018848580441640367,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 8.878985258827571,
+     "impl_diff_pct": 4.83805668016194
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": 0.0017744479495268167,
+     "impl_diff": -6.309148264984493e-05,
+     "tol": 0.0,
+     "outcome": "flipped",
+     "csynth_diff_pct": 3.672270279092547,
+     "impl_diff_pct": -0.1542317331791081
+    },
+    {
+     "a": [
+      "area_min",
+      "knee"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": -0.0023107255520504744,
+     "impl_diff": -0.0019479495268138816,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -4.782111963440512,
+     "impl_diff_pct": -4.761904761904765
+    }
+   ],
+   "outcomes": {
+    "kept": 2,
+    "flipped": 1
+   },
+   "hvr": {
+    "csynth": {
+     "baseline": 0.5790971780390916,
+     "area_min+knee": 0.9605706150125347,
+     "latency_min": 0.7842244844918558
+    },
+    "impl": {
+     "baseline": 0.7284520433724173,
+     "area_min+knee": 1.0,
+     "latency_min": 0.7284520433724173
+    }
+   }
+  },
+  "hlsyn-stencil-3d": {
+   "suite": "hlsyn",
+   "points": [
+    {
+     "role": "baseline",
+     "source": "hlsyn_sweep_results.json:baseline",
+     "passes": "",
+     "lut": 1653,
+     "area": 0.08016035751840168,
+     "latency": 131080,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.08016035751840168,
+       "csynth": {
+        "lut": 1653,
+        "ff": 1575,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 681,
+        "ff": 1151,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06148527865404837,
+       "impl_cp_ns": 7.688,
+       "wall_s": 216.5
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.08016035751840168,
+       "csynth": {
+        "lut": 1653,
+        "ff": 1575,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 681,
+        "ff": 1151,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06148527865404837,
+       "impl_cp_ns": 7.688,
+       "wall_s": 215.7
+      }
+     ],
+     "csynth_area": 0.08016035751840168,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.06148527865404837,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "area_min",
+     "source": "nsga2_gate2_measurements.jsonl:0d9bfa9e9239",
+     "passes": "-early-cse -instcombine -functionattrs -tailcallelim -reassociate -loop-rotate -gvn -loop-sink -loop-simplifycfg",
+     "lut": 1271,
+     "area": 0.0721477392218717,
+     "latency": 141344,
+     "roles": [
+      "area_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.0721477392218717,
+       "csynth": {
+        "lut": 1271,
+        "ff": 1323,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 537,
+        "ff": 960,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.05770767613038906,
+       "impl_cp_ns": 6.998,
+       "wall_s": 216.3
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.0721477392218717,
+       "csynth": {
+        "lut": 1271,
+        "ff": 1323,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 537,
+        "ff": 960,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.05770767613038906,
+       "impl_cp_ns": 6.998,
+       "wall_s": 221.5
+      }
+     ],
+     "csynth_area": 0.0721477392218717,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.05770767613038906,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "latency_min",
+     "source": "nsga2_gate2_measurements.jsonl:0c4ca6d157d1",
+     "passes": "-mem2reg -jump-threading -correlated-propagation -reassociate -loop-simplify -lcssa -indvars -gvn -adce -instsimplify",
+     "lut": 1639,
+     "area": 0.08001051524710831,
+     "latency": 131080,
+     "roles": [
+      "latency_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.08001051524710831,
+       "csynth": {
+        "lut": 1639,
+        "ff": 1584,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 679,
+        "ff": 1145,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06140641430073607,
+       "impl_cp_ns": 8.345,
+       "wall_s": 254.9
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.08001051524710831,
+       "csynth": {
+        "lut": 1639,
+        "ff": 1584,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 679,
+        "ff": 1145,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06140641430073607,
+       "impl_cp_ns": 8.345,
+       "wall_s": 259.3
+      }
+     ],
+     "csynth_area": 0.08001051524710831,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.06140641430073607,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "knee",
+     "source": "nsga2_gate2_measurements.jsonl:07a8c78513cc",
+     "passes": "-early-cse -jump-threading -tailcallelim -reassociate -loop-simplify -lcssa -indvars -gvn -dse -adce -argpromotion -loop-simplifycfg",
+     "lut": 1527,
+     "area": 0.07856729758149317,
+     "latency": 131081,
+     "roles": [
+      "knee"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.07856729758149317,
+       "csynth": {
+        "lut": 1527,
+        "ff": 1625,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 703,
+        "ff": 1196,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06218717139852786,
+       "impl_cp_ns": 7.484,
+       "wall_s": 247.5
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.07856729758149317,
+       "csynth": {
+        "lut": 1527,
+        "ff": 1625,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 703,
+        "ff": 1196,
+        "dsp": 10,
+        "bram": 0
+       },
+       "impl_area": 0.06218717139852786,
+       "impl_cp_ns": 7.484,
+       "wall_s": 259.9
+      }
+     ],
+     "csynth_area": 0.07856729758149317,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.06218717139852786,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "area_min"
+     ],
+     "csynth_diff": 0.00801261829652998,
+     "impl_diff": 0.0037776025236593083,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 11.105848059755894,
+     "impl_diff_pct": 6.546100583090383
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": 0.0001498422712933739,
+     "impl_diff": 7.886435331230096e-05,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 0.18727822315678616,
+     "impl_diff_pct": 0.12843015540048497
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "knee"
+     ],
+     "csynth_diff": 0.0015930599369085169,
+     "impl_diff": -0.0007018927444794945,
+     "tol": 0.0,
+     "outcome": "flipped",
+     "csynth_diff_pct": 2.027637434335998,
+     "impl_diff_pct": -1.128677713899221
+    },
+    {
+     "a": [
+      "area_min"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": -0.007862776025236606,
+     "impl_diff": -0.0036987381703470074,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -9.827178341437786,
+     "impl_diff_pct": -6.023374288282896
+    },
+    {
+     "a": [
+      "area_min"
+     ],
+     "b": [
+      "knee"
+     ],
+     "csynth_diff": -0.006419558359621463,
+     "impl_diff": -0.004479495268138803,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -8.170776591829238,
+     "impl_diff_pct": -7.203246533648971
+    },
+    {
+     "a": [
+      "latency_min"
+     ],
+     "b": [
+      "knee"
+     ],
+     "csynth_diff": 0.001443217665615143,
+     "impl_diff": -0.0007807570977917955,
+     "tol": 0.0,
+     "outcome": "flipped",
+     "csynth_diff_pct": 1.8369190617994458,
+     "impl_diff_pct": -1.255495434562052
+    }
+   ],
+   "outcomes": {
+    "kept": 4,
+    "flipped": 2
+   },
+   "hvr": {
+    "csynth": {
+     "baseline": 0.7286102212295033,
+     "area_min": 0.8866270084970427,
+     "latency_min": 0.7422299971157991,
+     "knee": 0.8733988971422403
+    },
+    "impl": {
+     "baseline": 0.8746258000288323,
+     "area_min": 0.9912156001538385,
+     "latency_min": 0.8858442249297956,
+     "knee": 0.8746258000288323
+    }
+   }
+  },
+  "hlsyn-2mm": {
+   "suite": "hlsyn",
+   "points": [
+    {
+     "role": "baseline",
+     "source": "hlsyn_sweep_results.json:baseline",
+     "passes": "",
+     "lut": 7747,
+     "area": 0.3853627760252366,
+     "latency": 1200408,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.3853627760252366,
+       "csynth": {
+        "lut": 7747,
+        "ff": 11180,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 5936,
+        "ff": 10683,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl_area": 0.35287854889589904,
+       "impl_cp_ns": 8.688,
+       "wall_s": 428.9
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.3853627760252366,
+       "csynth": {
+        "lut": 7747,
+        "ff": 11180,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 5936,
+        "ff": 10683,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl_area": 0.35287854889589904,
+       "impl_cp_ns": 8.688,
+       "wall_s": 439
+      }
+     ],
+     "csynth_area": 0.3853627760252366,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.35287854889589904,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "area_min",
+     "source": "nsga2_gate2_measurements.jsonl:06cd34a42c82",
+     "passes": "-jump-threading -simplifycfg -ipsccp -globalopt -mem2reg -tailcallelim -licm -loop-unswitch -adce -globaldce",
+     "lut": 1983,
+     "area": 0.12118033648790746,
+     "latency": 2310502,
+     "roles": [
+      "area_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.12118033648790746,
+       "csynth": {
+        "lut": 1983,
+        "ff": 2418,
+        "dsp": 17,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1258,
+        "ff": 2111,
+        "dsp": 17,
+        "bram": 0
+       },
+       "impl_area": 0.10732386961093586,
+       "impl_cp_ns": 7.788,
+       "wall_s": 274.7
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.12118033648790746,
+       "csynth": {
+        "lut": 1983,
+        "ff": 2418,
+        "dsp": 17,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1258,
+        "ff": 2111,
+        "dsp": 17,
+        "bram": 0
+       },
+       "impl_area": 0.10732386961093586,
+       "impl_cp_ns": 7.788,
+       "wall_s": 270.1
+      }
+     ],
+     "csynth_area": 0.12118033648790746,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.10732386961093586,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "latency_min",
+     "source": "nsga2_gate2_measurements.jsonl:0059fd74e905",
+     "passes": "-simplifycfg -sroa -speculative-execution -loop-rotate -mldst-motion -gvn -memcpyopt -adce -sink",
+     "lut": 7667,
+     "area": 0.4197318611987382,
+     "latency": 1116520,
+     "roles": [
+      "latency_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.4197318611987382,
+       "csynth": {
+        "lut": 7667,
+        "ff": 17283,
+        "dsp": 39,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 7694,
+        "ff": 16941,
+        "dsp": 40,
+        "bram": 0
+       },
+       "impl_area": 0.4216272344900105,
+       "impl_cp_ns": 9.815,
+       "wall_s": 480.8
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.4197318611987382,
+       "csynth": {
+        "lut": 7667,
+        "ff": 17283,
+        "dsp": 39,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 7694,
+        "ff": 16941,
+        "dsp": 40,
+        "bram": 0
+       },
+       "impl_area": 0.4216272344900105,
+       "impl_cp_ns": 9.815,
+       "wall_s": 488.5
+      }
+     ],
+     "csynth_area": 0.4197318611987382,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.4216272344900105,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "knee",
+     "source": "nsga2_gate2_measurements.jsonl:001636a93032",
+     "passes": "-simplifycfg -mem2reg -instcombine -functionattrs -loop-simplify -loop-unswitch -indvars -loop-idiom -gvn -loop-sink -instsimplify -argpromotion",
+     "lut": 7747,
+     "area": 0.3853627760252366,
+     "latency": 1200408,
+     "roles": [
+      "knee"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.3853627760252366,
+       "csynth": {
+        "lut": 7747,
+        "ff": 11180,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 5936,
+        "ff": 10683,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl_area": 0.35287854889589904,
+       "impl_cp_ns": 8.688,
+       "wall_s": 439.4
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.3853627760252366,
+       "csynth": {
+        "lut": 7747,
+        "ff": 11180,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 5936,
+        "ff": 10683,
+        "dsp": 42,
+        "bram": 0
+       },
+       "impl_area": 0.35287854889589904,
+       "impl_cp_ns": 8.688,
+       "wall_s": 430.4
+      }
+     ],
+     "csynth_area": 0.3853627760252366,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.35287854889589904,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "area_min"
+     ],
+     "csynth_diff": 0.2641824395373291,
+     "impl_diff": 0.24555467928496316,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 218.0076794585331,
+     "impl_diff_pct": 228.797824915495
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": -0.03436908517350157,
+     "impl_diff": -0.06874868559411146,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -8.188343166359774,
+     "impl_diff_pct": -16.305560924513834
+    },
+    {
+     "a": [
+      "area_min"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": -0.2985515247108307,
+     "impl_diff": -0.3143033648790746,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -71.12910701088522,
+     "impl_diff_pct": -74.54531851085187
+    },
+    {
+     "a": [
+      "area_min"
+     ],
+     "b": [
+      "knee"
+     ],
+     "csynth_diff": -0.2641824395373291,
+     "impl_diff": -0.24555467928496316,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -68.55421851124208,
+     "impl_diff_pct": -69.58617350169479
+    },
+    {
+     "a": [
+      "latency_min"
+     ],
+     "b": [
+      "knee"
+     ],
+     "csynth_diff": 0.03436908517350157,
+     "impl_diff": 0.06874868559411146,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 8.918631303208903,
+     "impl_diff_pct": 19.482251275747757
+    }
+   ],
+   "outcomes": {
+    "kept": 5
+   },
+   "hvr": {
+    "csynth": {
+     "baseline": 0.9297402822762367,
+     "area_min": 0.9297402822762367,
+     "latency_min": 1.0,
+     "knee": 0.9297402822762367
+    },
+    "impl": {
+     "baseline": 1.0,
+     "area_min": 1.0,
+     "latency_min": 1.0,
+     "knee": 1.0
+    }
+   }
+  },
+  "hlsyn-nw": {
+   "suite": "hlsyn",
+   "points": [
+    {
+     "role": "baseline",
+     "source": "hlsyn_sweep_results.json:baseline",
+     "passes": "",
+     "lut": 1007,
+     "area": 0.019029968454258674,
+     "latency": 33926,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.019029968454258674,
+       "csynth": {
+        "lut": 1007,
+        "ff": 399,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 400,
+        "ff": 386,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.009353312302839117,
+       "impl_cp_ns": 6.209,
+       "wall_s": 296.3
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.019029968454258674,
+       "csynth": {
+        "lut": 1007,
+        "ff": 399,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 400,
+        "ff": 386,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.009353312302839117,
+       "impl_cp_ns": 6.209,
+       "wall_s": 494.7
+      }
+     ],
+     "csynth_area": 0.019029968454258674,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.009353312302839117,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "area_min",
+     "source": "nsga2_gate2_measurements.jsonl:ca20d66dcddf",
+     "passes": "-sroa -globalopt -mem2reg -jump-threading -licm -loop-deletion -memcpyopt -loop-simplifycfg -sink",
+     "lut": 996,
+     "area": 0.01811514195583596,
+     "latency": 66310,
+     "roles": [
+      "area_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.01811514195583596,
+       "csynth": {
+        "lut": 996,
+        "ff": 305,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 400,
+        "ff": 291,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.00860410094637224,
+       "impl_cp_ns": 7.42,
+       "wall_s": 484.2
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.01811514195583596,
+       "csynth": {
+        "lut": 996,
+        "ff": 305,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 400,
+        "ff": 291,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.00860410094637224,
+       "impl_cp_ns": 7.42,
+       "wall_s": 567.1
+      }
+     ],
+     "csynth_area": 0.01811514195583596,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.00860410094637224,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "latency_min",
+     "source": "nsga2_gate2_measurements.jsonl:01ac85229ba5",
+     "passes": "-early-cse -tailcallelim -loop-rotate -loop-unswitch -loop-deletion -bdce -instsimplify -callsite-splitting -loop-simplifycfg",
+     "lut": 984,
+     "area": 0.018438485804416406,
+     "latency": 33795,
+     "roles": [
+      "latency_min",
+      "knee"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.018438485804416406,
+       "csynth": {
+        "lut": 984,
+        "ff": 370,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 391,
+        "ff": 357,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.008982649842271293,
+       "impl_cp_ns": 6.338,
+       "wall_s": 485.4
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.018438485804416406,
+       "csynth": {
+        "lut": 984,
+        "ff": 370,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 391,
+        "ff": 357,
+        "dsp": 0,
+        "bram": 0
+       },
+       "impl_area": 0.008982649842271293,
+       "impl_cp_ns": 6.338,
+       "wall_s": 468.9
+      }
+     ],
+     "csynth_area": 0.018438485804416406,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.008982649842271293,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "area_min"
+     ],
+     "csynth_diff": 0.0009148264984227134,
+     "impl_diff": 0.0007492113564668782,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 5.05006530256857,
+     "impl_diff_pct": 8.707607699358402
+    },
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "latency_min",
+      "knee"
+     ],
+     "csynth_diff": 0.0005914826498422676,
+     "impl_diff": 0.00037066246056782423,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 3.20786997433702,
+     "impl_diff_pct": 4.126426690079026
+    },
+    {
+     "a": [
+      "area_min"
+     ],
+     "b": [
+      "latency_min",
+      "knee"
+     ],
+     "csynth_diff": -0.00032334384858044574,
+     "impl_diff": -0.000378548895899054,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -1.7536355859709374,
+     "impl_diff_pct": -4.214223002633894
+    }
+   ],
+   "outcomes": {
+    "kept": 3
+   },
+   "hvr": {
+    "csynth": {
+     "baseline": 0.7345209486159491,
+     "area_min": 0.7345209486159491,
+     "latency_min+knee": 1.0
+    },
+    "impl": {
+     "baseline": 0.6895573833963174,
+     "area_min": 0.6895573833963174,
+     "latency_min+knee": 1.0
+    }
+   }
+  },
+  "hlsyn-mvt": {
+   "suite": "hlsyn",
+   "points": [
+    {
+     "role": "baseline",
+     "source": "hlsyn_sweep_results.json:baseline",
+     "passes": "",
+     "lut": 1775,
+     "area": 0.10289169295478444,
+     "latency": 201625,
+     "roles": [
+      "baseline"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.10289169295478444,
+       "csynth": {
+        "lut": 1775,
+        "ff": 2100,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1162,
+        "ff": 1848,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09123554153522608,
+       "impl_cp_ns": 7.93,
+       "wall_s": 446.5
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.10289169295478444,
+       "csynth": {
+        "lut": 1775,
+        "ff": 2100,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1162,
+        "ff": 1848,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09123554153522608,
+       "impl_cp_ns": 7.93,
+       "wall_s": 300.7
+      }
+     ],
+     "csynth_area": 0.10289169295478444,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.09123554153522608,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "area_min",
+     "source": "nsga2_gate2_measurements.jsonl:010c26735316",
+     "passes": "-sroa -ipsccp -mem2reg -speculative-execution -loop-rotate -loop-idiom -loop-deletion -gvn -adce -float2int -loop-load-elim",
+     "lut": 1597,
+     "area": 0.10021819137749738,
+     "latency": 204960,
+     "roles": [
+      "area_min",
+      "knee"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.10021819137749738,
+       "csynth": {
+        "lut": 1597,
+        "ff": 2117,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1134,
+        "ff": 1855,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09084910620399579,
+       "impl_cp_ns": 7.838,
+       "wall_s": 317.3
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.10021819137749738,
+       "csynth": {
+        "lut": 1597,
+        "ff": 2117,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1134,
+        "ff": 1855,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09084910620399579,
+       "impl_cp_ns": 7.838,
+       "wall_s": 277.6
+      }
+     ],
+     "csynth_area": 0.10021819137749738,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.09084910620399579,
+     "impl_spread": 0.0
+    },
+    {
+     "role": "latency_min",
+     "source": "nsga2_gate2_measurements.jsonl:00715ebd4804",
+     "passes": "-functionattrs -loop-simplify -mldst-motion -dse",
+     "lut": 1775,
+     "area": 0.10289169295478444,
+     "latency": 201625,
+     "roles": [
+      "latency_min"
+     ],
+     "runs": [
+      {
+       "status": "ok",
+       "csynth_area": 0.10289169295478444,
+       "csynth": {
+        "lut": 1775,
+        "ff": 2100,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1162,
+        "ff": 1848,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09123554153522608,
+       "impl_cp_ns": 7.93,
+       "wall_s": 290.8
+      },
+      {
+       "status": "ok",
+       "csynth_area": 0.10289169295478444,
+       "csynth": {
+        "lut": 1775,
+        "ff": 2100,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl": {
+        "lut": 1162,
+        "ff": 1848,
+        "dsp": 14,
+        "bram": 0
+       },
+       "impl_area": 0.09123554153522608,
+       "impl_cp_ns": 7.93,
+       "wall_s": 269.2
+      }
+     ],
+     "csynth_area": 0.10289169295478444,
+     "csynth_runs_equal": true,
+     "impl_area_mean": 0.09123554153522608,
+     "impl_spread": 0.0
+    }
+   ],
+   "pairs": [
+    {
+     "a": [
+      "baseline"
+     ],
+     "b": [
+      "area_min",
+      "knee"
+     ],
+     "csynth_diff": 0.00267350157728706,
+     "impl_diff": 0.00038643533123028373,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": 2.6676809275240605,
+     "impl_diff_pct": 0.42535953007899513
+    },
+    {
+     "a": [
+      "area_min",
+      "knee"
+     ],
+     "b": [
+      "latency_min"
+     ],
+     "csynth_diff": -0.00267350157728706,
+     "impl_diff": -0.00038643533123028373,
+     "tol": 0.0,
+     "outcome": "kept",
+     "csynth_diff_pct": -2.598364844149202,
+     "impl_diff_pct": -0.42355788624445323
+    }
+   ],
+   "outcomes": {
+    "kept": 2
+   },
+   "hvr": {
+    "csynth": {
+     "baseline": 0.8217886064652418,
+     "area_min+knee": 1.0,
+     "latency_min": 0.8217886064652418
+    },
+    "impl": {
+     "baseline": 0.9658570649409249,
+     "area_min+knee": 1.0,
+     "latency_min": 0.9658570649409249
+    }
+   }
+  }
+ }
+}
