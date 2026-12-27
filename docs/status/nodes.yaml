@@ -1449,6 +1449,7 @@ nodes:
     row: 1
     col: 0
     status: done
+    pr: 10
     dir: gates/experiments/r3_pragma_sweep
     label:
       ko: "pragma 축소 측정"
